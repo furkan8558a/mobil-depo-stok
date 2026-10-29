@@ -1,0 +1,100 @@
+[
+  {
+    "id": "API-01",
+    "name": "Urun arama: kod, ad, barkod ile bulunur; olmayan kod bos doner (SEN-01)",
+    "expected": "1,1,1,0 sonuc; birim listesi gelir",
+    "actual": "1,1,1,0; birimler=[{\"unit\":\"koli\",\"factor\":20}]",
+    "passed": true
+  },
+  {
+    "id": "API-02",
+    "name": "callRpc ile stok girisi (2 koli = 40 adet)",
+    "expected": "ok, stok +40",
+    "actual": "ok, stok 60->100",
+    "passed": true
+  },
+  {
+    "id": "API-03",
+    "name": "Yetersiz stok hatasi HTTP uzerinden gelir ve Turkce mesaja cevrilir (SEN-02)",
+    "expected": "code=E_INSUFFICIENT_STOCK, mesaj 'Yetersiz stok' icerir",
+    "actual": "E_INSUFFICIENT_STOCK: Yetersiz stok, işlem yapılmadı. Miktarı düşürün veya sayım yapın. Mevcut: 100, istenen: 99999.",
+    "passed": true
+  },
+  {
+    "id": "API-04",
+    "name": "Yanit kaybi sonrasi ayni anahtarla yeniden gonderim stogu bir kez dusurur (SEN-03/04)",
+    "expected": "ilk: belirsiz(NETWORK); tekrar: ok+duplicate; stok yalniz -10",
+    "actual": "ilk=NETWORKtrue, tekrar=duplicate=true, stok 1200->1190",
+    "passed": true
+  },
+  {
+    "id": "API-05",
+    "name": "Zaman asimi ve sunucuya ulasilamama 'belirsiz' (uncertain) olarak siniflanir (SEN-04)",
+    "expected": "iki durumda da uncertain=true",
+    "actual": "zamanasimi=NETWORK/true, baglanti-yok=NETWORK/true",
+    "passed": true
+  },
+  {
+    "id": "API-06",
+    "name": "Personel HTTP uzerinden stok/hareket/rol tablolarina yazamaz (SEN-13)",
+    "expected": "4/4 engellenir; rol=personel; stok 99999 degil",
+    "actual": "engellenen=4/4, rol=personel, stok=101",
+    "passed": true
+  },
+  {
+    "id": "API-07",
+    "name": "Ic (alt cizgili) fonksiyonlar istemciden cagrilamaz",
+    "expected": "4/4 reddedilir (404 / 42501)",
+    "actual": "HTTP 404, HTTP 404, HTTP 403, HTTP 404",
+    "passed": true
+  },
+  {
+    "id": "API-08",
+    "name": "Anon rol, bozuk imzali ve suresi dolmus JWT veriye erisemez",
+    "expected": "4/4 HTTP 401/403/404 (yetkisiz/gizli), veri yok",
+    "actual": "401,404,401,401",
+    "passed": true
+  },
+  {
+    "id": "API-09",
+    "name": "Gorunurluk (RLS): depo kapsami, kritik uyari yalniz sorumluda, personel yalniz kendi gecmisini gorur",
+    "expected": "MAM->ANA=0; sorumlu>0; kritik personel=0; sorumlu>0; personel baska kullanici hareketi=0 (acilis haric)",
+    "actual": "0; 6; 0; 1; 0",
+    "passed": true
+  },
+  {
+    "id": "API-10",
+    "name": "Transfer: hedef depo gorur, yetkisiz alamaz, 24 sa+ gecikme isaretlenir, teslimden sonra listeden duser (SEN-08)",
+    "expected": "gorur=1; yetkisiz=E_FORBIDDEN_WAREHOUSE; is_overdue=true; teslim ok; liste=0",
+    "actual": "1; E_FORBIDDEN_WAREHOUSE; true; true; 0",
+    "passed": true
+  },
+  {
+    "id": "API-11",
+    "name": "Sayim duzeltme: personel yetkisiz (Turkce mesaj), sorumlu basarili (SEN-07/09)",
+    "expected": "E_FORBIDDEN_ROLE; ok diff=-2.5",
+    "actual": "E_FORBIDDEN_ROLE | Bu işlem yalnızca depo sorumlusu tarafından yapılabilir.; ok diff=-2.5",
+    "passed": true
+  },
+  {
+    "id": "API-12",
+    "name": "Urun karti: sorumlu ekler; mukerrer kod (23505), yetkisiz personel (42501) ve gecersiz kod bicimi (23514) reddedilir",
+    "expected": "ok; 23505; 42501; 23514",
+    "actual": "ok; 23505; 42501; 23514",
+    "passed": true
+  },
+  {
+    "id": "API-13",
+    "name": "HTTP uzerinden es zamanli iki cikis (stok 10, 8'er) (SEN-05)",
+    "expected": "[E_INSUFFICIENT_STOCK, ok]; son stok 2",
+    "actual": "[\"E_INSUFFICIENT_STOCK\",\"ok\"]; stok=2",
+    "passed": true
+  },
+  {
+    "id": "API-14",
+    "name": "E2E sonrasi stok = hareket defteri toplami (tum satirlar)",
+    "expected": "uyumsuz=0",
+    "actual": "uyumsuz=0",
+    "passed": true
+  }
+]
