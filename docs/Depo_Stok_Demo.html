@@ -68,8 +68,8 @@ const TYPE={giris:'Giriş',cikis:'Çıkış',transfer_cikis:'Transfer çıkış�
 function go(t,op){S.tab=t;S.op=op||null;S.note=null;S.step='form';S.f={};S.key=crypto.randomUUID();render()}
 function view(){
  if(!S.u)return`<div class="pg" style="padding-top:40px"><h1>Depo ve Stok Takip</h1><p class="mu">Bu bir <b>demo</b>dur. Bir rol seçerek girin.</p>
- <button class="b" onclick="login('personel')">Personel olarak gir<br><small>yalnız Ana Depo (ANA)</small></button>
- <button class="b g" onclick="login('sorumlu')">Sorumlu olarak gir<br><small>tüm depolar, sayım, iptal</small></button></div>`;
+ <button class="b" onclick="login('personel')">Personel olarak gir</button>
+ <button class="b g" onclick="login('sorumlu')">Sorumlu olarak gir</button></div>`;
  const sor=S.u.role==='sorumlu',n=S.note?`<div class="n ${S.note.k}" role="status">${esc(S.note.t)}</div>`:'';
  if(S.tab==='home'){const cr=Object.values(P).filter(p=>tot(p.id)<=p.crit),od=DB.tr.filter(t=>t.st==='yolda'&&DB.now-t.at>24).length;
   return`<div class="pg"><h1>Hızlı işlem</h1><div class="grid"><button class="t m" onclick="go('op','in')">${I('in')}Stok girişi</button><button class="t m" onclick="go('op','out')">${I('out')}Stok çıkışı</button><button class="t" onclick="go('op','transfer')">${I('swap')}Transfer başlat</button><button class="t" onclick="go('stock')">${I('search')}Stok sorgula</button>${sor?`<button class="t" onclick="go('count')">${I('count')}Sayım / düzeltme</button>`:''}</div>
