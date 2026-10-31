@@ -16,6 +16,7 @@
 create table public.profiles (
   id          uuid primary key references auth.users(id) on delete cascade,
   full_name   text        not null default '',
+  email       text,
   role        text        not null default 'personel' check (role in ('personel','sorumlu')),
   is_active   boolean     not null default false,   -- guvenli varsayilan: yeni hesap sorumlu etkinlestirene kadar PASIF
   created_at  timestamptz not null default now()
@@ -101,6 +102,7 @@ create table public.stock_transactions (
   note            text,
   user_id         uuid references public.profiles(id),
   idempotency_key text,
+  request_hash    text,                              -- ayni anahtarla FARKLI icerik gonderilmesini yakalar
   created_at      timestamptz not null default now(),
   check (user_id is not null or tx_type = 'acilis')
 );
@@ -132,7 +134,7 @@ create trigger tx_no_update_delete before update or delete on public.stock_trans
 -- Yeni Supabase kullanıcısı -> profil (rol HER ZAMAN 'personel', hesap PASIF; kullanıcı kontrollü metadata'dan rol ALINMAZ)
 create function public.handle_new_user() returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  insert into public.profiles(id, full_name) values (new.id, coalesce(new.raw_user_meta_data->>'full_name', ''));
+  insert into public.profiles(id, full_name, email) values (new.id, coalesce(new.raw_user_meta_data->>'full_name', ''), new.email);
   return new;
 end $$;
 create trigger on_auth_user_created after insert on auth.users
@@ -215,26 +217,29 @@ begin
 end $$;
 
 -- Ayni kullanici + ayni anahtar: ayni anda gelen istekler seri hale getirilir; onceki sonuc varsa dondurulur.
-create function public._idem_begin(p_key text) returns jsonb language plpgsql security definer set search_path = public as $$
-declare v jsonb;
+create function public._idem_begin(p_key text, p_hash text) returns jsonb language plpgsql security definer set search_path = public as $$
+declare v jsonb; v_old text; v_found boolean := false;
 begin
   if p_key is null or length(trim(p_key)) < 8 then
     raise exception 'E_BAD_KEY: Islem anahtari (idempotency key) en az 8 karakter olmalidir.';
   end if;
   perform pg_advisory_xact_lock(hashtext(auth.uid()::text || ':' || p_key));
   select jsonb_build_object('ok', true, 'duplicate', true, 'transaction_id', t.id,
-                            'balance_after', t.balance_after, 'transfer_id', t.transfer_id)
-    into v
+                            'balance_after', t.balance_after, 'transfer_id', t.transfer_id), t.request_hash, true
+    into v, v_old, v_found
     from public.stock_transactions t
    where t.user_id = auth.uid() and t.idempotency_key = p_key
    order by t.created_at limit 1;
+  if v_found and v_old is distinct from p_hash then
+    raise exception 'E_KEY_REUSED: Bu islem anahtari daha once FARKLI bir islem icin kullanilmis. Sayfayi yenileyip yeni islem baslatin.';
+  end if;
   return v;   -- null ise yeni islem
 end $$;
 
 -- Tek noktadan stok hareketi: kilitle -> kontrol et -> guncelle -> kayit at
 create function public._move(p_type text, p_product uuid, p_loc uuid, p_delta numeric,
                              p_entered_qty numeric, p_entered_unit text, p_note text,
-                             p_key text, p_transfer uuid) returns jsonb
+                             p_key text, p_transfer uuid, p_hash text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare v_q numeric; v_new numeric; v_tx uuid;
 begin
@@ -247,9 +252,9 @@ begin
   end if;
   update public.stock set quantity = v_new, updated_at = now() where product_id = p_product and location_id = p_loc;
   insert into public.stock_transactions(tx_type, product_id, location_id, delta, entered_qty, entered_unit,
-                                        balance_after, transfer_id, note, user_id, idempotency_key)
+                                        balance_after, transfer_id, note, user_id, idempotency_key, request_hash)
     values (p_type, p_product, p_loc, p_delta, p_entered_qty, p_entered_unit, v_new, p_transfer,
-            nullif(trim(p_note), ''), auth.uid(), p_key)
+            nullif(trim(p_note), ''), auth.uid(), p_key, p_hash)
     returning id into v_tx;
   return jsonb_build_object('ok', true, 'duplicate', false, 'transaction_id', v_tx, 'balance_after', v_new,
                             'transfer_id', p_transfer);
@@ -260,32 +265,34 @@ end $$;
 create function public.rpc_stock_in(p_product uuid, p_location uuid, p_qty numeric, p_unit text,
                                     p_key text, p_note text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare v_dup jsonb; v_base numeric;
+declare v_dup jsonb; v_base numeric; v_h text;
 begin
   perform public._require_user();
   perform public._require_warehouse_access(p_location);
-  v_dup := public._idem_begin(p_key);  if v_dup is not null then return v_dup; end if;
+  v_h := md5(concat_ws('|', 'in', p_product, p_location, p_qty, p_unit));
+  v_dup := public._idem_begin(p_key, v_h);  if v_dup is not null then return v_dup; end if;
   v_base := public._to_base(p_product, p_qty, p_unit);
-  return public._move('giris', p_product, p_location, v_base, p_qty, p_unit, p_note, p_key, null);
+  return public._move('giris', p_product, p_location, v_base, p_qty, p_unit, p_note, p_key, null, v_h);
 end $$;
 
 create function public.rpc_stock_out(p_product uuid, p_location uuid, p_qty numeric, p_unit text,
                                      p_key text, p_note text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare v_dup jsonb; v_base numeric;
+declare v_dup jsonb; v_base numeric; v_h text;
 begin
   perform public._require_user();
   perform public._require_warehouse_access(p_location);
-  v_dup := public._idem_begin(p_key);  if v_dup is not null then return v_dup; end if;
+  v_h := md5(concat_ws('|', 'out', p_product, p_location, p_qty, p_unit));
+  v_dup := public._idem_begin(p_key, v_h);  if v_dup is not null then return v_dup; end if;
   v_base := public._to_base(p_product, p_qty, p_unit);
-  return public._move('cikis', p_product, p_location, -v_base, p_qty, p_unit, p_note, p_key, null);
+  return public._move('cikis', p_product, p_location, -v_base, p_qty, p_unit, p_note, p_key, null, v_h);
 end $$;
 
 -- Transfer 2 asamalidir: baslatinca kaynak raftan dusulur (yolda), hedef teslim alinca hedefe eklenir.
 create function public.rpc_transfer_start(p_product uuid, p_from uuid, p_to uuid, p_qty numeric, p_unit text,
                                           p_key text, p_note text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare v_dup jsonb; v_base numeric; v_tid uuid; v_res jsonb; v_to_active boolean;
+declare v_dup jsonb; v_base numeric; v_tid uuid; v_res jsonb; v_to_active boolean; v_h text;
 begin
   perform public._require_user();
   perform public._require_warehouse_access(p_from);
@@ -294,11 +301,12 @@ begin
     from public.locations l join public.warehouses w on w.id = l.warehouse_id where l.id = p_to;
   if v_to_active is null then raise exception 'E_LOCATION_NOT_FOUND: Hedef raf/konum bulunamadi.'; end if;
   if not v_to_active then raise exception 'E_LOCATION_INACTIVE: Hedef raf veya depo pasif durumda.'; end if;
-  v_dup := public._idem_begin(p_key);  if v_dup is not null then return v_dup; end if;
+  v_h := md5(concat_ws('|', 'transfer', p_product, p_from, p_to, p_qty, p_unit));
+  v_dup := public._idem_begin(p_key, v_h);  if v_dup is not null then return v_dup; end if;
   v_base := public._to_base(p_product, p_qty, p_unit);
   insert into public.transfers(product_id, from_location_id, to_location_id, quantity, created_by, note)
     values (p_product, p_from, p_to, v_base, auth.uid(), nullif(trim(p_note), '')) returning id into v_tid;
-  v_res := public._move('transfer_cikis', p_product, p_from, -v_base, p_qty, p_unit, p_note, p_key, v_tid);
+  v_res := public._move('transfer_cikis', p_product, p_from, -v_base, p_qty, p_unit, p_note, p_key, v_tid, v_h);
   return v_res || jsonb_build_object('transfer_id', v_tid);
 end $$;
 
@@ -346,13 +354,14 @@ end $$;
 create function public.rpc_count_adjust(p_product uuid, p_location uuid, p_counted numeric,
                                         p_reason text, p_key text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare v_dup jsonb; v_sys numeric; v_diff numeric; v_res jsonb; v_tx uuid; p public.products%rowtype;
+declare v_dup jsonb; v_sys numeric; v_diff numeric; v_res jsonb; v_tx uuid; p public.products%rowtype; v_h text;
 begin
   if public._require_user() <> 'sorumlu' then
     raise exception 'E_FORBIDDEN_ROLE: Sayim duzeltmesi yalnizca depo sorumlusu tarafindan yapilabilir.';
   end if;
   perform public._require_warehouse_access(p_location);
-  v_dup := public._idem_begin(p_key);  if v_dup is not null then return v_dup; end if;
+  v_h := md5(concat_ws('|', 'count', p_product, p_location, p_counted));
+  v_dup := public._idem_begin(p_key, v_h);  if v_dup is not null then return v_dup; end if;
   select * into p from public.products where id = p_product;
   if not found or not p.is_active then raise exception 'E_PRODUCT_NOT_FOUND: Urun bulunamadi veya pasif.'; end if;
   if p_counted is null or p_counted < 0 or p_counted > 1000000 then
@@ -370,7 +379,7 @@ begin
   end if;
   if v_diff <> 0 then
     v_res := public._move('sayim_duzeltme', p_product, p_location, v_diff, p_counted, p.base_unit,
-                          'Sayim duzeltme: ' || trim(p_reason), p_key, null);
+                          'Sayim duzeltme: ' || trim(p_reason), p_key, null, v_h);
     v_tx := (v_res->>'transaction_id')::uuid;
   else
     v_res := jsonb_build_object('ok', true, 'duplicate', false, 'transaction_id', null, 'balance_after', v_sys);
@@ -378,6 +387,29 @@ begin
   insert into public.stock_counts(product_id, location_id, system_qty, counted_qty, diff, reason, transaction_id, user_id)
     values (p_product, p_location, v_sys, p_counted, v_diff, nullif(trim(p_reason), ''), v_tx, auth.uid());
   return v_res || jsonb_build_object('system_qty', v_sys, 'diff', v_diff);
+end $$;
+
+-- Kullanici yonetimi: yalniz sorumlu; hesabi etkinlestirir/pasife alir ve depo atamasini degistirir.
+-- ROL degistirme BILEREK uygulamadan sunulmaz (yetki yukseltme yolu acilmasin); rol yalniz veritabani yoneticisince degisir.
+create function public.rpc_user_set_access(p_user uuid, p_active boolean, p_warehouses uuid[]) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if public._require_user() <> 'sorumlu' then
+    raise exception 'E_FORBIDDEN_ROLE: Kullanici yetkileri yalnizca depo sorumlusu tarafindan yonetilebilir.';
+  end if;
+  if p_user = auth.uid() and p_active is not true then
+    raise exception 'E_SELF_LOCKOUT: Kendi hesabinizi pasife alamazsiniz.';
+  end if;
+  if not exists (select 1 from public.profiles where id = p_user) then
+    raise exception 'E_USER_NOT_FOUND: Kullanici bulunamadi.';
+  end if;
+  if exists (select 1 from unnest(coalesce(p_warehouses, '{}'::uuid[])) w where not exists (select 1 from public.warehouses x where x.id = w)) then
+    raise exception 'E_LOCATION_NOT_FOUND: Depo bulunamadi.';
+  end if;
+  update public.profiles set is_active = coalesce(p_active, false) where id = p_user;
+  delete from public.user_warehouses where user_id = p_user;
+  insert into public.user_warehouses(user_id, warehouse_id) select p_user, w from unnest(coalesce(p_warehouses, '{}'::uuid[])) w;
+  return jsonb_build_object('ok', true);
 end $$;
 
 -- ---------- GORUNUMLER (security_invoker: cagiran kullanicinin RLS yetkisiyle calisir) ----------
@@ -480,5 +512,6 @@ grant execute on function
   public.rpc_transfer_start(uuid, uuid, uuid, numeric, text, text, text),
   public.rpc_transfer_receive(uuid),
   public.rpc_transfer_cancel(uuid, text),
-  public.rpc_count_adjust(uuid, uuid, numeric, text, text)
+  public.rpc_count_adjust(uuid, uuid, numeric, text, text),
+  public.rpc_user_set_access(uuid, boolean, uuid[])
   to authenticated;

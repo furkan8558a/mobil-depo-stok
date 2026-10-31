@@ -214,5 +214,37 @@
     "expected": "is_active=false; urun sayisi 0; stok 0 satir; RPC E_UNAUTHENTICATED",
     "actual": "is_active=False; urun=0; stok=0; rpc=E_UNAUTHENTICATED",
     "passed": true
+  },
+  {
+    "id": "TC-28",
+    "scenario": "SEN-03",
+    "name": "Ayni islem anahtariyla FARKLI icerik reddedilir; ayni icerik duplicate doner",
+    "expected": "ilk ok; farkli icerik E_KEY_REUSED; ayni icerik duplicate=true; stok yalniz +3",
+    "actual": "ok; E_KEY_REUSED; duplicate=True; stok 95->98",
+    "passed": true
+  },
+  {
+    "id": "TC-29",
+    "scenario": "SEN-05",
+    "name": "Deterministik kilit testi: harici islem satiri kilitleyip stoku 10->3 yaparken B (8 cikis) beklemeli ve GUNCEL stogu gormeli",
+    "expected": "B >= 1.3 sn bekler; E_INSUFFICIENT_STOCK (Mevcut: 3); stok 3 kalir (A'nin degisikligi ezilmez)",
+    "actual": "bekleme=1.51 sn; E_INSUFFICIENT_STOCK; stok=3",
+    "passed": true
+  },
+  {
+    "id": "TC-31",
+    "scenario": "SEN-13",
+    "name": "Kullanici yonetimi: personel yetkisiz; sorumlu hesabi etkinlestirip depo atar; kendini kilitleyemez; rol uygulamadan degistirilemez",
+    "expected": "E_FORBIDDEN_ROLE; E_SELF_LOCKOUT; etkinlestirme oncesi E_UNAUTHENTICATED, sonrasi ok; rol degisikligi engellenir; bilinmeyen kullanici E_USER_NOT_FOUND",
+    "actual": "E_FORBIDDEN_ROLE; E_SELF_LOCKOUT; once=E_UNAUTHENTICATED, sonra=ok; rol_engel=True; E_USER_NOT_FOUND",
+    "passed": true
+  },
+  {
+    "id": "TC-30",
+    "scenario": "Veri tutarliligi",
+    "name": "TC-28/29 sonrasi stok = hareket defteri toplami",
+    "expected": "uyumsuz=0",
+    "actual": "uyumsuz=0",
+    "passed": true
   }
 ]

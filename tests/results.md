@@ -1,6 +1,6 @@
 # Veritabani Test Sonuclari
 
-Toplam: 27, Basarili: 27, Basarisiz: 0
+Toplam: 31, Basarili: 31, Basarisiz: 0
 
 | ID | Senaryo | Test | Beklenen | Gerceklesen | Sonuc |
 |---|---|---|---|---|---|
@@ -31,3 +31,7 @@ Toplam: 27, Basarili: 27, Basarisiz: 0
 | TC-25 | SEN-02 | Veritabani duzeyinde negatif stok CHECK kisitiyla engellenir (son savunma hatti) | check_violation (23514) | True | GECTI |
 | TC-26 | Veri tutarliligi | Tum testlerden sonra her stok satiri hareket defteri toplamina esit ve negatif stok yok | uyumsuz satir=0, negatif=0 | uyumsuz=0, negatif=0 | GECTI |
 | TC-27 | SEN-13 | Kendi kendine kayit olan hesap PASIF dogar; urun/stok okuyamaz, islem yapamaz (deposu atanmis olsa bile) | is_active=false; urun sayisi 0; stok 0 satir; RPC E_UNAUTHENTICATED | is_active=False; urun=0; stok=0; rpc=E_UNAUTHENTICATED | GECTI |
+| TC-28 | SEN-03 | Ayni islem anahtariyla FARKLI icerik reddedilir; ayni icerik duplicate doner | ilk ok; farkli icerik E_KEY_REUSED; ayni icerik duplicate=true; stok yalniz +3 | ok; E_KEY_REUSED; duplicate=True; stok 95->98 | GECTI |
+| TC-29 | SEN-05 | Deterministik kilit testi: harici islem satiri kilitleyip stoku 10->3 yaparken B (8 cikis) beklemeli ve GUNCEL stogu gormeli | B >= 1.3 sn bekler; E_INSUFFICIENT_STOCK (Mevcut: 3); stok 3 kalir (A'nin degisikligi ezilmez) | bekleme=1.51 sn; E_INSUFFICIENT_STOCK; stok=3 | GECTI |
+| TC-31 | SEN-13 | Kullanici yonetimi: personel yetkisiz; sorumlu hesabi etkinlestirip depo atar; kendini kilitleyemez; rol uygulamadan degistirilemez | E_FORBIDDEN_ROLE; E_SELF_LOCKOUT; etkinlestirme oncesi E_UNAUTHENTICATED, sonrasi ok; rol degisikligi engellenir; bilinmeyen kullanici E_USER_NOT_FOUND | E_FORBIDDEN_ROLE; E_SELF_LOCKOUT; once=E_UNAUTHENTICATED, sonra=ok; rol_engel=True; E_USER_NOT_FOUND | GECTI |
+| TC-30 | Veri tutarliligi | TC-28/29 sonrasi stok = hareket defteri toplami | uyumsuz=0 | uyumsuz=0 | GECTI |

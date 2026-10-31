@@ -6,7 +6,7 @@ yani tarayicidan supabase-js ile yapilan cagriyla ayni yetki modeli test edilir.
 
 Cikti: tests/results.json ve tests/results.md  (beklenen / gerceklesen sonuc tablosu)
 """
-import json, os, re, sys, threading, uuid, collections
+import json, os, re, sys, threading, time, uuid, collections
 import psycopg2
 
 DSN = dict(host="localhost", dbname="depo", user="postgres", password="localtest")
@@ -42,7 +42,7 @@ def call(uid, fn, *args, conn=None):
         cur = conn.cursor()
         cur.execute("set local role authenticated")
         cur.execute("select set_config('request.jwt.claim.sub', %s, true)", (str(uid) if uid else "",))
-        ph = ",".join(["%s"] * len(args))
+        ph = ",".join(["%s::uuid[]" if isinstance(x, list) else "%s" for x in args])
         cur.execute(f"select public.{fn}({ph})", args)
         res = cur.fetchone()[0]; conn.commit()
         return ("ok", res)
@@ -335,6 +335,56 @@ c = call(P_NEW, "rpc_stock_in", PID["RLM-6204"], LOC["A-01-02"], 1, "adet", key(
 record("TC-27", "SEN-13", "Kendi kendine kayit olan hesap PASIF dogar; urun/stok okuyamaz, islem yapamaz (deposu atanmis olsa bile)",
        "is_active=false; urun sayisi 0; stok 0 satir; RPC E_UNAUTHENTICATED", f"is_active={act}; urun={a[1][0][0]}; stok={b[1][0][0]}; rpc={c[1]}",
        act is False and a[1][0][0] == 0 and b[1][0][0] == 0 and c == ("err", "E_UNAUTHENTICATED"))
+
+# TC-28 Ayni anahtar + FARKLI icerik: sessizce ilk kaydi dondurmek yerine hata verir
+k = key(); b0 = stock("RLM-6204", "A-01-02")
+r1 = call(P_ANA, "rpc_stock_in", PID["RLM-6204"], LOC["A-01-02"], 3, "adet", k, None)
+r2 = call(P_ANA, "rpc_stock_in", PID["RLM-6204"], LOC["A-01-02"], 4, "adet", k, None)      # ayni anahtar, farkli miktar
+r3 = call(P_ANA, "rpc_stock_in", PID["RLM-6204"], LOC["A-01-02"], 3, "adet", k, None)      # ayni anahtar, ayni icerik
+record("TC-28", "SEN-03", "Ayni islem anahtariyla FARKLI icerik reddedilir; ayni icerik duplicate doner",
+       "ilk ok; farkli icerik E_KEY_REUSED; ayni icerik duplicate=true; stok yalniz +3",
+       f"{r1[0]}; {r2[1] if r2[0]=='err' else 'ok?!'}; duplicate={r3[1].get('duplicate') if r3[0]=='ok' else r3}; stok {b0:.0f}->{stock('RLM-6204','A-01-02'):.0f}",
+       r1[0] == "ok" and r2 == ("err", "E_KEY_REUSED") and r3[0] == "ok" and r3[1]["duplicate"] is True and stock("RLM-6204", "A-01-02") == b0 + 3)
+
+# TC-29 DETERMINISTIK kilit testi: bir oturum satiri kilitleyip stoku 10 -> 3 degistirirken (commit oncesi) B islemi baslar.
+#   Kilit VARSA: B bekler, commit sonrasi GUNCEL stogu (3) gorur -> E_INSUFFICIENT_STOCK.
+#   Kilit YOKSA: B eski stogu (10) okur, 8 dusurup 2 yazar -> A'nin degisikligi ezilir (kayip guncelleme) -> ok + defter uyumsuz.
+call(SOR, "rpc_count_adjust", PID["ELD-NIT-L"], LOC["A-02-01"], 10, "Test hazirligi (TC-29): stok 10", key())
+cA = connect(); cu = cA.cursor()
+cu.execute("select quantity from stock where product_id=%s and location_id=%s for update", (str(PID["ELD-NIT-L"]), str(LOC["A-02-01"])))   # kilit
+res = {}
+def wb():
+    t0 = time.time(); res["r"] = call(P_ANA2, "rpc_stock_out", PID["ELD-NIT-L"], LOC["A-02-01"], 8, "adet", key(), None); res["dt"] = time.time() - t0
+th = threading.Thread(target=wb); th.start(); time.sleep(1.5)
+cu.execute("update stock set quantity=3, updated_at=now() where product_id=%s and location_id=%s", (str(PID["ELD-NIT-L"]), str(LOC["A-02-01"])))
+cu.execute("insert into stock_transactions(tx_type,product_id,location_id,delta,balance_after,user_id,note) values ('cikis',%s,%s,-7,3,%s,'TC-29 harici degisiklik')",
+           (str(PID["ELD-NIT-L"]), str(LOC["A-02-01"]), str(P_ANA)))
+cA.commit(); cA.close(); th.join()
+record("TC-29", "SEN-05", "Deterministik kilit testi: harici islem satiri kilitleyip stoku 10->3 yaparken B (8 cikis) beklemeli ve GUNCEL stogu gormeli",
+       "B >= 1.3 sn bekler; E_INSUFFICIENT_STOCK (Mevcut: 3); stok 3 kalir (A'nin degisikligi ezilmez)",
+       f"bekleme={res['dt']:.2f} sn; {res['r'][1]}; stok={stock('ELD-NIT-L','A-02-01'):.0f}",
+       res["dt"] >= 1.3 and res["r"] == ("err", "E_INSUFFICIENT_STOCK") and stock("ELD-NIT-L", "A-02-01") == 3)
+
+# TC-31 Kullanici yonetimi: personel yapamaz; sorumlu etkinlestirir + depo atar; kendini kilitleyemez; rol degistirilemez
+q("update public.profiles set is_active=false where id=%s", (str(P_NEW),)); q("delete from user_warehouses where user_id=%s", (str(P_NEW),))
+a = call(P_ANA, "rpc_user_set_access", str(P_NEW), True, [str(ana)])
+b = call(SOR, "rpc_user_set_access", str(SOR), False, [])
+before = call(P_NEW, "rpc_stock_in", PID["RLM-6204"], LOC["A-01-02"], 1, "adet", key(), None)
+c = call(SOR, "rpc_user_set_access", str(P_NEW), True, [str(ana)])
+after = call(P_NEW, "rpc_stock_in", PID["RLM-6204"], LOC["A-01-02"], 1, "adet", key(), None)
+role_p = as_user(P_NEW, "update profiles set role='sorumlu' where id=%s", (str(P_NEW),))
+d = call(SOR, "rpc_user_set_access", str(uuid.uuid4()), True, [])
+record("TC-31", "SEN-13", "Kullanici yonetimi: personel yetkisiz; sorumlu hesabi etkinlestirip depo atar; kendini kilitleyemez; rol uygulamadan degistirilemez",
+       "E_FORBIDDEN_ROLE; E_SELF_LOCKOUT; etkinlestirme oncesi E_UNAUTHENTICATED, sonrasi ok; rol degisikligi engellenir; bilinmeyen kullanici E_USER_NOT_FOUND",
+       f"{a[1]}; {b[1]}; once={before[1] if before[0]=='err' else 'ok'}, sonra={after[0]}; rol_engel={role_p[0]=='err' or role_p[1]==0}; {d[1]}",
+       a == ("err", "E_FORBIDDEN_ROLE") and b == ("err", "E_SELF_LOCKOUT") and before == ("err", "E_UNAUTHENTICATED") and c[0] == "ok" and after[0] == "ok"
+       and (role_p[0] == "err" or role_p[1] == 0) and d == ("err", "E_USER_NOT_FOUND"))
+q("update profiles set is_active=false where id=%s", (str(P_NEW),))
+
+# TC-30 Tum yeni testlerden sonra defter mutabakati yeniden
+bad = q("""select count(*) from stock s left join (select product_id, location_id, sum(delta) d from stock_transactions group by 1,2) t
+           using (product_id, location_id) where s.quantity <> coalesce(t.d,0)""")[0][0]
+record("TC-30", "Veri tutarliligi", "TC-28/29 sonrasi stok = hareket defteri toplami", "uyumsuz=0", f"uyumsuz={bad}", bad == 0)
 
 # ---------- Rapor ----------
 npass = sum(r["passed"] for r in RESULTS)
