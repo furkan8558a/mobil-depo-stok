@@ -1,28 +1,35 @@
 <!DOCTYPE html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="tr"><head><meta charset="utf-8"><meta name="theme-color" content="#4338ca"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mobil Depo ve Stok Takip – Demo</title>
 <style>
-:root{--ink:#1b2430;--ink2:#4a5666;--bg:#eef1f4;--card:#fff;--line:#d3d9e0;--y:#f2b705;--ok:#17794f;--okb:#e3f4ec;--er:#b3261e;--erb:#fbe9e7;--wa:#8a5a00;--wab:#fff3d6}
-@media(prefers-color-scheme:dark){:root{--ink:#e8edf2;--ink2:#a9b4c2;--bg:#12171d;--card:#1c242d;--line:#33404d;--ok:#6fd3a5;--okb:#17352a;--er:#ff9d94;--erb:#3b1f1c;--wa:#f3c566;--wab:#3a2e12}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,"Segoe UI",Roboto,sans-serif}
-#app{max-width:440px;margin:0 auto;min-height:100vh;padding-bottom:84px}
-.dm{background:#8a5a00;color:#fff;font-size:12px;text-align:center;padding:5px 8px}
-.top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#1b2430;color:#fff;position:sticky;top:0;z-index:3}
-.top small{display:block;opacity:.8;font-size:12px}.pg{padding:14px}
-h1{font-size:22px;margin:4px 0 12px}h2{font-size:16px;margin:18px 0 8px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
-label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
-input,select{width:100%;min-height:48px;padding:10px 12px;font-size:17px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
-button{font:inherit;cursor:pointer}.b{width:100%;min-height:52px;border:0;border-radius:8px;font-weight:700;font-size:17px;background:var(--y);color:#1b2430;margin-top:14px}
-.b.g{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}.b.d{background:var(--er);color:#fff}.b:disabled{opacity:.5}.sm{min-height:36px;width:auto;padding:0 12px;font-size:14px;margin:0}
-:focus-visible{outline:3px solid var(--y);outline-offset:2px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.t{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:18px 8px;font-weight:700;min-height:72px}.t.m{background:var(--y);border-color:var(--y);color:#1b2430}
-.n{border-radius:8px;padding:12px;margin:10px 0;font-size:15px}.ok{background:var(--okb);color:var(--ok)}.er{background:var(--erb);color:var(--er)}.wa{background:var(--wab);color:var(--wa)}
-.mu{color:var(--ink2);font-size:14px}table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:7px 3px;border-bottom:1px solid var(--line);vertical-align:top}
-.tabs{position:fixed;bottom:0;left:0;right:0;max-width:440px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.tabs button{background:none;border:0;padding:14px 4px;font-weight:600;font-size:14px;color:var(--ink2)}.tabs .on{color:var(--ink);box-shadow:inset 0 3px 0 var(--y)}
+:root{--ink:#0f172a;--ink2:#475569;--bg:#f5f6fa;--card:#fff;--line:#e2e8f0;--field:#6b7a90;--p:#4f46e5;--pi:#fff;--ps:#eef2ff;--pst:#4338ca;--ok:#047857;--okb:#ecfdf5;--er:#b91c1c;--erb:#fef2f2;--wa:#92400e;--wab:#fffbeb;--sh:0 1px 2px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.06)}
+@media(prefers-color-scheme:dark){:root{--ink:#e5e9f5;--ink2:#a3acc4;--bg:#0b1020;--card:#141a2e;--line:#263050;--field:#6f7ea1;--p:#818cf8;--pi:#0b1020;--ps:#1d2447;--pst:#a5b4fc;--ok:#6ee7b7;--okb:#0f2a22;--er:#fca5a5;--erb:#331316;--wa:#fcd34d;--wab:#33270b;--sh:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35)}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+#app{max-width:440px;margin:0 auto;min-height:100vh;padding-bottom:104px}
+.dm{background:var(--wab);color:var(--wa);font-size:12px;text-align:center;padding:6px 10px;font-weight:600}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 18px;background:linear-gradient(135deg,#4338ca,#7c3aed);color:#fff;border-radius:0 0 24px 24px;box-shadow:var(--sh);position:sticky;top:0;z-index:3}
+.top b{font-size:18px;letter-spacing:-.01em}.top small{display:block;opacity:.9;font-size:12px}.pg{padding:18px 16px}
+h1{font-size:26px;letter-spacing:-.02em;margin:6px 0 14px}h2{font-size:14px;margin:22px 0 8px;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:var(--sh)}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px;color:var(--ink2)}
+input,select{width:100%;min-height:50px;padding:11px 14px;font-size:17px;border:1.5px solid var(--field);border-radius:12px;background:var(--card);color:var(--ink)}
+input:focus,select:focus{border-color:var(--p)}
+button{font:inherit;cursor:pointer}.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:14px;font-weight:700;font-size:17px;background:var(--p);color:var(--pi);margin-top:16px;box-shadow:0 6px 16px rgba(79,70,229,.28)}
+.b.g{background:transparent;color:var(--ink);border:1.5px solid var(--field);box-shadow:none}.b.d{background:var(--er);color:var(--card);box-shadow:none}.b:disabled{opacity:.5}
+.sm{min-height:38px;width:auto;padding:0 14px;font-size:14px;margin:0;border-radius:999px}.top .b.g{color:#fff;border-color:rgba(255,255,255,.7)}
+:focus-visible{outline:3px solid var(--p);outline-offset:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.t{display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:16px;font-weight:700;min-height:96px;box-shadow:var(--sh)}
+.t .ico{width:28px;height:28px;padding:5px;box-sizing:content-box;border-radius:12px;background:var(--ps);color:var(--pst)}
+.t.m{background:linear-gradient(135deg,#4f46e5,#7c3aed);border-color:transparent;color:#fff}.t.m .ico{background:rgba(255,255,255,.2);color:#fff}
+.ico{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.n{border-radius:14px;padding:12px 14px;margin:12px 0;font-size:15px;border:1px solid transparent}
+.ok{background:var(--okb);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 25%,transparent)}.er{background:var(--erb);color:var(--er);border-color:color-mix(in srgb,var(--er) 25%,transparent)}.wa{background:var(--wab);color:var(--wa);border-color:color-mix(in srgb,var(--wa) 25%,transparent)}
+.mu{color:var(--ink2);font-size:14px}table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:9px 4px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--ink2);font-weight:600}
+.tabs{position:fixed;z-index:6;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:416px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--sh)}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:8px 4px;border-radius:16px;font-weight:600;font-size:12px;color:var(--ink2)}.tabs .on{color:var(--pst);background:var(--ps)}
 .q{display:grid;grid-template-columns:1fr 130px;gap:10px}.pos{color:var(--ok);font-weight:700}.neg{color:var(--er);font-weight:700}
-.pick{display:flex;justify-content:space-between;align-items:center;border:1.5px solid var(--ink);border-radius:8px;padding:12px;margin-top:6px}
+@media(prefers-reduced-motion:no-preference){.b,.t{transition:transform .08s}.b:active,.t:active{transform:translateY(1px) scale(.995)}}
 </style></head><body><div id="app"></div>
 <script>
 // ===== Bellek içi "sunucu": gerçek sistemdeki rpc_* kurallarının tarayıcı simülasyonu =====
@@ -50,6 +57,7 @@ function rules(u,fn,a){
   const diff=fmt(c-(DB.stock[a.p+'|'+a.l]||0));if(diff&&(a.reason||'').trim().length<3)E('E_REASON_REQUIRED','Stok farkı için açıklama (gerekçe) zorunludur.');if(diff)move('sayim_duzeltme',a.p,a.l,diff,'Sayım düzeltme: '+a.reason,a.key);return{diff}}
 }
 // ===== Arayüz =====
+const IC={home:'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',box:'M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8',swap:'M4 8h14m0 0l-4-4m4 4l-4 4M20 16H6m0 0l4-4m-4 4l4 4',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',in:'M12 3v12m0 0l-4-4m4 4l4-4M5 21h14',out:'M12 15V3m0 0L8 7m4-4l4 4M5 21h14',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5',count:'M9 4h6v3H9zM7 5H5v16h14V5h-2M9 14l2 2 4-4'};const I=n=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 let S={u:null,tab:'home',op:null,note:null,step:'form',f:{},key:crypto.randomUUID(),net:false,pend:null};
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const locs=(all)=>Object.values(L).filter(l=>all||S.u.role==='sorumlu'||S.u.wh.includes(l.wh));
@@ -64,7 +72,7 @@ function view(){
  <button class="b g" onclick="login('sorumlu')">Sorumlu olarak gir<br><small>tüm depolar, sayım, iptal</small></button></div>`;
  const sor=S.u.role==='sorumlu',n=S.note?`<div class="n ${S.note.k}" role="status">${esc(S.note.t)}</div>`:'';
  if(S.tab==='home'){const cr=Object.values(P).filter(p=>tot(p.id)<=p.crit),od=DB.tr.filter(t=>t.st==='yolda'&&DB.now-t.at>24).length;
-  return`<div class="pg"><h1>Hızlı işlem</h1><div class="grid"><button class="t m" onclick="go('op','in')">Stok girişi</button><button class="t m" onclick="go('op','out')">Stok çıkışı</button><button class="t" onclick="go('op','transfer')">Transfer başlat</button><button class="t" onclick="go('stock')">Stok sorgula</button>${sor?`<button class="t" onclick="go('count')">Sayım / düzeltme</button>`:''}</div>
+  return`<div class="pg"><h1>Hızlı işlem</h1><div class="grid"><button class="t m" onclick="go('op','in')">${I('in')}Stok girişi</button><button class="t m" onclick="go('op','out')">${I('out')}Stok çıkışı</button><button class="t" onclick="go('op','transfer')">${I('swap')}Transfer başlat</button><button class="t" onclick="go('stock')">${I('search')}Stok sorgula</button>${sor?`<button class="t" onclick="go('count')">${I('count')}Sayım / düzeltme</button>`:''}</div>
   ${sor?`<h2>Uyarılar</h2>${od?`<div class="n wa">${od} transfer 24 saatten uzun süredir yolda.</div>`:''}${cr.length?`<div class="card"><b>Kritik stok (${cr.length})</b><table>${cr.map(p=>`<tr><td>${p.sku}<div class="mu">${p.name}</div></td><td class="neg">${fmt(tot(p.id))} ${p.u}<div class="mu">kritik ≤ ${p.crit}</div></td></tr>`).join('')}</table></div>`:od?'':'<div class="n ok">Kritik seviyede ürün yok.</div>'}`:''}
   <h2>Demo araçları</h2><label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" style="width:24px;min-height:24px" ${S.net?'checked':''} onchange="S.net=this.checked;render()"> Bağlantı kopması simüle et (işlem sunucuda yapılır, yanıt gelmez)</label>
   <button class="b g sm" style="margin-top:10px" onclick="DB.now+=25;note('wa','Zaman 25 saat ileri sarıldı (geciken transfer uyarısı için).');render()">Zamanı 25 sa ileri sar</button> <button class="b g sm" onclick="reset();note('ok','Demo verisi sıfırlandı.');render()">Veriyi sıfırla</button></div>`}
@@ -88,7 +96,7 @@ function view(){
   ${sy!==null?`<p>Sistemdeki stok: <b>${sy} ${P[f.p].u}</b></p><label>Sayılan miktar</label><input inputmode="decimal" value="${esc(f.q||'')}" oninput="S.f.q=this.value;render();document.activeElement.blur()" onchange="render()">${d?`<div class="n wa">Fark: ${d>0?'+':''}${d}. Gerekçe yazmanız gerekir.</div>`:d===0?'<div class="n ok">Sayım sistemle uyumlu.</div>':''}<label>Gerekçe</label><input value="${esc(f.reason||'')}" oninput="S.f.reason=this.value"><button class="b" onclick="cnt()">Sayımı kaydet</button>`:''}</div></div>`}
 }
 function render(){const t=S.u?`<div class="dm">DEMO – tarayıcıda çalışan simülasyon; gerçek sistem Supabase kullanır</div><div class="top"><div><b>${{home:'Ana ekran',op:'İşlem',stock:'Stok sorgula',transfers:'Transferler',history:'Hareket geçmişi',count:'Sayım'}[S.tab]}</b><small>${S.u.name} · ${S.u.role==='sorumlu'?'Depo sorumlusu':'Depo personeli'}</small></div><button class="b g sm" style="color:#fff;border-color:#fff" onclick="S.u=null;S.tab='home';render()">Çıkış</button></div>`:'<div class="dm">DEMO – tarayıcıda çalışan simülasyon; gerçek sistem Supabase kullanır</div>';
- $('#app').innerHTML=t+view()+(S.u?`<nav class="tabs">${[['home','Ana ekran'],['stock','Stok'],['transfers','Transfer'],['history','Geçmiş']].map(([k,l])=>`<button class="${S.tab===k||(k==='home'&&S.tab==='op')?'on':''}" onclick="go('${k}')">${l}</button>`).join('')}</nav>`:'')}
+ $('#app').innerHTML=t+view()+(S.u?`<nav class="tabs">${[['home','Ana ekran','home'],['stock','Stok','box'],['transfers','Transfer','swap'],['history','Geçmiş','clock']].map(([k,l,i])=>`<button class="${S.tab===k||(k==='home'&&S.tab==='op')?'on':''}" onclick="go('${k}')">${I(i)}${l}</button>`).join('')}</nav>`:'')}
 function login(r){S.u=USERS[r];S.tab='home';render()}
 function review(){const f=S.f,tr=S.op==='transfer';f.unit=f.unit||P[f.p]?.u;
  if(!f.l)return note('er','Önce raf seçin.'),render();if(tr&&!f.to)return note('er','Hedef rafı seçin.'),render();if(!f.p)return note('er','Ürünü seçin.'),render();
