@@ -27,6 +27,7 @@ export default function Home() {
         <Link className="tile" href="/stock">Stok sorgula</Link>
         {isSor && <Link className="tile" href="/count">Sayım / düzeltme</Link>}
         {isSor && <Link className="tile" href="/products/new">Yeni ürün kartı</Link>}
+        {isSor && <Link className="tile" href="/users">Kullanıcı yetkileri</Link>}
       </div>
       {isSor && (
         <>

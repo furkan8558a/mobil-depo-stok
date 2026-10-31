@@ -13,6 +13,9 @@ const FRIENDLY: Record<string, string> = {
   E_TRANSFER_CLOSED: "Bu transfer zaten kapatılmış (iptal edilmiş).",
   E_TRANSFER_NOT_FOUND: "Transfer kaydı bulunamadı.",
   E_UNAUTHENTICATED: "Oturumunuz geçersiz veya hesabınız pasif. Yeniden giriş yapın.",
+  E_KEY_REUSED: "Bu işlem anahtarı farklı bir işlem için kullanılmış. Sayfayı yenileyip işlemi yeniden başlatın.",
+  E_SELF_LOCKOUT: "Kendi hesabınızı pasife alamazsınız.",
+  E_USER_NOT_FOUND: "Kullanıcı bulunamadı.",
   E_BAD_KEY: "İşlem anahtarı üretilemedi. Sayfayı yenileyip tekrar deneyin.",
 };
 
