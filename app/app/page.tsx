@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Shell from "@/components/Shell";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
+import Icon from "@/components/Icon";
 
 export default function Home() {
   const { profile } = useAuth();
@@ -21,13 +22,13 @@ export default function Home() {
     <Shell title="Ana ekran">
       <h1>Hızlı işlem</h1>
       <div className="grid">
-        <Link className="tile main" href="/op/in">Stok girişi</Link>
-        <Link className="tile main" href="/op/out">Stok çıkışı</Link>
-        <Link className="tile" href="/op/transfer">Transfer başlat</Link>
-        <Link className="tile" href="/stock">Stok sorgula</Link>
-        {isSor && <Link className="tile" href="/count">Sayım / düzeltme</Link>}
-        {isSor && <Link className="tile" href="/products/new">Yeni ürün kartı</Link>}
-        {isSor && <Link className="tile" href="/users">Kullanıcı yetkileri</Link>}
+        <Link className="tile main" href="/op/in"><Icon name="in" />Stok girişi</Link>
+        <Link className="tile main" href="/op/out"><Icon name="out" />Stok çıkışı</Link>
+        <Link className="tile" href="/op/transfer"><Icon name="swap" />Transfer başlat</Link>
+        <Link className="tile" href="/stock"><Icon name="search" />Stok sorgula</Link>
+        {isSor && <Link className="tile" href="/count"><Icon name="count" />Sayım / düzeltme</Link>}
+        {isSor && <Link className="tile" href="/products/new"><Icon name="plus" />Yeni ürün kartı</Link>}
+        {isSor && <Link className="tile" href="/users"><Icon name="users" />Kullanıcı yetkileri</Link>}
       </div>
       {isSor && (
         <>

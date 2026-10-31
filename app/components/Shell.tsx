@@ -4,12 +4,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { ReactNode, useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { configured } from "@/lib/supabase";
+import Icon from "@/components/Icon";
 
 const TABS = [
-  { href: "/", label: "Ana ekran" },
-  { href: "/stock", label: "Stok" },
-  { href: "/transfers", label: "Transfer" },
-  { href: "/history", label: "Geçmiş" },
+  { href: "/", label: "Ana ekran", icon: "home" },
+  { href: "/stock", label: "Stok", icon: "box" },
+  { href: "/transfers", label: "Transfer", icon: "swap" },
+  { href: "/history", label: "Geçmiş", icon: "clock" },
 ];
 
 export default function Shell({ children, title }: { children: ReactNode; title: string }) {
@@ -44,7 +45,7 @@ export default function Shell({ children, title }: { children: ReactNode; title:
       <main className="page">{children}</main>
       <nav className="tabs" aria-label="Ana gezinme">
         {TABS.map((t) => (
-          <Link key={t.href} href={t.href} className={path === t.href ? "on" : ""}>{t.label}</Link>
+          <Link key={t.href} href={t.href} className={path === t.href ? "on" : ""} aria-current={path === t.href ? "page" : undefined}><Icon name={t.icon} />{t.label}</Link>
         ))}
       </nav>
     </>
