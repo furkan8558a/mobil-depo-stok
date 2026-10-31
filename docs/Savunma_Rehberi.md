@@ -46,7 +46,7 @@ Senaryo: raf stoğu 10. İki kişi aynı anda 8 çıkarmak istiyor.
 2. A yazar: 10 − 8 = **2**. B yazar: 10 − 8 = **2**. İkisi de "başarılı" görür; oysa 16 adet çıkmış, stok 2 görünüyor.
 
 Bu hata **negatif stok üretmez**, bu yüzden `CHECK (stok ≥ 0)` onu yakalayamaz. Çözüm: okurken satırı **kilitlemek** (`SELECT … FOR UPDATE`). B, A bitene kadar bekler, sonra güncel stoku (2) görür ve reddedilir.
-**Kanıt:** Kilidi bilerek kaldırdığımızda testler hatayı gösterdi (stok 394/397, beklenen 400; iki kullanıcı da "başarılı"). Kilit geri konunca testler geçti. (Not: yarış zamanlamaya bağlı olduğundan her denemede aynı test yakalamaz; rapor Bölüm 9.4.)
+**Kanıt:** Kilidi bilerek kaldırdığımızda testler hatayı gösterdi (stok 394/397, beklenen 400). Zamanlamaya bağlı testler her denemede yakalamadığı için **TC-29** yazıldı: bir oturum satırı kilitleyip stoku 10→3 yaparken ikinci işlem başlar; kilit varsa ikinci işlem **güncel** stoğu (3) görüp reddedilir, yoksa eski stoğu (10) okuyup 2 yazar ve ilk değişikliği ezer. Kilit kaldırıldığında TC-29 **5/5** denemede başarısız oldu. (Rapor Bölüm 9.4; bu testin ilk sürümü mutasyonu yakalayamamıştı, yeniden tasarlandı: AI-9.)
 
 ## 3.3 İdempotency (aynı işlem iki kez uygulanmaz)
 İstemci, form açılırken rastgele bir kimlik (UUID) üretir ve **başarıya kadar aynı** kullanır. Sunucu "bu kullanıcı + bu kimlik" ikilisini benzersiz indeksle saklar. Aynı kimlik tekrar gelirse yeni işlem yapmaz, **önceki sonucu döndürür**. Eşzamanlı aynı-kimlikli istekler için ek olarak bir *advisory lock* kullanılır (10 eşzamanlı istek → 1 işlem; TC-05).
@@ -68,10 +68,10 @@ Her ürünün bir temel birimi vardır (adet, kg, lt). Alternatif birimler çarp
 
 | Sonuç | Anlamı | Dikkat |
 |---|---|---|
-| Veritabanı testleri 27/27, HTTP testleri 14/14 | İş kuralları, güvenlik ve eşzamanlılık yerel PostgreSQL + PostgREST ortamında beklendiği gibi çalışıyor | Gerçek Supabase bulutunda ve telefonda **henüz denenmedi**; canlı doğrulama ekibe aittir |
+| Veritabanı testleri 31/31, HTTP testleri 14/14 | İş kuralları, güvenlik ve eşzamanlılık yerel PostgreSQL + PostgREST ortamında beklendiği gibi çalışıyor | Gerçek Supabase bulutunda ve telefonda **henüz denenmedi**; canlı doğrulama ekibe aittir |
 | Mutasyon testi (kilit kaldırılınca testler kaldı) | Testler gerçekten hata yakalıyor, "hep geçen" test değil | Sonuç çalıştırmalar arasında değişir (zamanlama); tek bir testin geçmesi kanıt sayılmaz |
 | API testinde "sahte geçiş" yakalandı (AI-4) | Test yazarken bile hata olabilir; testleri de sorgulayın | Ağ hatası "reddedildi" sanıldı; doğrulama sıkılaştırıldı |
-| Performans yok | Yanıt süresi ölçülmedi | Performans iddiasında bulunmayın |
+| Yerel performans ölçümü | Tek istemcide stok girişi p50 1,8 ms / p95 2,4 ms; 10 istemci aynı satıra yazınca ≈ 371 işlem/sn, p95 ≈ 61,4 ms | **Ağ gecikmesi yok**, bulut/mobil değil; yalnız "veritabanı hızlı" demek için yeterli |
 
 # 5. Güçlü yönler
 
@@ -84,9 +84,8 @@ Her ürünün bir temel birimi vardır (adet, kg, lt). Alternatif birimler çarp
 
 - Çevrimdışı çalışma yok (yalnızca güvenli yeniden gönderim). *Öneri:* yerel kuyruk + senkronizasyon.
 - Kamera ile barkod/QR okutma yok. *Öneri:* tarayıcı kamera API’si ile.
-- Depo/kullanıcı yönetim ekranı yok (SQL/panel). *Öneri:* sorumlu için yönetim sayfası.
+- Hesap etkinleştirme ve depo ataması uygulamadan yapılır (`/users`), ama **rol değişikliği** bilerek yalnızca veritabanında yapılır (yetki yükseltme yolu açılmasın); depo/raf kartı yönetim ekranı yok. *Öneri:* yönetici rolü ve denetim kaydıyla rol değişikliği.
 - Yetkili ama yanlış raf veya yanlış (ama geçerli) birim seçimi sistemce bilinemez. *Azaltma:* onay ekranı, geçmiş izleme, düzeltme hareketi.
-- Aynı anahtarla farklı içerik gönderilirse ilk kayıt döner. *Öneri:* anahtarla birlikte içerik özeti saklamak.
 - Otomatik tarayıcı (uçtan uca arayüz) testi yok. *Öneri:* Playwright.
 
 # 7. Olası sorular ve cevapları
@@ -107,7 +106,7 @@ Düşmez. İstemci form açılırken bir işlem anahtarı üretir; sunucu aynı 
 Evet, çünkü o anahtar kimlik/yetki değil, projenin adresini tanıyan bir etikettir. Kullanıcının ne yapabileceğini giriş yaptıktan sonra elindeki JWT ve veritabanındaki GRANT/RLS/fonksiyon kontrolleri belirler. Gerçekten gizli olan secret/service_role anahtarını hiç kullanmadık ve depoya koymadık (rapor Bölüm 7.3). API-06/07/08 ve TC-20/22 bu iddiayı doğrudan dener.
 
 **S6. Rol bilgisini kim belirliyor? Bir kullanıcı kendini sorumlu yapabilir mi?**
-Rol `profiles` tablosundadır ve istemcinin bu tabloya yazma yetkisi yoktur. Kayıt sırasında gelen `role` metadata’sı yok sayılır, yeni hesap her zaman "personel" ve **pasif** doğar. Kanıt: TC-20 (rol güncelleme denemesi engellendi), TC-21, TC-27.
+Rol `profiles` tablosundadır ve istemcinin bu tabloya yazma yetkisi yoktur; sorumlunun `/users` ekranı da yalnızca hesabı etkinleştirir ve depo atar, **rolü değiştiremez** (TC-31). Kayıt sırasında gelen `role` metadata’sı yok sayılır, yeni hesap her zaman "personel" ve **pasif** doğar. Kanıt: TC-20 (rol güncelleme denemesi engellendi), TC-21, TC-27.
 
 **S7. Transferi neden iki aşamalı yaptınız? Tek adım daha basit değil mi?**
 Tek adımda ürün "bir yerden diğerine anında" geçer; ama gerçekte araç yoldadır, teslim alınmayabilir, kaybolabilir. İki aşamada ürün kaynaktan düşer ve "yolda" olur; toplam (raf + yolda) sabit kalır, teslim alınmazsa sorumlu iptal edip kaynağa iade eder (SEN-08, IK-08). Test: TC-08–TC-11.
@@ -128,13 +127,13 @@ Dengeleme: bağlam diyagramındaki dış varlıklar ve akışlar Seviye-0’da a
 Üç nedenle: (1) mutasyon testi: korumayı kaldırınca testler kaldı; (2) testler gerçek eşzamanlı bağlantılarla çalışır; (3) test yazarken kendi hatamızı da yakaladık: ilk HTTP testinde ağ hatası "reddedildi" sayılıp 5 test sahte geçmişti; doğrulamayı sıkılaştırdık (AI-4). Ayrıca testler yalnızca yerel ortamı kapsar; canlı doğrulamayı ayrıca yapıyoruz.
 
 **S13. Yapay zekâ hangi kararları aldı, siz neyi değiştirdiniz?**
-AI Development Log’da 7 kayıt var. Örnekler: yapay zekâ güvenlik incelemesinde kendi şemasındaki açığı buldu (aktif doğan hesap) ve biz bunu pasif-varsayılan olarak değiştirdik (TC-27); test betiğindeki sahte geçişleri reddedip düzelttik; hata mesajı tekrarını sadeleştirdik; diyagram yerleşimlerini görsel inceleme sonrası yeniden düzenledik. "Yapay zekâ önerdi" hiçbir kararın gerekçesi değildir; her karar bir gereksinime veya teste bağlanmıştır.
+AI Development Log’da 11 kayıt var. Örnekler: yapay zekâ güvenlik incelemesinde kendi şemasındaki açığı buldu (aktif doğan hesap) ve biz bunu pasif-varsayılan olarak değiştirdik (TC-27); test betiğindeki sahte geçişleri reddedip düzelttik; hata mesajı tekrarını sadeleştirdik; diyagram yerleşimlerini görsel inceleme sonrası yeniden düzenledik. "Yapay zekâ önerdi" hiçbir kararın gerekçesi değildir; her karar bir gereksinime veya teste bağlanmıştır.
 
 **S14. Sistem büyürse (binlerce ürün, yüzlerce eşzamanlı kullanıcı) ne olur?**
-Bu proje için ölçüm yapmadık. Kilit yalnızca aynı (ürün, raf) satırı için bekletir; farklı ürünlerde işlemler paralel çalışır. Büyüme için arama ve geçmiş sorgularına sayfalama, ek indeksler ve yük testi gerekir; bunlar geliştirme önerileri arasındadır.
+Yalnızca yerelde ölçtük (ağ gecikmesi yok): tek istemcide stok girişi p50 ≈ 1,8 ms, 10 istemci aynı satıra yazınca ≈ 371 işlem/sn ve p95 ≈ 61,4 ms; ölçüm sonunda defter uyumsuzluğu 0. Bulut ve mobil ağda ölçmedik. Kilit yalnızca aynı (ürün, raf) satırı için bekletir; farklı ürünlerde işlemler paralel çalışır. Büyüme için arama ve geçmiş sorgularına sayfalama, ek indeksler ve yük testi gerekir; bunlar geliştirme önerileri arasındadır.
 
 **S15. Hangi kısımları canlıda henüz denemediniz?**
-Supabase bulut projesi, Vercel dağıtımı, gerçek giriş (Supabase Auth) akışı, telefon ve ikinci cihaz testleri. Yerelde veritabanı (27 test) ve HTTP katmanı (14 test) doğrulandı; canlı doğrulama listesi rapor Bölüm 9.6’dadır.
+Supabase bulut projesi, Vercel dağıtımı, gerçek giriş (Supabase Auth) akışı, telefon ve ikinci cihaz testleri. Yerelde veritabanı (31 test) ve HTTP katmanı (14 test) doğrulandı; canlı doğrulama listesi rapor Bölüm 9.6’dadır.
 
 # 8. Asansör sunumu (60–90 saniye)
 

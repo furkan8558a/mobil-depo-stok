@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mobil Depo ve Stok Takip – Demo</title>
+<style>
+:root{--ink:#1b2430;--ink2:#4a5666;--bg:#eef1f4;--card:#fff;--line:#d3d9e0;--y:#f2b705;--ok:#17794f;--okb:#e3f4ec;--er:#b3261e;--erb:#fbe9e7;--wa:#8a5a00;--wab:#fff3d6}
+@media(prefers-color-scheme:dark){:root{--ink:#e8edf2;--ink2:#a9b4c2;--bg:#12171d;--card:#1c242d;--line:#33404d;--ok:#6fd3a5;--okb:#17352a;--er:#ff9d94;--erb:#3b1f1c;--wa:#f3c566;--wab:#3a2e12}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,"Segoe UI",Roboto,sans-serif}
+#app{max-width:440px;margin:0 auto;min-height:100vh;padding-bottom:84px}
+.dm{background:#8a5a00;color:#fff;font-size:12px;text-align:center;padding:5px 8px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#1b2430;color:#fff;position:sticky;top:0;z-index:3}
+.top small{display:block;opacity:.8;font-size:12px}.pg{padding:14px}
+h1{font-size:22px;margin:4px 0 12px}h2{font-size:16px;margin:18px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input,select{width:100%;min-height:48px;padding:10px 12px;font-size:17px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+button{font:inherit;cursor:pointer}.b{width:100%;min-height:52px;border:0;border-radius:8px;font-weight:700;font-size:17px;background:var(--y);color:#1b2430;margin-top:14px}
+.b.g{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}.b.d{background:var(--er);color:#fff}.b:disabled{opacity:.5}.sm{min-height:36px;width:auto;padding:0 12px;font-size:14px;margin:0}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.t{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:18px 8px;font-weight:700;min-height:72px}.t.m{background:var(--y);border-color:var(--y);color:#1b2430}
+.n{border-radius:8px;padding:12px;margin:10px 0;font-size:15px}.ok{background:var(--okb);color:var(--ok)}.er{background:var(--erb);color:var(--er)}.wa{background:var(--wab);color:var(--wa)}
+.mu{color:var(--ink2);font-size:14px}table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:7px 3px;border-bottom:1px solid var(--line);vertical-align:top}
+.tabs{position:fixed;bottom:0;left:0;right:0;max-width:440px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{background:none;border:0;padding:14px 4px;font-weight:600;font-size:14px;color:var(--ink2)}.tabs .on{color:var(--ink);box-shadow:inset 0 3px 0 var(--y)}
+.q{display:grid;grid-template-columns:1fr 130px;gap:10px}.pos{color:var(--ok);font-weight:700}.neg{color:var(--er);font-weight:700}
+.pick{display:flex;justify-content:space-between;align-items:center;border:1.5px solid var(--ink);border-radius:8px;padding:12px;margin-top:6px}
+</style></head><body><div id="app"></div>
+<script>
+// ===== Bellek içi "sunucu": gerçek sistemdeki rpc_* kurallarının tarayıcı simülasyonu =====
+const P={RLM:{id:'RLM',sku:'RLM-6204',name:'Rulman 6204 2RS',u:'adet',dec:0,crit:40,un:{koli:20}},CIV:{id:'CIV',sku:'CIV-M8-30',name:'Cıvata M8x30',u:'adet',dec:0,crit:500,un:{koli:100}},YAG:{id:'YAG',sku:'YAG-HID46',name:'Hidrolik Yağ HLP46',u:'lt',dec:1,crit:100,un:{varil:200}}};
+const L={a1:{id:'a1',wh:'ANA',c:'A-01-01'},a2:{id:'a2',wh:'ANA',c:'A-01-02'},a3:{id:'a3',wh:'ANA',c:'A-02-01'},m1:{id:'m1',wh:'MAM',c:'M-01-01'}};
+const USERS={personel:{id:'p',name:'Depo Personeli (Demo)',role:'personel',wh:['ANA']},sorumlu:{id:'s',name:'Depo Sorumlusu (Demo)',role:'sorumlu',wh:['ANA','MAM']}};
+let DB;const reset=()=>DB={stock:{'RLM|a2':60,'CIV|a1':1200,'YAG|a3':250,'CIV|m1':300},tx:[],tr:[],keys:{},now:0};reset();
+const E=(c,m)=>{throw{code:c,msg:m}};const fmt=n=>+(+n).toFixed(3);
+function rules(u,fn,a){
+ if(!u)E('E_UNAUTHENTICATED','Oturumunuz geçersiz. Yeniden giriş yapın.');
+ const need=l=>{if(!L[l])E('E_LOCATION_NOT_FOUND','Raf bulunamadı.');if(u.role!=='sorumlu'&&!u.wh.includes(L[l].wh))E('E_FORBIDDEN_WAREHOUSE','Bu depoda işlem yetkiniz yok.')};
+ const base=()=>{const p=P[a.p];if(!p)E('E_PRODUCT_NOT_FOUND','Ürün bulunamadı veya pasif.');const q=+a.q;if(!(q>0)||q>1e6)E('E_BAD_QTY','Miktar sıfırdan büyük ve makul bir sayı olmalı.');
+  let f=1;if(a.unit!==p.u){f=p.un[a.unit];if(!f)E('E_BAD_UNIT',`${p.sku} için “${a.unit}” birimi tanımlı değil (temel birim: ${p.u}).`)}
+  const b=q*f;if(!p.dec&&b!==Math.trunc(b))E('E_BAD_QTY',`${p.sku} için kesirli miktar girilemez.`);return b};
+ const move=(type,p,l,d,note,key,tid)=>{const k=p+'|'+l,cur=DB.stock[k]||0;if(cur+d<0)E('E_INSUFFICIENT_STOCK',`Yetersiz stok, işlem yapılmadı. Mevcut: ${fmt(cur)}, istenen: ${fmt(-d)}.`);
+  DB.stock[k]=fmt(cur+d);const t={id:DB.tx.length+1,type,p,l,d,bal:DB.stock[k],user:u.name,uid:u.id,note,at:DB.now,tid};DB.tx.unshift(t);if(key)DB.keys[u.id+key]=t;return t};
+ const idem=()=>{if(!a.key||a.key.length<8)E('E_BAD_KEY','İşlem anahtarı geçersiz.');return DB.keys[u.id+a.key]};
+ if(fn==='in'||fn==='out'){need(a.l);const d=idem();if(d)return{dup:1,bal:d.bal};const b=base();return{bal:move(fn==='in'?'giris':'cikis',a.p,a.l,fn==='in'?b:-b,a.note,a.key).bal}}
+ if(fn==='tstart'){need(a.l);if(a.l===a.to)E('E_SAME_LOCATION','Kaynak ve hedef konum aynı olamaz.');const d=idem();if(d)return{dup:1,bal:d.bal};const b=base();
+  const t={id:DB.tr.length+1,p:a.p,from:a.l,to:a.to,q:b,st:'yolda',at:DB.now,by:u.name};DB.tr.push(t);try{move('transfer_cikis',a.p,a.l,-b,a.note,a.key,t.id)}catch(e){DB.tr.pop();throw e}return{tr:1}}
+ if(fn==='trecv'){const t=DB.tr.find(x=>x.id===a.id);if(!t)E('E_TRANSFER_NOT_FOUND','Transfer bulunamadı.');need(t.to);if(t.st==='teslim')return{dup:1};if(t.st==='iptal')E('E_TRANSFER_CLOSED','Bu transfer iptal edilmiş.');t.st='teslim';move('transfer_giris',t.p,t.to,t.q,'',null,t.id);return{}}
+ if(fn==='tcancel'){if(u.role!=='sorumlu')E('E_FORBIDDEN_ROLE','Bu işlem yalnızca depo sorumlusu tarafından yapılabilir.');if((a.reason||'').trim().length<3)E('E_REASON_REQUIRED','Bu işlem için açıklama (gerekçe) yazmak zorunludur.');
+  const t=DB.tr.find(x=>x.id===a.id);if(t.st!=='yolda')E('E_TRANSFER_CLOSED','Yalnızca “yolda” transferler iptal edilebilir.');t.st='iptal';move('transfer_iade',t.p,t.from,t.q,'Transfer iptali: '+a.reason,null,t.id);return{}}
+ if(fn==='count'){if(u.role!=='sorumlu')E('E_FORBIDDEN_ROLE','Sayım düzeltmesi yalnızca depo sorumlusu tarafından yapılabilir.');need(a.l);const p=P[a.p],c=+a.q;if(!(c>=0))E('E_BAD_QTY','Sayılan miktar geçersiz.');if(!p.dec&&c!==Math.trunc(c))E('E_BAD_QTY','Kesirli miktar girilemez.');
+  const diff=fmt(c-(DB.stock[a.p+'|'+a.l]||0));if(diff&&(a.reason||'').trim().length<3)E('E_REASON_REQUIRED','Stok farkı için açıklama (gerekçe) zorunludur.');if(diff)move('sayim_duzeltme',a.p,a.l,diff,'Sayım düzeltme: '+a.reason,a.key);return{diff}}
+}
+// ===== Arayüz =====
+let S={u:null,tab:'home',op:null,note:null,step:'form',f:{},key:crypto.randomUUID(),net:false,pend:null};
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const locs=(all)=>Object.values(L).filter(l=>all||S.u.role==='sorumlu'||S.u.wh.includes(l.wh));
+const lab=l=>L[l].wh+' / '+L[l].c;const tot=p=>Object.entries(DB.stock).filter(([k])=>k.startsWith(p+'|')).reduce((a,[,v])=>a+v,0);
+function call(fn,a){try{const r=rules(S.u,fn,a);return{ok:1,...r}}catch(e){if(e.code)return{ok:0,...e};throw e}}
+function note(k,t){S.note={k,t}}
+const TYPE={giris:'Giriş',cikis:'Çıkış',transfer_cikis:'Transfer çıkışı',transfer_giris:'Transfer girişi',transfer_iade:'Transfer iadesi',sayim_duzeltme:'Sayım düzeltme'};
+function go(t,op){S.tab=t;S.op=op||null;S.note=null;S.step='form';S.f={};S.key=crypto.randomUUID();render()}
+function view(){
+ if(!S.u)return`<div class="pg" style="padding-top:40px"><h1>Depo ve Stok Takip</h1><p class="mu">Bu bir <b>demo</b>dur. Bir rol seçerek girin.</p>
+ <button class="b" onclick="login('personel')">Personel olarak gir<br><small>yalnız Ana Depo (ANA)</small></button>
+ <button class="b g" onclick="login('sorumlu')">Sorumlu olarak gir<br><small>tüm depolar, sayım, iptal</small></button></div>`;
+ const sor=S.u.role==='sorumlu',n=S.note?`<div class="n ${S.note.k}" role="status">${esc(S.note.t)}</div>`:'';
+ if(S.tab==='home'){const cr=Object.values(P).filter(p=>tot(p.id)<=p.crit),od=DB.tr.filter(t=>t.st==='yolda'&&DB.now-t.at>24).length;
+  return`<div class="pg"><h1>Hızlı işlem</h1><div class="grid"><button class="t m" onclick="go('op','in')">Stok girişi</button><button class="t m" onclick="go('op','out')">Stok çıkışı</button><button class="t" onclick="go('op','transfer')">Transfer başlat</button><button class="t" onclick="go('stock')">Stok sorgula</button>${sor?`<button class="t" onclick="go('count')">Sayım / düzeltme</button>`:''}</div>
+  ${sor?`<h2>Uyarılar</h2>${od?`<div class="n wa">${od} transfer 24 saatten uzun süredir yolda.</div>`:''}${cr.length?`<div class="card"><b>Kritik stok (${cr.length})</b><table>${cr.map(p=>`<tr><td>${p.sku}<div class="mu">${p.name}</div></td><td class="neg">${fmt(tot(p.id))} ${p.u}<div class="mu">kritik ≤ ${p.crit}</div></td></tr>`).join('')}</table></div>`:od?'':'<div class="n ok">Kritik seviyede ürün yok.</div>'}`:''}
+  <h2>Demo araçları</h2><label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" style="width:24px;min-height:24px" ${S.net?'checked':''} onchange="S.net=this.checked;render()"> Bağlantı kopması simüle et (işlem sunucuda yapılır, yanıt gelmez)</label>
+  <button class="b g sm" style="margin-top:10px" onclick="DB.now+=25;note('wa','Zaman 25 saat ileri sarıldı (geciken transfer uyarısı için).');render()">Zamanı 25 sa ileri sar</button> <button class="b g sm" onclick="reset();note('ok','Demo verisi sıfırlandı.');render()">Veriyi sıfırla</button></div>`}
+ if(S.tab==='op'){const T={in:['Stok girişi','Girişi kaydet'],out:['Stok çıkışı','Çıkışı kaydet'],transfer:['Transfer başlat','Transferi başlat']}[S.op],f=S.f,p=P[f.p],tr=S.op==='transfer';
+  const lo=(id,v,all,ex)=>`<label>${id}</label><select onchange="S.f.${v}=this.value">${'<option value="">Raf seçin…</option>'+locs(all).filter(l=>l.id!==ex).map(l=>`<option value="${l.id}" ${f[v]===l.id?'selected':''}>${l.wh} / ${l.c}</option>`).join('')}</select>`;
+  if(S.step==='confirm')return`<div class="pg"><h1>${T[0]}</h1>${n}<div class="card"><b>Kaydetmeden önce kontrol edin</b><table><tr><td>${tr?'Kaynak raf':'Raf'}</td><td><b>${lab(f.l)}</b></td></tr>${tr?`<tr><td>Hedef raf</td><td><b>${lab(f.to)}</b></td></tr>`:''}<tr><td>Ürün</td><td>${p.sku} – ${p.name}</td></tr><tr><td>Miktar</td><td><b>${f.q} ${f.unit}</b></td></tr>${f.note?`<tr><td>Açıklama</td><td>${esc(f.note)}</td></tr>`:''}</table>
+  <button class="b" onclick="submit()">${T[1]}</button><button class="b g" onclick="S.step='form';render()">Geri dön ve düzelt</button></div></div>`;
+  return`<div class="pg"><h1>${T[0]}</h1>${n}<div class="card">${lo(tr?'Kaynak raf':'Raf','l')}${tr?lo('Hedef raf','to',true,f.l):''}
+  <label>Ürün</label><select onchange="S.f.p=this.value;S.f.unit='';render()"><option value="">Ürün seçin…</option>${Object.values(P).map(x=>`<option value="${x.id}" ${f.p===x.id?'selected':''}>${x.sku} – ${x.name}</option>`).join('')}</select>
+  ${p?`<label>Miktar</label><div class="q"><input inputmode="decimal" placeholder="0" value="${esc(f.q||'')}" oninput="S.f.q=this.value"><select aria-label="Birim" onchange="S.f.unit=this.value"><option>${p.u}</option>${Object.entries(p.un).map(([u,k])=>`<option ${f.unit===u?'selected':''} value="${u}">${u} (=${k} ${p.u})</option>`).join('')}</select></div><label>Açıklama (isteğe bağlı)</label><input value="${esc(f.note||'')}" oninput="S.f.note=this.value">`:''}
+  <button class="b" onclick="review()">Gözden geçir</button></div></div>`}
+ if(S.tab==='stock'){const p=P[S.f.p],rows=p?Object.entries(DB.stock).filter(([k])=>k.startsWith(p.id+'|')&&(sor||S.u.wh.includes(L[k.split('|')[1]].wh))):[],yol=p?DB.tr.filter(t=>t.st==='yolda'&&t.p===p.id).reduce((a,t)=>a+t.q,0):0;
+  return`<div class="pg"><h1>Stok ve konum</h1><div class="card"><label style="margin-top:0">Ürün</label><select onchange="S.f.p=this.value;render()"><option value="">Ürün seçin…</option>${Object.values(P).map(x=>`<option value="${x.id}" ${S.f.p===x.id?'selected':''}>${x.sku} – ${x.name}</option>`).join('')}</select></div>
+  ${p?`<div class="card"><b>${p.sku} – ${p.name}</b><table><tr><th>Depo / raf</th><th>Miktar</th></tr>${rows.map(([k,v])=>`<tr><td>${lab(k.split('|')[1])}</td><td><b>${v}</b> ${p.u}</td></tr>`).join('')}<tr><td><b>Toplam (rafta)</b></td><td><b>${fmt(rows.reduce((a,[,v])=>a+v,0))}</b> ${p.u}</td></tr></table>${yol?`<div class="n wa">Yolda (transferde): ${yol} ${p.u}. Teslim alınana kadar raf stoğuna dahil değildir.</div>`:''}${sor&&tot(p.id)<=p.crit?`<div class="n er">Kritik seviye (${p.crit} ${p.u}) veya altında.</div>`:''}</div>`:''}</div>`}
+ if(S.tab==='transfers'){const r=DB.tr.filter(t=>t.st==='yolda');
+  return`<div class="pg"><h1>Yoldaki transferler</h1>${n}${r.length?'':'<div class="n ok">Teslim bekleyen transfer yok.</div>'}${r.map(t=>`<div class="card"><b>${P[t.p].sku}</b> – ${P[t.p].name}<div><b>${t.q} ${P[t.p].u}</b> · ${lab(t.from)} → ${lab(t.to)}</div>${DB.now-t.at>24?'<div class="n wa">24 saatten uzun süredir yolda.</div>':''}<button class="b" onclick="recv(${t.id})">Teslim al</button>${sor?`<label>İptal gerekçesi</label><input id="r${t.id}"><button class="b d" onclick="canc(${t.id})">İptal et ve kaynak rafa iade et</button>`:''}</div>`).join('')}</div>`}
+ if(S.tab==='history'){const r=DB.tx.filter(t=>sor||t.uid===S.u.id).slice(0,40);
+  return`<div class="pg"><h1>Hareket geçmişi</h1><p class="mu">${sor?'Tüm kullanıcıların işlemleri.':'Yalnızca kendi işlemleriniz.'}</p>${r.length?'':'<div class="n wa">Henüz kayıt yok. Bir işlem yapın.</div>'}${r.map(t=>`<div class="card"><div style="display:flex;justify-content:space-between"><b>${TYPE[t.type]}</b><span class="${t.d>=0?'pos':'neg'}">${t.d>0?'+':''}${t.d} ${P[t.p].u}</span></div>${P[t.p].sku} · ${lab(t.l)}<div class="mu">bakiye ${t.bal} · ${esc(t.user)}${t.note?' · '+esc(t.note):''}</div></div>`).join('')}</div>`}
+ if(S.tab==='count'){if(!sor)return`<div class="pg"><div class="n er">Sayım ve düzeltme yalnızca depo sorumlusu tarafından yapılabilir.</div></div>`;const f=S.f,sy=f.p&&f.l?DB.stock[f.p+'|'+f.l]||0:null,d=sy!==null&&f.q!==undefined&&f.q!==''?fmt(+f.q-sy):null;
+  return`<div class="pg"><h1>Sayım ve stok farkı</h1>${n}<div class="card"><label style="margin-top:0">Raf</label><select onchange="S.f.l=this.value;render()"><option value="">Raf seçin…</option>${locs().map(l=>`<option value="${l.id}" ${f.l===l.id?'selected':''}>${l.wh} / ${l.c}</option>`).join('')}</select><label>Ürün</label><select onchange="S.f.p=this.value;render()"><option value="">Ürün seçin…</option>${Object.values(P).map(x=>`<option value="${x.id}" ${f.p===x.id?'selected':''}>${x.sku}</option>`).join('')}</select>
+  ${sy!==null?`<p>Sistemdeki stok: <b>${sy} ${P[f.p].u}</b></p><label>Sayılan miktar</label><input inputmode="decimal" value="${esc(f.q||'')}" oninput="S.f.q=this.value;render();document.activeElement.blur()" onchange="render()">${d?`<div class="n wa">Fark: ${d>0?'+':''}${d}. Gerekçe yazmanız gerekir.</div>`:d===0?'<div class="n ok">Sayım sistemle uyumlu.</div>':''}<label>Gerekçe</label><input value="${esc(f.reason||'')}" oninput="S.f.reason=this.value"><button class="b" onclick="cnt()">Sayımı kaydet</button>`:''}</div></div>`}
+}
+function render(){const t=S.u?`<div class="dm">DEMO – tarayıcıda çalışan simülasyon; gerçek sistem Supabase kullanır</div><div class="top"><div><b>${{home:'Ana ekran',op:'İşlem',stock:'Stok sorgula',transfers:'Transferler',history:'Hareket geçmişi',count:'Sayım'}[S.tab]}</b><small>${S.u.name} · ${S.u.role==='sorumlu'?'Depo sorumlusu':'Depo personeli'}</small></div><button class="b g sm" style="color:#fff;border-color:#fff" onclick="S.u=null;S.tab='home';render()">Çıkış</button></div>`:'<div class="dm">DEMO – tarayıcıda çalışan simülasyon; gerçek sistem Supabase kullanır</div>';
+ $('#app').innerHTML=t+view()+(S.u?`<nav class="tabs">${[['home','Ana ekran'],['stock','Stok'],['transfers','Transfer'],['history','Geçmiş']].map(([k,l])=>`<button class="${S.tab===k||(k==='home'&&S.tab==='op')?'on':''}" onclick="go('${k}')">${l}</button>`).join('')}</nav>`:'')}
+function login(r){S.u=USERS[r];S.tab='home';render()}
+function review(){const f=S.f,tr=S.op==='transfer';f.unit=f.unit||P[f.p]?.u;
+ if(!f.l)return note('er','Önce raf seçin.'),render();if(tr&&!f.to)return note('er','Hedef rafı seçin.'),render();if(!f.p)return note('er','Ürünü seçin.'),render();
+ const q=+String(f.q).replace(',','.');if(!f.q||!(q>0))return note('er','Miktar sıfırdan büyük bir sayı olmalı.'),render();f.q=q;S.note=null;S.step='confirm';render()}
+function submit(){const f=S.f,fn={in:'in',out:'out',transfer:'tstart'}[S.op],a={l:f.l,to:f.to,p:f.p,q:f.q,unit:f.unit,note:f.note,key:S.key};
+ const r=call(fn,a);
+ if(S.net&&r.ok&&!r.dup){S.net=false;note('wa','Bağlantı kesildi veya sunucu yanıt vermedi. İşlemin kaydedilip kaydedilmediği belirsiz. Aynı işlemi tekrar göndermek güvenlidir; çift kayıt oluşmaz.');return render()}
+ if(r.ok){note('ok',r.dup?`Bu işlem daha önce kaydedilmişti; tekrar işlenmedi. Güncel bakiye: ${r.bal}`:S.op==='transfer'?'Transfer başlatıldı; ürün yolda. Hedef depo teslim alınca stoğa eklenecek.':`Kaydedildi. Rafın yeni stoku: ${r.bal}`);S.f={};S.step='form';S.key=crypto.randomUUID()}
+ else{note('er',r.msg);S.step='form'}render()}
+function recv(id){const r=call('trecv',{id});note(r.ok?'ok':'er',r.ok?(r.dup?'Bu transfer zaten teslim alınmıştı.':'Teslim alındı; hedef raf stoğuna eklendi.'):r.msg);render()}
+function canc(id){const r=call('tcancel',{id,reason:($('#r'+id)||{}).value});note(r.ok?'ok':'er',r.ok?'Transfer iptal edildi; ürün kaynak rafa iade edildi.':r.msg);render()}
+function cnt(){const f=S.f,r=call('count',{l:f.l,p:f.p,q:String(f.q).replace(',','.'),reason:f.reason,key:S.key});if(r.ok){note('ok',`Sayım kaydedildi. Fark: ${r.diff}. Yeni stok: ${DB.stock[f.p+'|'+f.l]||0}`);S.f={};S.key=crypto.randomUUID()}else note('er',r.msg);render()}
+render();
+</script></body></html>

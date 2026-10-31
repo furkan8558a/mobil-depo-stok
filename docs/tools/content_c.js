@@ -4,6 +4,7 @@ const DG = "/home/claude/proje/docs/diagrams/";
 const DB = JSON.parse(fs.readFileSync("/home/claude/proje/tests/results.json", "utf8"));
 const API = JSON.parse(fs.readFileSync("/home/claude/proje/tests/api_results.json", "utf8"));
 const ok = (r) => (r.passed ? "GEÇTİ" : "KALDI");
+const BN = JSON.parse(fs.readFileSync("/home/claude/proje/tests/bench_results.json", "utf8"));
 const nDB = DB.filter((r) => r.passed).length, nAPI = API.filter((r) => r.passed).length;
 
 function s7() {
@@ -54,11 +55,11 @@ function s8() {
       "Gereksinim özeti, teslimat listesi, belirsizlikler ve tek bir yönlendirme sorusu (hangi yol?).", "**Kabul.** Ekip Yol A’yı seçti (Next.js + Supabase + Vercel).", "Belge metni ve görseli tam okundu; özetteki maddeler belgeyle karşılaştırıldı."],
     ["AI-2", "Claude (Anthropic)", "Gereksinimlerden veri modeli ve iş kurallarını türet: stok, hareket, transfer, sayım, birimler, roller.",
       "9 tablo, 6 `rpc_*` fonksiyonu, RLS politikaları ve görünümler (`db/01_schema.sql`). Tasarım kararı: iş kuralları veritabanı fonksiyonlarında; transfer iki aşamalı (yolda → teslim alındı).",
-      "**Kabul, test sonrası değişiklikle.** Aşağıdaki AI-4/5 kayıtlarındaki bulgularla şema revize edildi.", "27 veritabanı testi, her kural için ‘beklenen–gerçekleşen’ kaydı (Ek A)."],
+      "**Kabul, test sonrası değişiklikle.** Aşağıdaki AI-4/5 kayıtlarındaki bulgularla şema revize edildi.", "31 veritabanı testi, her kural için ‘beklenen–gerçekleşen’ kaydı (Ek A)."],
     ["AI-3", "Claude (Anthropic)", "Eşzamanlı işlemlerde negatif stok ve çift kayıt olmaması için çözüm üret ve kanıtla.",
       "Satır kilidi (`SELECT … FOR UPDATE`), advisory lock ve benzersiz indeks; eşzamanlılık testleri.",
       "**Kabul.** Çıktı yalnızca ‘geçti’ bilgisine bırakılmadı; kilit bilerek kaldırılarak testlerin hata yakalayıp yakalamadığı sınandı (mutasyon testi).",
-      "Kilit kaldırılınca iki ayrı denemede 3–4 test kaldı (kayıp güncelleme: 394 ve 397, beklenen 400); TC-06 yarış zamanlamasına bağlı olduğundan bir denemede yakalanamadı. Kilit geri konunca 27/27 geçti."],
+      "Kilit kaldırılınca iki ayrı denemede 3–4 test kaldı (kayıp güncelleme: 394 ve 397, beklenen 400); TC-06 yarış zamanlamasına bağlı olduğundan bir denemede yakalanamadı. Kilit geri konunca testler geçti; daha güçlü deterministik test için AI-9 kaydına bakınız."],
     ["AI-4", "Claude (Anthropic)", "Arayüzün kullandığı HTTP katmanını (PostgREST + supabase-js + uygulamanın kendi kodu) uçtan uca test eden betik yaz.",
       "14 testlik betik. İlk çalıştırmada araç süreci kapandığı için tüm istekler ağ hatası aldı; ‘reddedilmeli’ testlerden 5’i **sahte biçimde geçti** (ağ hatası ‘red’ sanıldı).",
       "**Reddedildi ve düzeltildi.** Doğrulamalar ağ hatasını red saymayacak, gerçek HTTP durum kodu ve hata kodu arayacak şekilde sıkılaştırıldı; sunucu ve test aynı komutta başlatılan bir çalıştırıcıya (`run_e2e.sh`) alındı.",
@@ -73,6 +74,18 @@ function s8() {
     ["AI-7", "Claude (Anthropic)", "Kulvarlı iş/süreç akışı, DFD ve ER diyagramlarını betikle üret.",
       "İlk çıktıda kulvar etiketleri kırpılmış, oklar kutulardan geçiyor, bir veri deposu (D3) hiçbir akışa bağlı değildi.",
       "**Değiştirildi.** Çıktılar görsel olarak incelendi; yerleşimler yeniden düzenlendi, D3 akışları eklendi, DFD’ler dikey düzene alındı.", "Üretilen PNG’ler tek tek açılıp okunabilirlik kontrol edildi."],
+    ["AI-8", "Claude (Anthropic)", "Aynı işlem anahtarı farklı içerikle gelirse ne olmalı? Önceki sınırlılığı gider.",
+      "`request_hash` sütunu ve `_idem_begin(anahtar, parmak izi)`; uyuşmazlıkta E_KEY_REUSED.",
+      "**Kabul.** Önceki sürümde sessizce ilk kaydı döndürüyordu; bu sınırlılık raporlanmıştı ve giderildi.", "TC-28: ilk işlem ok; farklı içerik E_KEY_REUSED; aynı içerik duplicate; stok yalnız bir kez değişti."],
+    ["AI-9", "Claude (Anthropic)", "Zamanlamaya bağlı yarış testini (TC-06) deterministik bir testle güçlendir.",
+      "İlk TC-29 sürümü kilit kaldırıldığında bile **geçti**: Postgres’te `INSERT … ON CONFLICT` ve `UPDATE` satır kilidi bu senaryoda ikinci işlemi zaten bekletiyordu; test kilidi izole etmiyordu.",
+      "**Reddedildi ve yeniden tasarlandı.** Yeni TC-29, harici bir oturumla satırı kilitleyip stoku 10→3 yapar; B işlemi kilitli iken başlar. Kilit varsa B güncel stoku (3) görüp reddedilir; yoksa eski stoku (10) okuyup 2 yazar.", "Kilit kaldırıldığında yeni TC-29 5/5 denemede başarısız oldu (balance_after = 2); orijinal şemada 31/31 geçti."],
+    ["AI-10", "Claude (Anthropic)", "Hesap etkinleştirme ve depo atamasını SQL yerine uygulamadan yapılabilir kıl; güvenlikten ödün verme.",
+      "`rpc_user_set_access` (yalnız sorumlu, kendini kilitleyemez) ve `/users` ekranı. Karar: **rol değişikliği bilerek uygulamaya konmadı** (yetki yükseltme yolu açılmasın).",
+      "**Kabul, tasarım kısıtıyla.** İlk testte test yardımcısı Python listesini `text[]` gönderdiği için 42883 hatası verdi; hata üründe değil test yardımcısındaydı, düzeltildi.", "TC-31: personel reddedilir; sorumlu etkinleştirir; etkinleştirme öncesi E_UNAUTHENTICATED, sonrası ok; kendini kilitleme ve rol değiştirme engellenir."],
+    ["AI-11", "Claude (Anthropic)", "Arayüzü tarayıcı olmadan görebilmeniz için tek dosyalık çalışan demo hazırla ve doğrula.",
+      "`Depo_Stok_Demo.html`: iş kurallarının tarayıcıda simülasyonu. Doğrulamada test düzeneği hatası çıktı (script metni sayfa metnine karıştığı için bir kontrol yanlış başarısız oldu); demo kodu değil test düzeltildi.",
+      "**Kabul.** Demo gerçek Supabase’e bağlı değildir ve ekranda ‘DEMO’ olarak etiketlidir.", "jsdom ile 27 kontrol (roller, birimler, idempotency, transfer, sayım, iptal, ekranlar) geçti."],
   ];
   const out = [
     H1("8. AI Development Log"),
@@ -90,7 +103,7 @@ function s8() {
 }
 
 function s9() {
-  const key = ["TC-03", "TC-04", "TC-05", "TC-06", "TC-08", "TC-11", "TC-12", "TC-18", "TC-20", "TC-27"];
+  const key = ["TC-03", "TC-04", "TC-05", "TC-28", "TC-29", "TC-08", "TC-11", "TC-12", "TC-18", "TC-20", "TC-27", "TC-31"];
   const pick = DB.filter((r) => key.includes(r.id));
   return [
     H1("9. Test ve Doğrulama"),
@@ -102,7 +115,7 @@ function s9() {
        ["HTTP/API uçtan uca (PostgREST + supabase-js + uygulama kodu)", String(API.length), String(nAPI), String(API.length - nAPI), "`app/tests/run_e2e.sh`"],
        ["TypeScript tip denetimi ve Next.js üretim derlemesi", "2", "2", "0", "`npx tsc --noEmit`, `next build`"]],
       [5400, 1300, 1000, 1000, 5870], { size: 18 }),
-    P("Kararlılık: veritabanı test paketi şema değişmeden art arda **5 kez** çalıştırıldı, 5’inde de tüm testler geçti (eşzamanlılık testlerinde dalgalanma gözlenmedi).", { before: 100 }),
+    P("Kararlılık: veritabanı test paketi (31 test) son şemayla art arda **5 kez** çalıştırıldı, 5’inde de tüm testler geçti (eşzamanlılık testlerinde dalgalanma gözlenmedi).", { before: 100 }),
     H2("9.3 Seçilmiş testler (beklenen ve gerçekleşen)"),
     P("Ödev şartı en az 8 senaryodur; aşağıda 10 temsili test, ve en az bir eşzamanlılık/çift işlem testi (TC-05, TC-06) verilmiştir. Tüm testler Ek A’dadır."),
     table(["Test", "Senaryo", "Açıklama", "Beklenen", "Gerçekleşen", "Sonuç"],
@@ -111,17 +124,26 @@ function s9() {
     H2("9.4 Mutasyon testi: testler gerçekten hata yakalıyor mu?"),
     P("Testlerin ‘her zaman geçen’ testler olmadığını göstermek için, korumanın özünü oluşturan iki mekanizma (stok satırı kilidi ve idempotency kilidi) geçici olarak kaldırıldı ve paket yeniden çalıştırıldı:"),
     table(["Koşul", "Sonuç", "Gözlem"],
-      [["Orijinal şema", { t: "27/27 geçti (5 ardışık çalıştırmada)", fill: "E3F4EC" }, "—"],
+      [["Orijinal şema (son sürüm)", { t: "31/31 geçti (5 ardışık çalıştırmada)", fill: "E3F4EC" }, "—"],
        ["Kilitler kaldırıldı – 1. deneme (26 testlik sürüm)", { t: "22/26 geçti, 4 kaldı", fill: "FBE9E7" }, "TC-05, TC-06 (iki kullanıcı 10 adetten 8’er çıkardı, ikisi de ‘başarılı’), TC-07 (stok 394, beklenen 400 → 6 adetlik kayıp güncelleme), TC-26"],
        ["Kilitler kaldırıldı – 2. deneme (27 testlik sürüm)", { t: "24/27 geçti, 3 kaldı", fill: "FBE9E7" }, "TC-05, TC-07 (stok 397, beklenen 400 → 3 adetlik kayıp), TC-26 yakalandı; TC-06 bu çalıştırmada yarış oluşmadığı için **yakalanamadı**"],
-       ["Orijinal şema geri yüklendi", { t: "27/27 geçti", fill: "E3F4EC" }, "Dosya karşılaştırmasıyla geri yükleme doğrulandı"]],
+       ["Kilit kaldırıldı – TC-29 (kilidi izole eden deterministik test), 5 deneme", { t: "5/5 denemede TC-29 kaldı", fill: "FBE9E7" }, "Harici bir işlem satırı kilitleyip stoku 10→3 yaparken B işlemi eski stoku (10) okuyup 2 yazdı: balance_after = 2 (doğrusu 3). Kayıp güncelleme her denemede aynı biçimde yakalandı"],
+       ["Orijinal şema geri yüklendi", { t: "31/31 geçti", fill: "E3F4EC" }, "Dosya karşılaştırmasıyla geri yükleme doğrulandı"]],
       [3800, 3200, 7570], { size: 18 }),
-    P("**Yorum:** Kilit olmadan yarış hatası her çalıştırmada aynı biçimde ortaya çıkmaz (zamanlamaya bağlıdır); yine de her iki denemede de TC-05, TC-07 ve TC-26 hatayı yakaladı ve kayıp güncelleme ölçülebildi. TC-06 gibi tek seferlik iki isteğe dayanan testler, tek başına kanıt değildir; bu yüzden TC-07 (40 işlem) ve TC-26 (defter mutabakatı) birlikte değerlendirilir. İleride TC-06 için yarışı zorlayan bir bekleme noktası (ör. `pg_sleep`) eklenerek tekrarlanabilirlik artırılabilir.", { before: 120 }),
+    P("**Yorum:** Kilit olmadan yarış hatası her çalıştırmada aynı biçimde ortaya çıkmaz (zamanlamaya bağlıdır); yine de her iki denemede de TC-05, TC-07 ve TC-26 hatayı yakaladı ve kayıp güncelleme ölçülebildi. TC-06 gibi tek seferlik iki isteğe dayanan testler, tek başına kanıt değildir; bu yüzden TC-07 (40 işlem) ve TC-26 (defter mutabakatı) birlikte değerlendirilir. Bu zayıflık TC-29 ile giderilmiştir: zamanlamaya bağlı değil, kilidi dışarıdan tutarak ikinci işlemin güncel stoku görmesini sınar (AI-9).", { before: 120 }),
     H2("9.5 Test edilmeyen / ölçülmeyen konular"),
-    BUL("**Performans:** yanıt süresi ölçülmedi; N07 yalnızca tasarım hedefidir. Yük testi yapılmadı (en fazla 40 eşzamanlı işlem denendi)."),
+    BUL("**Performans:** yalnızca yerel ortamda ölçüldü (Bölüm 9.5b); bulut, mobil ağ ve yüksek yük altındaki gecikme ölçülmedi."),
     BUL("**Giriş akışı:** Supabase Auth (GoTrue) bu testlerde yoktu; JWT’ler yerelde imzalandı. Giriş ekranı ve gerçek oturum yenileme canlıda denenmelidir."),
-    BUL("**Tarayıcı arayüzü:** Otomatik tarayıcı testi yapılamadı (tarayıcı indirmesi ortamda engelliydi). Sayfalar derlendi ve tip denetiminden geçti, ancak gerçek tarayıcıda elle gezinme ekip tarafından yapılmalıdır."),
+    BUL("**Tarayıcı arayüzü:** Otomatik gerçek-tarayıcı testi yapılamadı (tarayıcı indirmesi ortamda engelliydi). Sayfalar derlendi ve tip denetiminden geçti; tek dosyalık arayüz demosu (`docs/Depo_Stok_Demo.html`) ayrıca 27 jsdom kontrolüyle sınandı. Gerçek uygulamanın gerçek tarayıcıda elle gezinmesi ekip tarafından yapılmalıdır."),
     BUL("**Gerçek bulut ortamı:** Supabase bulut projesi, Vercel dağıtımı, farklı cihazlar ve ağlar test edilmedi."),
+    H2("9.5b Performans ölçümü (yerel)"),
+    P("Ölçüm `app/tests/run_bench.sh` ile aynı makinede PostgreSQL + PostgREST üzerinden yapıldı; **ağ gecikmesi içermez**, bulut veya telefon sonuçlarını temsil etmez. Yalnızca veritabanı ve kural zincirinin maliyetini gösterir."),
+    table(["Ölçüm", "n", "p50", "p95", "p99", "Not"],
+      [["Stok girişi RPC, ardışık, tek istemci", String(BN.stok_girisi_RPC_ardisik.n), BN.stok_girisi_RPC_ardisik.p50_ms + " ms", BN.stok_girisi_RPC_ardisik.p95_ms + " ms", BN.stok_girisi_RPC_ardisik.p99_ms + " ms", "Tam kural zinciri dahil (yetki, idempotency, kilit, yazma)"],
+       ["Ürün arama (birim listesiyle), ardışık", String(BN.urun_arama_ardisik.n), BN.urun_arama_ardisik.p50_ms + " ms", BN.urun_arama_ardisik.p95_ms + " ms", BN.urun_arama_ardisik.p99_ms + " ms", "En fazla 8 sonuç"],
+       ["Stok girişi RPC, 10 eşzamanlı istemci, AYNI satır", String(BN.stok_girisi_RPC_10_es_zamanli_istemci.n), BN.stok_girisi_RPC_10_es_zamanli_istemci.p50_ms + " ms", BN.stok_girisi_RPC_10_es_zamanli_istemci.p95_ms + " ms", BN.stok_girisi_RPC_10_es_zamanli_istemci.p99_ms + " ms", "≈ " + BN.stok_girisi_RPC_10_es_zamanli_istemci.islem_sn + " işlem/sn; en kötü durum (tek sıcak satır, kilit kuyruğu)"]],
+      [4800, 700, 1200, 1200, 1200, 5470], { size: 17 }),
+    P("Yorum: aynı ürün-rafa yazan istemciler satır kilidi nedeniyle sıraya girer (istenen davranış); farklı ürün/raflarda işlemler paralel ilerler. Ölçüm sonunda defter uyumsuzluğu **" + BN.olcum_sonrasi_defter_uyumsuz_satir + "** satırdır.", { before: 100 }),
     H2("9.6 Canlı sistemde ekibin dolduracağı kontrol listesi"),
     P("Aşağıdaki tablo, Ödev Bölüm 9 ve 11 için canlı yayından sonra **ekip tarafından** doldurulmalıdır. Bilerek boş bırakılmıştır."),
     table(["No", "Kontrol", "Cihaz / tarayıcı", "Tarih", "Gerçekleşen", "Sonuç"],
@@ -156,6 +178,7 @@ function s10() {
     ["F15", "SEN-10", "DFD 4.3", "product_units", "Birim seçici", "`_to_base`", "TC-12, TC-08"],
     ["F16", "SEN-06, 10", "5.2 (6)", "—", "Onay ekranı", "istemci (2 adımlı form)", "Elle gösterim (canlı)"],
     ["F17", "SEN-02, 04", "5.2 (7)", "—", "Hata/uyarı", "`parseError`, `callRpc`", "API-03, API-05"],
+    ["F18", "SEN-13", "DFD 1.0", "profiles, user_warehouses", "Kullanıcı yetkileri", "`rpc_user_set_access`", "TC-31"],
     ["N03", "SEN-13", "—", "tüm tablolar", "—", "GRANT/RLS", "TC-20, TC-22, API-06, API-07"],
     ["N04", "SEN-03, 05", "5.3a", "stock_transactions", "—", "kilit + indeks", "TC-05, TC-06, TC-07, TC-26"],
     ["N05", "SEN-07", "—", "stock_transactions", "Geçmiş", "tetikleyici", "TC-24"],
@@ -178,11 +201,10 @@ function s11() {
     H2("11.2 Sınırlılıklar (dürüst değerlendirme)"),
     BUL("Canlı yayın, gerçek cihaz testi ve tarayıcı otomasyonu bu çalışmada yapılmadı; ilgili ekip adımları Bölüm 7.4 ve 9.6’dadır."),
     BUL("Çevrimdışı çalışma ve işlem kuyruğu yoktur; bağlantı kopmasında güvenli yeniden gönderim vardır."),
-    BUL("Depo/raf ve kullanıcı-depo atama yönetimi için arayüz yoktur; bunlar SQL/Supabase paneli ile yapılır."),
+    BUL("Kullanıcı etkinleştirme ve depo ataması uygulamadan yapılır; ancak **rol değişikliği** ve depo/raf kartı yönetimi için ekran yoktur (rol bilerek yalnız veritabanında değişir; depo/raf seed ile yüklenir)."),
     BUL("Kamera ile barkod/QR okutma uygulanmadı; barkod metin olarak aranır."),
     BUL("Yetkili ama yanlış raf/birim seçimi sistemce saptanamaz (SEN-06, SEN-10); onay ekranı ve geçmiş izleme ile azaltılır."),
-    BUL("Aynı anahtarla farklı içerik gönderilirse ilk kayıt döndürülür (anahtar içerik karması saklanmaz); istemci her formda yeni anahtar üretir."),
-    BUL("Performans ölçülmedi; çok büyük veri hacmi için sayfalama ve ek indeksler gerekebilir."),
+        BUL("Performans yalnızca yerelde ölçüldü; bulut/mobil ağ ve çok büyük veri hacmi için sayfalama, ek indeks ve yük testi gerekebilir."),
     H2("11.3 Geliştirme önerileri"),
     BUL("Kamera ile barkod okutma; çevrimdışı kuyruk; kullanıcı/depo yönetim ekranı; parti/seri ve son kullanma tarihi; bildirimler (e-posta/push); Playwright ile otomatik arayüz testleri; Supabase Auth için çok faktörlü doğrulama."),
     H2("11.4 Teslim öncesi kontrol listesi (Ödev Bölüm 14)"),

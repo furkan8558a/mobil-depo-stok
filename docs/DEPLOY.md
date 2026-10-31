@@ -11,7 +11,7 @@
    > `db/00_local_supabase_shim.sql` dosyasını **çalıştırmayın** (yalnız yerel test içindir).
 4. **Authentication → Users → Add user** ile iki hesap oluşturun (e-postayı **otomatik onaylı** işaretleyin):
    `sorumlu@demo.test` ve `personel@demo.test` (şifreleri siz belirleyin; kolay tahmin edilemez olsun).
-5. **SQL Editor**’de `db/03_demo_users.sql` dosyasını çalıştırın (hesapları etkinleştirir, sorumlu rolünü verir, personeli Ana Depo’ya atar). Kendi e-posta adreslerinizi kullandıysanız dosyada değiştirin.
+5. **SQL Editor**’de `db/03_demo_users.sql` dosyasını çalıştırın (ilk sorumlu hesabını etkinleştirir ve rolünü verir; personeli Ana Depo’ya atar). Kendi e-posta adreslerinizi kullandıysanız dosyada değiştirin. **Sonraki hesapları** uygulamadaki *Kullanıcı yetkileri* ekranından (sorumlu girişiyle) etkinleştirip depo atayabilirsiniz; rol değişikliği yalnız SQL ile yapılır.
 6. Kontrol sorgusu: `select p.full_name, p.role, p.is_active from profiles p;` → iki satır, ikisi `is_active = true`.
 7. **Project Settings → API Keys** bölümünden iki değeri alın:
    - **Project URL**

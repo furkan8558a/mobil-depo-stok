@@ -22,7 +22,7 @@ ctx = G + 'label="Şekil 5.4a – Bağlam Diyagramı (Seviye-0 öncesi)"; labell
     'SYS [label="0\\nMobil Depo ve\\nStok Takip Sistemi", shape=circle, style=filled, fillcolor="#fff3d6", penwidth=2.5, ' + FONT + ', fontsize=13, width=2.3];',
     flow("P", "SYS", "giriş bilgileri\\nürün arama sorgusu\\nstok giriş / çıkış talebi\\ntransfer başlatma\\ntransfer teslim alma"),
     flow("SYS", "P", "işlem sonucu / hata mesajı\\nstok ve raf bilgisi\\nyoldaki transfer listesi"),
-    flow("S", "SYS", "ürün kartı bilgisi\\nsayım değeri + gerekçe\\ntransfer iptal gerekçesi\\nsorgu istekleri"),
+    flow("S", "SYS", "ürün kartı bilgisi\\nsayım değeri + gerekçe\\ntransfer iptal gerekçesi\\nkullanıcı etkinleştirme / depo atama\\nsorgu istekleri"),
     flow("SYS", "S", "kritik stok / geciken transfer uyarısı\\nhareket geçmişi\\nişlem sonucu"),
     flow("SYS", "A", "kimlik doğrulama isteği"),
     flow("A", "SYS", "oturum belirteci (JWT)"),
@@ -32,7 +32,7 @@ render("sekil_5_4a_dfd_baglam", ctx)
 # ---------------- Seviye-0
 l0 = G.replace('rankdir=LR','rankdir=TB') + 'newrank=true; label="Şekil 5.4b – DFD Seviye-0: Ana Süreçler ve Veri Depoları"; labelloc=t; fontsize=16; ' + FONT + '; ranksep=1.6; nodesep=0.5;\n' + "\n".join([
     ent("P", "Depo Personeli"), ent("S", "Depo Sorumlusu"), ent("A", "Kimlik Doğrulama\\nServisi"),
-    proc("p1", "1.0\\nOturum açma ve\\nyetki doğrulama"), proc("p2", "2.0\\nÜrün ve stok\\nsorgulama"),
+    proc("p1", "1.0\\nOturum, yetki ve\\nkullanıcı yönetimi"), proc("p2", "2.0\\nÜrün ve stok\\nsorgulama"),
     proc("p3", "3.0\\nStok girişi"), proc("p4", "4.0\\nStok çıkışı"), proc("p5", "5.0\\nTransfer\\nyönetimi"),
     proc("p6", "6.0\\nSayım ve stok\\ndüzeltme"), proc("p7", "7.0\\nÜrün kartı\\nyönetimi"), proc("p8", "8.0\\nGeçmiş ve\\nuyarı raporları"),
     store("d1", "D1", "Kullanıcı / Yetki"), store("d2", "D2", "Ürün / Birim"), store("d3", "D3", "Depo / Raf"),
@@ -40,7 +40,7 @@ l0 = G.replace('rankdir=LR','rankdir=TB') + 'newrank=true; label="Şekil 5.4b �
     '{rank=same; P; S; A}', '{rank=same; p1; p2; p7; p8}', '{rank=same; p3; p4; p5; p6}', 'p1 -> p3 [style=invis, weight=5]', 'p2 -> p4 [style=invis, weight=5]', 'p7 -> p5 [style=invis, weight=5]', 'p8 -> p6 [style=invis, weight=5]', '{rank=same; d1; d2; d3; d4; d5; d6; d7}',
     flow("d3", "p3", "raf durumu"), flow("d3", "p4", "raf durumu"), flow("d3", "p5", "raf durumu"),
     flow("P", "p1", "giriş bilgileri"), flow("p1", "A", "doğrulama isteği"), flow("A", "p1", "JWT"), flow("p1", "P", "oturum / hata"),
-    flow("p1", "d1", "rol + depo yetkisi oku"),
+    flow("p1", "d1", "rol + depo yetkisi oku /\\nkullanıcı yetkisi yaz"), flow("S", "p1", "kullanıcı etkinleştirme /\\ndepo atama"),
     flow("P", "p2", "arama sorgusu"), flow("p2", "P", "ürün + stok + yolda"), flow("d2", "p2", "ürün bilgisi"), flow("d4", "p2", "miktar"),
     flow("P", "p3", "giriş talebi"), flow("p3", "d4", "stok artır"), flow("p3", "d5", "hareket kaydı"), flow("d2", "p3", "birim çevrimi"), flow("p3", "P", "sonuç"),
     flow("P", "p4", "çıkış talebi"), flow("p4", "d4", "stok azalt"), flow("p4", "d5", "hareket kaydı"), flow("d2", "p4", "birim çevrimi"), flow("p4", "P", "sonuç / hata"),
@@ -100,7 +100,7 @@ def tbl(name, rows, color="#e6eefc"):
             f'<tr><td colspan="3" bgcolor="{color}"><b>{name}</b></td></tr>{r}</table>>];')
 rows = lambda *a: [(x[0], x[1], x[2], x[1]) for x in a]
 er = 'digraph ER { rankdir=LR; bgcolor=white; nodesep=0.45; ranksep=1.1; splines=true; label="Şekil 5.5 – Veri Modeli (ER Diyagramı)"; labelloc=t; fontsize=16; ' + FONT + ';\nedge [arrowhead=crow, arrowtail=tee, dir=both, color="#2c3a4b", fontsize=8, ' + FONT + '];\n' + "\n".join([
-    tbl("profiles", rows(("PK", "id", "uuid (auth.users)"), ("", "full_name", "text"), ("", "role", "personel | sorumlu"), ("", "is_active", "bool")), "#fde7c8"),
+    tbl("profiles", rows(("PK", "id", "uuid (auth.users)"), ("", "full_name", "text"), ("", "email", "text"), ("", "role", "personel | sorumlu"), ("", "is_active", "bool")), "#fde7c8"),
     tbl("warehouses", rows(("PK", "id", "uuid"), ("", "code", "text, unique"), ("", "name", "text"), ("", "is_active", "bool"))),
     tbl("locations", rows(("PK", "id", "uuid"), ("FK", "warehouse_id", "→ warehouses"), ("", "code", "unique(depo, kod)"), ("", "is_active", "bool"))),
     tbl("user_warehouses", rows(("PK", "user_id", "→ profiles"), ("PK", "warehouse_id", "→ warehouses"))),
@@ -108,7 +108,7 @@ er = 'digraph ER { rankdir=LR; bgcolor=white; nodesep=0.45; ranksep=1.1; splines
     tbl("product_units", rows(("PK", "product_id", "→ products"), ("PK", "unit", "text"), ("", "factor", "numeric > 0"))),
     tbl("stock", rows(("PK", "product_id", "→ products"), ("PK", "location_id", "→ locations"), ("", "quantity", "numeric ≥ 0 (CHECK)"), ("", "updated_at", "timestamptz")), "#e3f4ec"),
     tbl("transfers", rows(("PK", "id", "uuid"), ("FK", "product_id", "→ products"), ("FK", "from_location_id", "→ locations"), ("FK", "to_location_id", "→ locations"), ("", "quantity", "numeric > 0"), ("", "status", "yolda | teslim_alindi | iptal"), ("FK", "created_by", "→ profiles"), ("FK", "received_by", "→ profiles"), ("", "cancel_reason", "text")), "#e3f4ec"),
-    tbl("stock_transactions", rows(("PK", "id", "uuid"), ("", "tx_type", "acilis|giris|cikis|transfer_*|sayim"), ("FK", "product_id", "→ products"), ("FK", "location_id", "→ locations"), ("", "delta", "numeric (işaretli)"), ("", "balance_after", "numeric ≥ 0"), ("FK", "transfer_id", "→ transfers"), ("FK", "user_id", "→ profiles"), ("", "idempotency_key", "unique(user_id, key)"), ("", "created_at", "timestamptz")), "#e3f4ec"),
+    tbl("stock_transactions", rows(("PK", "id", "uuid"), ("", "tx_type", "acilis|giris|cikis|transfer_*|sayim"), ("FK", "product_id", "→ products"), ("FK", "location_id", "→ locations"), ("", "delta", "numeric (işaretli)"), ("", "balance_after", "numeric ≥ 0"), ("FK", "transfer_id", "→ transfers"), ("FK", "user_id", "→ profiles"), ("", "idempotency_key", "unique(user_id, key)"), ("", "request_hash", "aynı anahtar, farklı içerik denetimi"), ("", "created_at", "timestamptz")), "#e3f4ec"),
     tbl("stock_counts", rows(("PK", "id", "uuid"), ("FK", "product_id", "→ products"), ("FK", "location_id", "→ locations"), ("", "system_qty / counted_qty / diff", "numeric"), ("", "reason", "text"), ("FK", "transaction_id", "→ stock_transactions"), ("FK", "user_id", "→ profiles")), "#e3f4ec"),
     'profiles -> user_warehouses [arrowhead=crow, arrowtail=tee];', 'warehouses -> user_warehouses;', 'warehouses -> locations;',
     'products -> product_units;', 'products -> stock;', 'locations -> stock;',
