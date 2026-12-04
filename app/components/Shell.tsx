@@ -7,16 +7,18 @@ import { configured, supabase } from "@/lib/supabase";
 import Icon from "@/components/Icon";
 
 type Item = { href: string; label: string; icon: string; roles: Role[] };
+const ALL: Role[] = ["personel", "sorumlu", "satin_alma", "yonetici"];
 const NAV: Item[] = [
-  { href: "/", label: "Panel", icon: "home", roles: ["personel", "sorumlu", "yonetici"] },
-  { href: "/stock", label: "Ürün ve Stok Sorgula", icon: "search", roles: ["personel", "sorumlu", "yonetici"] },
+  { href: "/", label: "Panel", icon: "home", roles: ALL },
+  { href: "/stock", label: "Ürün ve Stok Sorgula", icon: "search", roles: ALL },
   { href: "/op/in", label: "Stok Girişi", icon: "in", roles: ["personel"] },
   { href: "/op/out", label: "Stok Çıkışı", icon: "out", roles: ["personel"] },
-  { href: "/op/transfer", label: "Transfer Başlat", icon: "swap", roles: ["personel"] },
-  { href: "/transfers", label: "Transferler", icon: "swap", roles: ["personel", "sorumlu", "yonetici"] },
+  { href: "/transfers", label: "Depolar Arası Transfer", icon: "swap", roles: ["personel", "sorumlu", "yonetici"] },
+  { href: "/purchases", label: "Satın Alma ve Siparişler", icon: "cart", roles: ALL },
+  { href: "/suppliers", label: "Tedarikçiler", icon: "truck", roles: ["satin_alma", "sorumlu", "yonetici"] },
   { href: "/count", label: "Sayım ve Düzeltme", icon: "count", roles: ["sorumlu"] },
   { href: "/history", label: "Hareket Geçmişi", icon: "clock", roles: ["personel", "sorumlu", "yonetici"] },
-  { href: "/alerts", label: "Uyarılar", icon: "alert", roles: ["sorumlu", "yonetici"] },
+  { href: "/alerts", label: "Uyarılar", icon: "alert", roles: ["sorumlu", "satin_alma", "yonetici"] },
   { href: "/reports", label: "Raporlar", icon: "report", roles: ["yonetici"] },
   { href: "/users", label: "Kullanıcı Yönetimi", icon: "users", roles: ["yonetici"] },
 ];
@@ -55,7 +57,7 @@ export default function Shell({ children, title, roles }: { children: ReactNode;
         <div className="brand"><span className="logo"><Icon name="box" /></span>SwiftStock</div>
         <nav className="nav">
           {items.map((n) => (
-            <Link key={n.href} href={n.href} className={path === n.href ? "on" : ""} aria-current={path === n.href ? "page" : undefined}>
+            <Link key={n.href} href={n.href} className={(n.href === "/" ? path === "/" : path === n.href || path.startsWith(n.href + "/")) ? "on" : ""} aria-current={path === n.href ? "page" : undefined}>
               <Icon name={n.icon} />{n.label}{n.href === "/alerts" && alerts > 0 && <span className="badge">{alerts}</span>}
             </Link>
           ))}

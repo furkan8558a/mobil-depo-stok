@@ -58,9 +58,9 @@
   {
     "id": "TC-08",
     "scenario": "SEN-08, SEN-10",
-    "name": "Transfer (2 koli=200 adet): yolda iken kaynaktan duser, teslimde hedefe eklenir",
-    "expected": "yolda: raflardaki toplam 200 eksik, yolda=200; teslim sonrasi toplam eski degerine doner",
-    "actual": "yolda iken fark=200, yolda=200, teslim sonrasi fark=0",
+    "name": "Transfer (2 koli=200 adet) 5 asama: talep/onay/hazirlik stogu degistirmez; sevkiyatta kaynaktan duser; teslimde hedefe eklenir",
+    "expected": "ilk 3 asamada stok sabit; sevkiyatta kaynak -200, transferdeki stok=200; teslim sonrasi toplam eski degerine doner (cift sayim yok)",
+    "actual": "sabit=True; sevkiyatta fark=200, transferdeki=200; teslim sonrasi fark=0, durum=teslim_alindi",
     "passed": true
   },
   {
@@ -75,8 +75,8 @@
     "id": "TC-10",
     "scenario": "SEN-06, SEN-08",
     "name": "Hedef depoda yetkisi olmayan personel transferi teslim alamaz",
-    "expected": "E_FORBIDDEN_WAREHOUSE; transfer 'yolda' kalir",
-    "actual": "E_FORBIDDEN_WAREHOUSE, durum=yolda",
+    "expected": "E_FORBIDDEN_WAREHOUSE; transfer 'sevkiyatta' kalir",
+    "actual": "E_FORBIDDEN_WAREHOUSE, durum=sevkiyatta",
     "passed": true
   },
   {
@@ -130,9 +130,9 @@
   {
     "id": "TC-17",
     "scenario": "SEN-14",
-    "name": "Kaynak ve hedef ayni konum ise transfer reddedilir",
-    "expected": "E_SAME_LOCATION",
-    "actual": "E_SAME_LOCATION",
+    "name": "Kaynak ve hedef ayni depo ise transfer talebi reddedilir",
+    "expected": "E_SAME_WAREHOUSE",
+    "actual": "E_SAME_WAREHOUSE",
     "passed": true
   },
   {
@@ -228,7 +228,7 @@
     "scenario": "SEN-05",
     "name": "Deterministik kilit testi: harici islem satiri kilitleyip stoku 10->3 yaparken B (8 cikis) beklemeli ve GUNCEL stogu gormeli",
     "expected": "B >= 1.3 sn bekler; E_INSUFFICIENT_STOCK (Mevcut: 3); stok 3 kalir (A'nin degisikligi ezilmez)",
-    "actual": "bekleme=1.51 sn; E_INSUFFICIENT_STOCK; stok=3",
+    "actual": "bekleme=1.50 sn; E_INSUFFICIENT_STOCK; stok=3",
     "passed": true
   },
   {

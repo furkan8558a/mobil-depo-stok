@@ -7,8 +7,10 @@ CENG 409 – Sistem Analizi ve Tasarımı · Pamukkale Üniversitesi · Endüstr
 |---|---|
 | **Canlı sistem** | `[Vercel dağıtımından sonra yazılacak]` |
 | **Depo Personeli 1** | `ahmet.yilmaz` (Ana Depo) · şifre: `[ekip belirler]` |
-| **Depo Personeli 2** | `elif.demir` (Mamul Deposu) · şifre: `[ekip belirler]` |
+| **Depo Personeli 2** | `elif.demir` (Bakım-Onarım Ara Deposu) · şifre: `[ekip belirler]` |
 | **Depo Sorumlusu** | `mehmet.kaya` · şifre: `[ekip belirler]` |
+| **Satın Alma Personeli** | `can.aksoy` · şifre: `[ekip belirler]` |
+| **Satın Alma Personeli** | Tedarikçi yönetimi, teklif toplama ve seçme, sipariş oluşturma/güncelleme/verme, tüm stoğu salt okunur görme | Stok hareketi, talep onayı, mal kabul |
 | **Yönetici** | `ayse.celik` · şifre: `[ekip belirler]` |
 | **Rapor** | [`docs/Proje_Raporu.docx`](docs/Proje_Raporu.docx) |
 | **Arayüz demosu** (çift tıkla aç, sunucu gerekmez) | [`docs/Depo_Stok_Demo.html`](docs/Depo_Stok_Demo.html) |
@@ -19,14 +21,15 @@ CENG 409 – Sistem Analizi ve Tasarımı · Pamukkale Üniversitesi · Endüstr
 ## Roller
 | Rol | Yapabilir | Yapamaz |
 |---|---|---|
-| **Depo Personeli** (2 kişi) | Yetkili depoda stok girişi/çıkışı, transfer başlatma, kendi deposuna gelen transferi teslim alma, ürün/stok sorgulama, **yalnız kendi** hareket geçmişi | Sayım düzeltme, başkasının hareketini görme, yetkisiz depo, kullanıcı/ürün yönetimi |
-| **Depo Sorumlusu** | Tüm depoları ve tüm hareketleri (kullanıcı adlarıyla) görme, sayım ve gerekçeli düzeltme, transferi gerekçeyle iptal, kritik stok ve 24 saati aşan transfer takibi | Stok girişi/çıkışı/transfer |
+| **Depo Personeli** (2 kişi) | Yetkili depoda stok girişi/çıkışı, transfer ve satın alma talebi, transferi hazırlama/sevk/teslim alma, mal kabul, kendi deposuna gelen transferi teslim alma, ürün/stok sorgulama, **yalnız kendi** hareket geçmişi | Sayım düzeltme, başkasının hareketini görme, yetkisiz depo, kullanıcı/ürün yönetimi |
+| **Depo Sorumlusu** | Transfer/satın alma talebi ve mal kabul onayı, tüm depoları ve tüm hareketleri (kullanıcı adlarıyla) görme, sayım ve gerekçeli düzeltme, transferi gerekçeyle iptal, kritik stok ve 24 saati aşan transfer takibi | Stok girişi/çıkışı/transfer |
+| **Satın Alma Personeli** | Tedarikçi yönetimi, teklif toplama ve seçme, sipariş oluşturma/güncelleme/verme, tüm stoğu salt okunur görme | Stok hareketi, talep onayı, mal kabul |
 | **Yönetici** | Hesap oluşturma/pasife alma, rol ve depo yetkisi atama, tüm stok/hareket/rapor/uyarıları izleme | Stok girişi, çıkışı, transfer, sayım (yalnız izler) |
 
 Yetkiler arayüzde gizlenmekle kalmaz; **veritabanında (RLS, GRANT, fonksiyon içi rol kontrolü) zorunlu kılınır**. Yetkisiz bir REST isteği de reddedilir.
 
 ## Modüller
-Giriş · Panel (role özel KPI ve grafikler) · Ürün ve stok sorgulama · Stok girişi · Stok çıkışı · Depolar arası transfer (Yolda → Teslim alındı / İptal) · Sayım ve düzeltme · Hareket geçmişi (tarih/kullanıcı/ürün/depo/tür filtreleri) · Uyarılar ve bildirim zili · Yönetici raporları · Kullanıcı yönetimi. Her sayfada **Geri** tuşu, sol menü (mobilde açılır).
+Giriş · Panel (role özel KPI ve grafikler) · Ürün ve stok sorgulama · Stok girişi · Stok çıkışı · Depolar arası transfer (5 aşama: talep → onay → hazırlık → sevkiyat → teslim; transit stok) · Satın alma ve siparişler (8 aşama, teklif karşılaştırma, mal kabul) · Tedarikçiler · Sayım ve düzeltme · Hareket geçmişi (tarih/kullanıcı/ürün/depo/tür filtreleri) · Uyarılar ve bildirim zili · Yönetici raporları · Kullanıcı yönetimi. Her sayfada **Geri** tuşu, sol menü (mobilde açılır).
 
 ## Teknoloji
 Next.js 14 (App Router) · React 18 · TypeScript 5 · `@supabase/supabase-js` 2 · Supabase (Auth + PostgreSQL + PostgREST) · Vercel · GitHub.

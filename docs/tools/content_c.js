@@ -7,8 +7,9 @@ const API = JSON.parse(fs.readFileSync(require("path").join(__dirname, "..", "..
 const ok = (r) => (r.passed ? "GEÇTİ" : "KALDI");
 const BN = JSON.parse(fs.readFileSync(require("path").join(__dirname, "..", "..", "tests", "bench_results.json"), "utf8"));
 const SEED = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "tests", "seed_results.json"), "utf8"));
+const WF = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "tests", "workflow_results.json"), "utf8"));
 const PT = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "tests", "persistence_results.json"), "utf8"));
-const ALL = [...DB, ...SEED, ...API, ...PT];
+const ALL = [...DB, ...SEED, ...WF, ...API, ...PT];
 const nDB = DB.filter((r) => r.passed).length, nAPI = API.filter((r) => r.passed).length;
 
 function s7() {
@@ -26,7 +27,7 @@ function s7() {
       [2400, 4400, 7770], { size: 18 }),
     SP(120),
     H2("7.2 Mimari ve savunma katmanları"),
-    P("Tüm iş kuralları arayüzde değil **veritabanı fonksiyonlarında** (rpc_stock_in, rpc_stock_out, rpc_transfer_start/receive/cancel, rpc_count_adjust) toplanmıştır. Bu bilinçli bir karardır: arayüz kuralları atlansa bile (konsol, üçüncü taraf istemci) aynı kurallar uygulanır; kural tek yerde olduğu için test edilebilir ve tutarlıdır. İstemci stok, hareket, transfer ve sayım tablolarına **doğrudan yazamaz**: bu tablolar için yazma yetkisi/politikası yoktur."),
+    P("Tüm iş kuralları arayüzde değil **veritabanı fonksiyonlarında** (rpc_stock_in, rpc_stock_out, rpc_transfer_request/approve/prepare/ship/receive/cancel, rpc_pr_*, rpc_order_*, rpc_goods_receive, rpc_count_adjust) toplanmıştır. Bu bilinçli bir karardır: arayüz kuralları atlansa bile (konsol, üçüncü taraf istemci) aynı kurallar uygulanır; kural tek yerde olduğu için test edilebilir ve tutarlıdır. İstemci stok, hareket, transfer ve sayım tablolarına **doğrudan yazamaz**: bu tablolar için yazma yetkisi/politikası yoktur."),
     ...fig(DG + "sekil_7_1_mimari.png", 520, "Şekil 7.1 – Çalışma mimarisi ve güvenlik katmanları"),
     H2("7.3 Güvenlik tasarımı"),
     table(["Konu", "Uygulama", "Kanıt"],
@@ -126,11 +127,12 @@ function s9() {
     H2("9.2 Sonuç özeti"),
     table(["Katman", "Test sayısı", "Geçen", "Kalan", "Çalıştırma"],
       [["Veritabanı (iş kuralı, güvenlik, eşzamanlılık)", String(DB.length), String(nDB), String(DB.length - nDB), "`python3 tests/run_db_tests.py`"],
-       ["Seed, demo etkinlik ve üç rol (yönetici/sorumlu/personel)", String(SEED.length), String(SEED.filter((r) => r.passed).length), String(SEED.filter((r) => !r.passed).length), "`python3 tests/run_seed_tests.py`"],
+       ["Seed, demo etkinlik ve dört rol", String(SEED.length), String(SEED.filter((r) => r.passed).length), String(SEED.filter((r) => !r.passed).length), "`python3 tests/run_seed_tests.py`"],
+       ["İş akışları: 5 aşamalı transfer, 8 aşamalı satın alma, satın alma rolü, kullanıcı yönetimi", String(WF.length), String(WF.filter((r) => r.passed).length), String(WF.filter((r) => !r.passed).length), "`python3 tests/run_workflow_tests.py`"],
        ["HTTP/API uçtan uca (PostgREST + supabase-js + uygulama kodu)", String(API.length), String(nAPI), String(API.length - nAPI), "`app/tests/run_e2e.sh`"],
        ["Kalıcılık (PostgreSQL yeniden başlatma)", String(PT.length), String(PT.filter((r) => r.passed).length), String(PT.filter((r) => !r.passed).length), "`python3 tests/run_persistence_test.py`"],
-       ["Arayüz demosu (jsdom, 3 rol, geri tuşu, kurallar)", "50", "50", "0", "`node tests/demo_jsdom_test.js`"],
-       ["TypeScript tip denetimi ve Next.js üretim derlemesi (11 sayfa)", "2", "2", "0", "`npx tsc --noEmit`, `next build`"]],
+       ["Arayüz demosu (jsdom: tek giriş formu, 4 rol, iki iş akışı, kalıcılık)", "53", "53", "0", "`node tests/demo_jsdom_test.js`"],
+       ["TypeScript tip denetimi ve Next.js üretim derlemesi (16 sayfa)", "2", "2", "0", "`npx tsc --noEmit`, `next build`"]],
       [5400, 1300, 1000, 1000, 5870], { size: 18 }),
     P("Kararlılık: veritabanı test paketi (31 test) son şemayla art arda **5 kez** çalıştırıldı, 5’inde de tüm testler geçti (eşzamanlılık testlerinde dalgalanma gözlenmedi).", { before: 100 }),
     H2("9.3 Seçilmiş testler (beklenen ve gerçekleşen)"),
@@ -185,7 +187,7 @@ function s10() {
     ["F05", "SEN-16", "DFD 7.0", "products", "Yeni ürün kartı", "RLS ekleme politikası + CHECK", "API-12"],
     ["F06", "SEN-03, 10, 11", "5.2, DFD 3.0", "stock, stock_transactions", "Giriş formu", "`rpc_stock_in`", "TC-01, TC-12, TC-13, API-02"],
     ["F07", "SEN-02, 05", "5.3a, DFD 4.x", "stock, stock_transactions", "Çıkış formu", "`rpc_stock_out`", "TC-02, TC-03, TC-06, TC-07"],
-    ["F08", "SEN-08, 14", "5.3b, DFD 5.x", "transfers, stock_transactions", "Transfer", "`rpc_transfer_start/receive`", "TC-08, TC-09, TC-10, TC-17"],
+    ["F08", "SEN-08, 14", "5.3b, DFD 5.x", "transfers, stock_transactions", "Transfer", "`rpc_transfer_request … rpc_transfer_receive`", "TC-08, TC-09, TC-10, TC-17"],
     ["F09", "SEN-08, 09", "5.3b, DFD 5.4", "transfers", "Transferler (iptal)", "`rpc_transfer_cancel`", "TC-11, API-10"],
     ["F10", "SEN-07, 09", "DFD 6.0", "stock_counts", "Sayım", "`rpc_count_adjust`", "TC-18, API-11"],
     ["F11", "SEN-08", "DFD 2.0", "stock", "Stok sorgula", "`v_stock_overview`", "TC-23, API-09"],
@@ -242,7 +244,7 @@ function s11() {
 }
 
 function ekA() {
-  const all = [...DB, ...SEED, ...API, ...PT].map((r) => ({ ...r, scenario: r.scenario || "" }));
+  const all = [...DB, ...SEED, ...WF, ...API, ...PT].map((r) => ({ ...r, scenario: r.scenario || "" }));
   return [
     H1("Ek A – Tüm Test Sonuçları (Beklenen ve Gerçekleşen)"),
     P(`Toplam ${all.length} test: ${all.filter((r) => r.passed).length} geçti, ${all.filter((r) => !r.passed).length} kaldı. Tablo, test çıktı dosyalarından (\`tests/results.json\`, \`tests/api_results.json\`) otomatik üretilmiştir; elle düzenlenmemiştir.`),

@@ -15,6 +15,9 @@ const P: Record<string, string> = {
   report: "M5 3h14v18H5zM9 8h6M9 12h6M9 16h4",
   logout: "M10 4H5v16h5M15 8l4 4-4 4M19 12H9",
   alert: "M12 3l10 18H2zM12 10v5M12 18h.01",
+  cart: "M3 4h2l2.4 11h10.2L20 7H6.2M9 20a1 1 0 1 0 0-.01M17 20a1 1 0 1 0 0-.01",
+  truck: "M3 6h11v10H3zM14 9h4l3 3v4h-7M7 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01",
+  plus: "M12 5v14M5 12h14",
 };
 export default function Icon({ name }: { name: keyof typeof P | string }) {
   return <svg className="ico" viewBox="0 0 24 24" aria-hidden="true"><path d={P[name] ?? P.box} /></svg>;

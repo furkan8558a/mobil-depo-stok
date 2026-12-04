@@ -1,0 +1,204 @@
+[
+  {
+    "id": "W-01",
+    "scenario": "Transfer",
+    "name": "Talep olusturma: stok degismez; yetersiz stok ve gecersiz neden reddedilir",
+    "expected": "talep ok, stok sabit; E_INSUFFICIENT_STOCK; E_BAD_REASON",
+    "actual": "ok, stok sabit=True; E_INSUFFICIENT_STOCK; E_BAD_REASON",
+    "passed": true
+  },
+  {
+    "id": "W-02",
+    "scenario": "Transfer",
+    "name": "Asama sirasi atlanamaz: onaysiz hazirlama, hazirliksiz sevkiyat, sevkiyatsiz teslim reddedilir",
+    "expected": "3 x E_BAD_STATE; durum 'talep'",
+    "actual": "E_BAD_STATE; E_BAD_STATE; E_BAD_STATE; durum=talep",
+    "passed": true
+  },
+  {
+    "id": "W-03",
+    "scenario": "Rol",
+    "name": "Transfer onayi yalniz sorumlu; satin alma personeli ve yonetici transfer talebi de acamaz",
+    "expected": "5 x E_FORBIDDEN_ROLE",
+    "actual": "E_FORBIDDEN_ROLE ; E_FORBIDDEN_ROLE ; E_FORBIDDEN_ROLE ; E_FORBIDDEN_ROLE ; E_FORBIDDEN_ROLE",
+    "passed": true
+  },
+  {
+    "id": "W-04",
+    "scenario": "Transfer",
+    "name": "Ornek akis (5 adet): Ana -5, Bakim-Onarim +5, transferdeki stok 5->0; cift tiklama stogu iki kez islemez",
+    "expected": "onay/hazirlik stok sabit; sevkiyatta kaynak -5 ve transferdeki=5; teslimde hedef +5, transferdeki=0; cift tiklamalar duplicate",
+    "actual": "sabit=True; sevkiyat=(35.0, 20.0), transfer=5; son=(35.0, 25.0), transfer=0; dup=True,True,True; E_FORBIDDEN_WAREHOUSE; E_FORBIDDEN_WAREHOUSE",
+    "passed": true
+  },
+  {
+    "id": "W-05",
+    "scenario": "Transfer",
+    "name": "Her asama icin tarih ve islemi yapan kullanici kaydedilir (5 olay, dogru kisi, dogru sira)",
+    "expected": "talep->onaylandi->hazirlaniyor->sevkiyatta->teslim_alindi ve yapan kullanicilar",
+    "actual": [
+      "talep",
+      "onaylandi",
+      "hazirlaniyor",
+      "sevkiyatta",
+      "teslim_alindi"
+    ],
+    "passed": true
+  },
+  {
+    "id": "W-06",
+    "scenario": "Transfer",
+    "name": "Ayni anahtarla tekrar gonderilen talep ikinci kayit uretmez; ayni anahtar farkli icerikle reddedilir",
+    "expected": "1 yeni kayit, duplicate=true; E_KEY_REUSED",
+    "actual": "yeni=1; dup=True; E_KEY_REUSED",
+    "passed": true
+  },
+  {
+    "id": "W-07",
+    "scenario": "Transfer",
+    "name": "Hazirlik sonrasi stok azalirsa sevkiyat reddedilir; durum 'hazirlaniyor' kalir, stok degismez",
+    "expected": "E_INSUFFICIENT_STOCK; durum hazirlaniyor",
+    "actual": "E_INSUFFICIENT_STOCK; durum=hazirlaniyor; stok=5",
+    "passed": true
+  },
+  {
+    "id": "W-08",
+    "scenario": "Transfer",
+    "name": "Sevkiyat oncesi iptalde stok degismez; iptal edilen transfer tekrar iptal/ilerletilemez",
+    "expected": "ok, stok sabit; E_TRANSFER_CLOSED x2",
+    "actual": "ok, stok=5; E_TRANSFER_CLOSED; E_TRANSFER_CLOSED",
+    "passed": true
+  },
+  {
+    "id": "W-09",
+    "scenario": "Rol",
+    "name": "Transfer kayitlari RLS ile sinirlidir; satin alma personeli transferleri goremez",
+    "expected": "personel > 0 ve <= toplam; satin alma = 0",
+    "actual": "personel=2/2; satin_alma=0",
+    "passed": true
+  },
+  {
+    "id": "P-01",
+    "scenario": "Satin alma",
+    "name": "Talep: personel acar (durum 'talep'); kisa neden, gecersiz oncelik, gecmis tarih, sifir miktar ve satin alma personeli reddedilir",
+    "expected": "ok; E_REASON_REQUIRED; E_BAD_PRIORITY; E_BAD_DATE; E_BAD_QTY; E_FORBIDDEN_ROLE",
+    "actual": "ok; E_REASON_REQUIRED; E_BAD_PRIORITY; E_BAD_DATE; E_BAD_QTY; E_FORBIDDEN_ROLE",
+    "passed": true
+  },
+  {
+    "id": "P-02",
+    "scenario": "Rol",
+    "name": "Yetkisiz roller satin alma/stok islemlerini yapamaz (yalniz rolun kendi islemleri calisir)",
+    "expected": "11 x E_FORBIDDEN_ROLE; stok degismez",
+    "actual": {
+      "personel onay": "E_FORBIDDEN_ROLE",
+      "satin onay": "E_FORBIDDEN_ROLE",
+      "yonetici onay": "E_FORBIDDEN_ROLE",
+      "personel tedarikci": "E_FORBIDDEN_ROLE",
+      "sorumlu tedarikci": "E_FORBIDDEN_ROLE",
+      "yonetici tedarikci": "E_FORBIDDEN_ROLE",
+      "sorumlu teklif": "E_FORBIDDEN_ROLE",
+      "satin stok girisi": "E_FORBIDDEN_ROLE",
+      "satin stok cikisi": "E_FORBIDDEN_ROLE",
+      "satin sayim": "E_FORBIDDEN_ROLE",
+      "satin mal kabul": "E_FORBIDDEN_ROLE"
+    },
+    "passed": true
+  },
+  {
+    "id": "P-03",
+    "scenario": "Satin alma",
+    "name": "Onaysiz talebe teklif ve tedarikcisiz siparis reddedilir; teklifler karsilastirilir; tedarikci secilince asama ilerler",
+    "expected": "E_BAD_STATE x2; 2 teklif; secim ok -> tedarikci_secildi",
+    "actual": "E_BAD_STATE; E_BAD_STATE; teklifler=[('Delta Endüstriyel Yağ', Decimal('11.00'), 9), ('Anadolu Rulman A.Ş.', Decimal('12.50'), 5)]; durum=tedarikci_secildi",
+    "passed": true
+  },
+  {
+    "id": "P-04",
+    "scenario": "Satin alma",
+    "name": "Siparis olusturma, duzenleme (tedarikci/miktar/fiyat), sirali durum ilerletme; siparis vermek stogu ARTIRMAZ",
+    "expected": "siparis ok, tekrar duplicate; gecmis tarih E_BAD_DATE; guncelleme ok; asama atlama E_BAD_STATE; durum teslimat_bekleniyor; stok sabit",
+    "actual": "ok/True; E_BAD_DATE; ok; E_BAD_STATE; ok/True/ok; durum=teslimat_bekleniyor; siparis=(Decimal('120.000'), Decimal('12.00'), '0c3b7eee-c695-4e54-ac7f-5f6487653b1f'); stok=47",
+    "passed": true
+  },
+  {
+    "id": "P-05",
+    "scenario": "Satin alma",
+    "name": "Mal kabul: yetkisiz depo/hasarli>teslim/sifir reddedilir; teslim 110, hasarli 10 -> stok +100; cift tiklama stogu tekrar artirmaz; hareket SA numarasiyla gorunur",
+    "expected": "E_FORBIDDEN_WAREHOUSE; E_BAD_QTY x2; ok, stok +100, durum mal_kabul; duplicate; gecmiste SA referansi",
+    "actual": "E_FORBIDDEN_WAREHOUSE; E_BAD_QTY; E_BAD_QTY; ok, stok 47->147; dup=True, stok=147; makbuz=(Decimal('120.000'), Decimal('110.000'), Decimal('10.000'), Decimal('100.000')); gecmis=(1, Decimal('100.000'))",
+    "passed": true
+  },
+  {
+    "id": "P-06",
+    "scenario": "Satin alma",
+    "name": "Mal kabulu yalniz sorumlu onaylar; tamamlandi; tum asamalar sirayla kayitli",
+    "expected": "personel E_FORBIDDEN_ROLE; sorumlu ok; tekrar duplicate; olaylar talep..tamamlandi",
+    "actual": "E_FORBIDDEN_ROLE; ok; dup=True; ['talep', 'onaylandi', 'tedarikci_secildi', 'siparis_olusturuldu', 'siparis_olusturuldu', 'siparis_verildi', 'teslimat_bekleniyor', 'mal_kabul', 'tamamlandi']",
+    "passed": true
+  },
+  {
+    "id": "P-07",
+    "scenario": "Rol",
+    "name": "Satin alma personeli: tum depolarin stogunu okur, kritik stogu gorur; stok/siparis/mal kabul tablolarina dogrudan yazamaz; hareket gecmisini gormez",
+    "expected": "2 depo; 4 yazma engellenir; gecmis 0; kritik > 0",
+    "actual": "depo=2; engel=[True, True, True, True]; gecmis=0; kritik=4",
+    "passed": true
+  },
+  {
+    "id": "P-08",
+    "scenario": "Rol",
+    "name": "Personel tedarikci ve teklif tablolarini goremez; yonetici satin alma kayitlarini izleyebilir",
+    "expected": "personel 0/0; yonetici >0",
+    "actual": "personel=(0, 0); yonetici=(3, 1)",
+    "passed": true
+  },
+  {
+    "id": "P-09",
+    "scenario": "Satin alma",
+    "name": "Geciken siparis uyarisi satin alma/sorumluda gorunur, personelde gorunmez; eksik teslimat (80/100) isaretlenir",
+    "expected": "satin=1, sorumlu=1, personel=0; is_short=true",
+    "actual": "satin=1, sorumlu=1, personel=0; kisa=(True, Decimal('80.000'), Decimal('100.000'), False)",
+    "passed": true
+  },
+  {
+    "id": "P-10",
+    "scenario": "Satin alma",
+    "name": "Talep iptali: personel reddedilir, gerekcesiz reddedilir, sorumlu iptal eder; iptal/tamamlanmis talep tekrar islenemez",
+    "expected": "E_FORBIDDEN_ROLE; E_REASON_REQUIRED; ok; E_REQUEST_CLOSED; E_BAD_STATE",
+    "actual": "E_FORBIDDEN_ROLE; E_REASON_REQUIRED; ok; E_REQUEST_CLOSED; E_BAD_STATE",
+    "passed": true
+  },
+  {
+    "id": "P-11",
+    "scenario": "Satin alma",
+    "name": "Tedarikci ekleme/duzenleme: ayni ad (buyuk/kucuk harf) ve gecersiz e-posta reddedilir",
+    "expected": "ok; E_SUPPLIER_EXISTS; E_BAD_EMAIL; duzenleme ok",
+    "actual": "ok; E_SUPPLIER_EXISTS; E_BAD_EMAIL; ok, telefon=0555 111 11 11",
+    "passed": true
+  },
+  {
+    "id": "U-01",
+    "scenario": "Rol",
+    "name": "Yonetici yeni 'satin alma personeli' rolunu atar (depo yetkisi verilmez); yalnizca satin alma yetkileri calisir",
+    "expected": "sorumlu E_FORBIDDEN_ROLE; yonetici ok; gecersiz rol E_BAD_ROLE; rol satin_alma/departman; tedarikci ok; stok girisi E_FORBIDDEN_ROLE",
+    "actual": "E_FORBIDDEN_ROLE; ok; E_BAD_ROLE; ('satin_alma', 'Satin Alma', True); depo=0; ok; E_FORBIDDEN_ROLE",
+    "passed": true
+  },
+  {
+    "id": "U-02",
+    "scenario": "Satin alma",
+    "name": "Personel urunun TUM depolardaki stogunu gorebilir (ihtiyac kontrolu); giris yapmamis kullanici goremez",
+    "expected": "ANA ve BOA satirlari; anon reddedilir",
+    "actual": "[('ANA', Decimal('36.000')), ('BOA', Decimal('25.000'))]; err",
+    "passed": true
+  },
+  {
+    "id": "W-10",
+    "scenario": "Veri tutarliligi",
+    "name": "Tum is akislarindan sonra stok = hareket defteri toplami; hicbir hareket hem transfere hem satin almaya bagli degil; mal kabul yalniz satin almaya, transfer hareketleri yalniz transfere bagli",
+    "expected": "uyumsuz=0, karisik=0, yetim=0",
+    "actual": "uyumsuz=0, karisik=0, mal_kabul_hata=0, transfer_hata=0",
+    "passed": true
+  }
+]

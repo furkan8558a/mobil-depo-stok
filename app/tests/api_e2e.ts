@@ -45,14 +45,15 @@ async function main() {
     return id;
   };
   const SOR = await mk("e_sor@t.test", "E2E Sorumlu"), PA = await mk("e_pa@t.test", "E2E Personel ANA"), PM = await mk("e_pm@t.test", "E2E Personel MAM");
-  const PM2 = await mk("e_pm2@t.test", "E2E Personel MAM-2"), YON = await mk("e_yon@t.test", "E2E Yonetici");
+  const PM2 = await mk("e_pm2@t.test", "E2E Personel BOA-2"), YON = await mk("e_yon@t.test", "E2E Yonetici"), SAT = await mk("e_sat@t.test", "E2E Satin Alma");
+  await q("update profiles set role='satin_alma' where id=$1", [SAT]);
   await q("update profiles set role='sorumlu' where id=$1", [SOR]);
   await q("update profiles set role='yonetici' where id=$1", [YON]);
   await q("insert into user_warehouses select $1, id from warehouses where code='ANA'", [PA]);
-  await q("insert into user_warehouses select $1, id from warehouses where code='MAM'", [PM]);
-  await q("insert into user_warehouses select $1, id from warehouses where code='MAM'", [PM2]);
+  await q("insert into user_warehouses select $1, id from warehouses where code='BOA'", [PM]);
+  await q("insert into user_warehouses select $1, id from warehouses where code='BOA'", [PM2]);
   const cSor = client(jwt(SOR, "authenticated")), cPA = client(jwt(PA, "authenticated")), cPM = client(jwt(PM, "authenticated"));
-  const cPM2 = client(jwt(PM2, "authenticated")), cYon = client(jwt(YON, "authenticated"));
+  const cPM2 = client(jwt(PM2, "authenticated")), cYon = client(jwt(YON, "authenticated")), cSat = client(jwt(SAT, "authenticated"));
   const id = async (sql: string) => (await q(sql))[0].id as string;
   const prod = { rlm: await id("select id from products where sku='RLM-6204'"), civ: await id("select id from products where sku='CIV-M10'"), yag: await id("select id from products where sku='YAG-HID46'") };
   const loc = { a0102: await id("select id from locations where code='A-01-02'"), a0101: await id("select id from locations where code='A-01-01'"), m0101: await id("select id from locations where code='B-01-01'") };
@@ -131,19 +132,31 @@ async function main() {
     v1.data?.length === 0 && (v2.data?.length ?? 0) > 0 && v3.data?.length === 0 && (v4.data?.length ?? 0) >= 0 &&
       (h1.data ?? []).filter((x: any) => x.user_id).length === 0);
 
-  // API-10 Transfer akisi + gecikme uyarisi
-  const t = await callRpc("rpc_transfer_start", { p_product: prod.civ, p_from: loc.a0101, p_to: loc.m0101, p_qty: 1, p_unit: "koli", p_key: newKey(), p_note: "E2E" }, 15000, cPA);
+  // API-10 Transfer: 5 asama HTTP uzerinden (talep -> onay -> hazirlik -> sevkiyat -> teslim) + gecikme uyarisi
+  const t = await callRpc("rpc_transfer_request", { p_product: prod.civ, p_from: loc.a0101, p_to: loc.m0101, p_qty: 1, p_unit: "koli", p_reason: "bakim_ihtiyaci", p_note: "E2E", p_requested: null, p_key: newKey() }, 15000, cPM);
   const tid = t.ok ? t.data.transfer_id : null;
-  const seen = await cPM.from("v_open_transfers").select("*").eq("id", tid);
+  const s0 = await stock("CIV-M10", "A-01-01"), d0 = await stock("CIV-M10", "B-01-01");
+  const early = await callRpc("rpc_transfer_ship", { p_id: tid }, 15000, cPA);                 // onaysiz sevkiyat
+  const noApprove = await callRpc("rpc_transfer_approve", { p_id: tid }, 15000, cPA);           // personel onaylayamaz
+  const ap = await callRpc("rpc_transfer_approve", { p_id: tid }, 15000, cSor);
+  const pr = await callRpc("rpc_transfer_prepare", { p_id: tid }, 15000, cPA);
+  const mid1 = [await stock("CIV-M10", "A-01-01"), await stock("CIV-M10", "B-01-01")];
+  const sh = await callRpc("rpc_transfer_ship", { p_id: tid }, 15000, cPA);
+  const mid2 = [await stock("CIV-M10", "A-01-01"), await stock("CIV-M10", "B-01-01")];
+  const transit = await cSor.from("v_transit_stock").select("qty").eq("sku", "CIV-M10");
   const wrong = await callRpc("rpc_transfer_receive", { p_transfer_id: tid }, 15000, cPA);   // ANA personeli hedef depoda yetkisiz
   await q("update transfers set created_at = now() - interval '25 hours' where id=$1", [tid]);
   const od = await cSor.from("v_open_transfers").select("id,is_overdue").eq("id", tid);
   const rcv = await callRpc("rpc_transfer_receive", { p_transfer_id: tid }, 15000, cPM);
+  const rcv2 = await callRpc("rpc_transfer_receive", { p_transfer_id: tid }, 15000, cPM);    // cift tiklama
   const gone = await cPM.from("v_open_transfers").select("id").eq("id", tid);
-  rec("API-10", "Transfer: hedef depo gorur, yetkisiz alamaz, 24 sa+ gecikme isaretlenir, teslimden sonra listeden duser (SEN-08)",
-    "gorur=1; yetkisiz=E_FORBIDDEN_WAREHOUSE; is_overdue=true; teslim ok; liste=0",
-    `${seen.data?.length}; ${wrong.ok ? "ok?!" : wrong.code}; ${(od.data as any)?.[0]?.is_overdue}; ${rcv.ok}; ${gone.data?.length}`,
-    seen.data?.length === 1 && !wrong.ok && wrong.code === "E_FORBIDDEN_WAREHOUSE" && (od.data as any)?.[0]?.is_overdue === true && rcv.ok && gone.data?.length === 0);
+  const evs = await cSor.from("v_transfer_events").select("status").eq("transfer_id", tid).order("seq");
+  rec("API-10", "Transfer 5 asama (HTTP): onaysiz sevkiyat ve personel onayi reddedilir; stok yalniz sevkiyat/teslimde degisir; yetkisiz teslim alamaz; 24 sa+ gecikme; cift tiklama stogu tekrar artirmaz (SEN-08)",
+    "E_BAD_STATE; E_FORBIDDEN_ROLE; talep/onay/hazirlik stok sabit; sevkiyatta kaynak -100, transferdeki 100; E_FORBIDDEN_WAREHOUSE; is_overdue; teslim ok, tekrar duplicate; liste 0; 5 olay",
+    `${early.ok ? "ok?!" : early.code}; ${noApprove.ok ? "ok?!" : noApprove.code}; sabit=${mid1[0] === s0 && mid1[1] === d0}; sevk=${s0 - mid2[0]}/${(transit.data as any)?.[0]?.qty}; ${wrong.ok ? "ok?!" : wrong.code}; ${(od.data as any)?.[0]?.is_overdue}; ${rcv.ok}/${rcv2.ok && rcv2.duplicate}; ${gone.data?.length}; ${evs.data?.map((e: any) => e.status).join(">")}`,
+    t.ok && !early.ok && early.code === "E_BAD_STATE" && !noApprove.ok && noApprove.code === "E_FORBIDDEN_ROLE" && ap.ok && pr.ok && mid1[0] === s0 && mid1[1] === d0 && sh.ok
+      && s0 - mid2[0] === 100 && mid2[1] === d0 && Number((transit.data as any)?.[0]?.qty) === 100 && !wrong.ok && wrong.code === "E_FORBIDDEN_WAREHOUSE" && (od.data as any)?.[0]?.is_overdue === true
+      && rcv.ok && rcv2.ok && rcv2.duplicate && (await stock("CIV-M10", "B-01-01")) === d0 + 100 && gone.data?.length === 0 && evs.data?.length === 5);
 
   // API-11 Sayim: personel reddedilir, sorumlu basarili
   const cnt1 = await callRpc("rpc_count_adjust", { p_product: prod.yag, p_location: await id("select id from locations where code='A-02-01'"), p_counted: 200, p_reason: "x", p_key: newKey() }, 15000, cPA);
@@ -173,12 +186,12 @@ async function main() {
   // API-15 Yonetici HTTP uzerinden: her seyi OKUR, hicbir stok islemi YAPAMAZ (Ayse Celik rolu)
   const yo = await Promise.all([callRpc("rpc_stock_in", { p_product: prod.rlm, p_location: loc.a0102, p_qty: 1, p_unit: "adet", p_key: newKey(), p_note: null }, 15000, cYon),
     callRpc("rpc_stock_out", { p_product: prod.rlm, p_location: loc.a0102, p_qty: 1, p_unit: "adet", p_key: newKey(), p_note: null }, 15000, cYon),
-    callRpc("rpc_transfer_start", { p_product: prod.rlm, p_from: loc.a0102, p_to: loc.m0101, p_qty: 1, p_unit: "adet", p_key: newKey(), p_note: null }, 15000, cYon),
+    callRpc("rpc_transfer_request", { p_product: prod.rlm, p_from: loc.a0102, p_to: loc.m0101, p_qty: 1, p_unit: "adet", p_reason: "diger", p_note: null, p_requested: null, p_key: newKey() }, 15000, cYon),
     callRpc("rpc_count_adjust", { p_product: prod.rlm, p_location: loc.a0102, p_counted: 5, p_reason: "deneme", p_key: newKey() }, 15000, cYon)]);
   const yRead = await cYon.from("v_stock_overview").select("warehouse_code"); const yH = await cYon.from("v_history").select("user_id").limit(500); const yCrit = await cYon.from("v_critical_stock").select("sku");
   rec("API-15", "Yonetici: tum depolari ve hareketleri okur, kritik stogu gorur; stok girisi/cikisi/transfer/sayim yapamaz (E_FORBIDDEN_ROLE)",
     "4 x E_FORBIDDEN_ROLE; ANA+MAM gorunur; kritik >= 1", `${yo.map((r) => (r.ok ? "ok?!" : r.code)).join(", ")}; depolar=${[...new Set((yRead.data ?? []).map((x: any) => x.warehouse_code))].sort()}; kritik=${yCrit.data?.length}`,
-    yo.every((r) => !r.ok && r.code === "E_FORBIDDEN_ROLE") && [...new Set((yRead.data ?? []).map((x: any) => x.warehouse_code))].sort().join() === "ANA,MAM" && (yCrit.data?.length ?? 0) >= 1 && (yH.data?.length ?? 0) > 0);
+    yo.every((r) => !r.ok && r.code === "E_FORBIDDEN_ROLE") && [...new Set((yRead.data ?? []).map((x: any) => x.warehouse_code))].sort().join() === "ANA,BOA" && (yCrit.data?.length ?? 0) >= 1 && (yH.data?.length ?? 0) > 0);
 
   // API-16 Kullanici yonetimi HTTP uzerinden: yalniz yonetici; sorumlu/personel reddedilir; yonetici rol+depo atar
   const nid = randomUUID(); await q("insert into auth.users(id,email) values ($1,'e_yeni@t.test')", [nid]);
@@ -197,6 +210,37 @@ async function main() {
   const pu2 = new Set((hp.data ?? []).map((x: any) => x.user_id)), su2 = new Set((hs.data ?? []).map((x: any) => x.user_id));
   rec("API-17", "Hareket gecmisi: personel yalniz kendi kullanicisini, sorumlu birden cok kullaniciyi (adlariyla) gorur", "personel: 1 kullanici (kendisi); sorumlu: >= 3",
     `personel=${pu2.size} (${[...pu2].every((x) => x === PA)}); sorumlu=${su2.size}`, pu2.size === 1 && [...pu2][0] === PA && su2.size >= 3);
+
+  // API-18 Satin alma 8 asama HTTP uzerinden, 4 farkli rolle; mal kabulden once stok sabit; mal kabulde artar
+  const rl = prod.rlm; const loc2 = loc.a0102;
+  const supId = (await q("select id from suppliers order by name limit 1"))[0].id;
+  const pc = await callRpc("rpc_pr_create", { p_product: rl, p_qty: 50, p_unit: "adet", p_reason: "E2E stok yetersiz", p_priority: "acil", p_needed: null, p_department: "Bakim", p_description: null, p_requested: null, p_key: newKey() }, 15000, cPA);
+  const rid = pc.ok ? pc.data.request_id : null;
+  const satTry = await callRpc("rpc_pr_approve", { p_id: rid }, 15000, cSat);                       // satin alma onaylayamaz
+  const ap2 = await callRpc("rpc_pr_approve", { p_id: rid }, 15000, cSor);
+  const qa = await callRpc("rpc_quote_add", { p_request: rid, p_supplier: supId, p_unit_price: 15.5, p_delivery_days: 4, p_note: null }, 15000, cSat);
+  const qid = (await q("select id from supplier_quotes where request_id=$1", [rid]))[0]?.id;
+  const qs = await callRpc("rpc_quote_select", { p_quote: qid }, 15000, cSat);
+  const oc = await callRpc("rpc_order_create", { p_request: rid, p_qty: 50, p_unit_price: 15.5, p_expected: new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10), p_order_date: null, p_description: null }, 15000, cSat);
+  const stBefore = await stock("RLM-6204", "A-01-02");
+  const o1 = await callRpc("rpc_order_advance", { p_request: rid, p_to: "siparis_verildi" }, 15000, cSat);
+  const o2 = await callRpc("rpc_order_advance", { p_request: rid, p_to: "teslimat_bekleniyor" }, 15000, cSat);
+  const stOrdered = await stock("RLM-6204", "A-01-02");
+  const gr1 = await callRpc("rpc_goods_receive", { p_request: rid, p_location: loc2, p_received: 50, p_damaged: 2, p_received_date: null, p_note: "2 hasarli" }, 15000, cSat);   // satin alma mal kabul yapamaz
+  const gr2 = await callRpc("rpc_goods_receive", { p_request: rid, p_location: loc2, p_received: 50, p_damaged: 2, p_received_date: null, p_note: "2 hasarli" }, 15000, cPA);
+  const gr3 = await callRpc("rpc_goods_receive", { p_request: rid, p_location: loc2, p_received: 50, p_damaged: 2, p_received_date: null, p_note: "2 hasarli" }, 15000, cPA);
+  const stAfter = await stock("RLM-6204", "A-01-02");
+  const fin = await callRpc("rpc_receipt_approve", { p_request: rid }, 15000, cSor);
+  const vr = await cYon.from("v_purchase_requests").select("status, supplier_name, accepted_qty").eq("id", rid);
+  const supSeenByStaff = await cPA.from("suppliers").select("id");
+  const satStock = await cSat.from("v_stock_overview").select("warehouse_code");
+  const satWrite = await cSat.from("stock").update({ quantity: 9999 }).eq("product_id", rl).select();
+  rec("API-18", "Satin alma 8 asama (HTTP, 4 rol): satin alma onaylayamaz/mal kabul yapamaz; siparis stogu artirmaz; mal kabul +48 (50-2 hasarli), cift tiklama tekrar eklemez; sorumlu onayiyla tamamlanir; personel tedarikciyi goremez; satin alma tum stogu okur ama yazamaz",
+    "E_FORBIDDEN_ROLE x2; siparis oncesi=sonrasi stok; mal kabul +48; duplicate; tamamlandi; personel 0 tedarikci; satin alma 2 depo, yazma engelli",
+    `${satTry.ok ? "ok?!" : satTry.code}; stok ${stBefore}->${stOrdered}->${stAfter}; ${gr1.ok ? "ok?!" : gr1.code}; dup=${gr3.ok && gr3.duplicate}; ${(vr.data as any)?.[0]?.status}; tedarikci(personel)=${supSeenByStaff.data?.length}; depo(satin)=${new Set((satStock.data ?? []).map((x: any) => x.warehouse_code)).size}; yazma=${satWrite.error?.code ?? (satWrite.data?.length === 0 ? "0 satir" : "YAPILDI")}`,
+    pc.ok && !satTry.ok && satTry.code === "E_FORBIDDEN_ROLE" && ap2.ok && qa.ok && qs.ok && oc.ok && o1.ok && o2.ok && stBefore === stOrdered && !gr1.ok && gr1.code === "E_FORBIDDEN_ROLE"
+      && gr2.ok && gr3.ok && gr3.duplicate && stAfter === stOrdered + 48 && fin.ok && (vr.data as any)?.[0]?.status === "tamamlandi" && supSeenByStaff.data?.length === 0
+      && new Set((satStock.data ?? []).map((x: any) => x.warehouse_code)).size === 2 && (!!satWrite.error || satWrite.data?.length === 0));
 
   // Mutabakat
   const bad = (await q(`select count(*)::int c from stock s left join (select product_id, location_id, sum(delta) d from stock_transactions group by 1,2) t

@@ -176,3 +176,14 @@ Yönetici ekranı ayrı, oturum tutmayan bir istemciyle Supabase `signUp` çağ�
 
 **S18. Personel başka personelin işlemlerini görebilir mi?**
 Hayır. Hareket kayıtlarında satır düzeyinde güvenlik yalnız kendi satırlarını döndürür; sorumlu ve yönetici hepsini kullanıcı adlarıyla görür. Test: SD-09, API-17.
+
+
+## Ek: Transfer ve Satın Alma modülleri (hoca soruları için)
+
+- **Transfer neden 5 aşamalı?** Gerçek depoda ürün raftan çıkınca ve hedefe varınca stok değişir; talep/onay/hazırlık aşamalarında fiziksel hareket yoktur. Bu yüzden stok yalnız *Sevkiyatta* (kaynaktan düşer) ve *Teslim alındı* (hedefe eklenir) adımlarında değişir; arada ürün "Transferdeki Stok"tadır.
+- **Satın alma transferden bağımsız mı?** Evet. Ayrı tablolar, ayrı numaralar (TR-xxxx / SA-xxxx). Mal kabul yalnız satın almaya, transfer hareketleri yalnız transfere bağlıdır (test W-10).
+- **Stok satın almada ne zaman artar?** Yalnız mal kabulde: teslim alınan − hasarlı. Talep, onay, teklif, sipariş aşamalarında değişmez.
+- **Aşama atlanabilir mi / iki kez tıklanırsa?** Hayır. Aşama sırası veritabanı fonksiyonunda satır kilidiyle denetlenir; tekrar tıklama "zaten yapıldı" döner ve stok iki kez değişmez. Yetki arayüzde değil veritabanında zorlanır.
+- **Satın Alma Personeli neyi yapamaz?** Stok hareketi, talep onayı, mal kabul. Yalnız tedarikçi, teklif ve sipariş yönetir; tüm stoğu salt okunur görür.
+- **Yeni kullanıcı rolü nasıl verilir?** Yönetici, kullanıcı oluştururken rolü ve departmanı seçer; yetkiyi yalnız yönetici verebilir (`rpc_user_set_access`).
+- **Dürüst sınırlar:** gerçek Supabase girişi, gerçek telefon testi ve canlı dağıtım ekip tarafından yapılacak; Realtime, çevrimdışı mod ve kamera ile barkod yok.

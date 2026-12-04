@@ -22,7 +22,7 @@ const doc = new Document({
   numbering: { config: [bul("bul", LevelFormat.BULLET), bul("num", LevelFormat.DECIMAL), bul("ref", LevelFormat.DECIMAL)] },
   sections: [
     { properties: portrait, footers: { default: footer }, children: [...A.cover(), ...Dd.mapping(), ...A.s1(), ...A.s2(), ...A.s3(), ...A.roleMatrix(), ...A.s4()] },
-    { properties: landscape, footers: { default: footer }, children: [...B.s5(), ...Dd.useCase(), ...B.s6(), ...Cc.s7(), ...Dd.modules(), ...Dd.publishing(), ...Cc.s8(), ...Cc.s9(), ...Dd.matrix22(), ...Cc.s10(), ...Cc.s11(), ...Cc.ekA(), ...Cc.ekB()] },
+    { properties: landscape, footers: { default: footer }, children: [...B.s5(), ...Dd.useCase(), ...B.s6(), ...Cc.s7(), ...Dd.modules(), ...Dd.newModules(), ...Dd.publishing(), ...Cc.s8(), ...Cc.s9(), ...Dd.matrix22(), ...Cc.s10(), ...Cc.s11(), ...Cc.ekA(), ...Cc.ekB()] },
   ],
 });
 Packer.toBuffer(doc).then((b) => { fs.writeFileSync(require("path").join(__dirname, "..", "Proje_Raporu.docx"), b); console.log("ok", b.length); });

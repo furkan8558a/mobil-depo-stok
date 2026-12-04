@@ -10,7 +10,6 @@ import { num } from "@/lib/format";
 const CFG: Record<string, { title: string; fn: string; save: string }> = {
   in: { title: "Stok Girişi", fn: "rpc_stock_in", save: "Girişi kaydet" },
   out: { title: "Stok Çıkışı", fn: "rpc_stock_out", save: "Çıkışı kaydet" },
-  transfer: { title: "Transfer Başlat", fn: "rpc_transfer_start", save: "Transferi başlat" },
 };
 type Note = { kind: "ok" | "err" | "warn"; text: string } | null;
 
@@ -27,7 +26,7 @@ export default function Operation() {
   const [note, setNote] = useState<Note>(null);
 
   if (!cfg) return <Shell title="İşlem"><div className="notice err">Bilinmeyen işlem türü.</div></Shell>;
-  const tr = type === "transfer";
+  const tr = false;
   const unitNow = unit || product?.base_unit || "";
   const qn = Number(qty.replace(",", "."));
 

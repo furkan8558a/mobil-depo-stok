@@ -8,7 +8,7 @@ type L = { id: string; code: string; description: string | null; warehouse_id: s
 
 // Depo seç → raf seç. mine=true: yalnızca kullanıcının yetkili olduğu depolar. exclude: aynı rafı hedef olarak engelle.
 export default function WarehouseShelfSelect({ label, value, onChange, mine, exclude }: {
-  label: string; value: string; onChange: (locId: string, text: string) => void; mine: boolean; exclude?: string }) {
+  label: string; value: string; onChange: (locId: string, text: string, whName?: string) => void; mine: boolean; exclude?: string }) {
   const { profile } = useAuth();
   const [whs, setWhs] = useState<W[]>([]);
   const [locs, setLocs] = useState<L[]>([]);
@@ -29,7 +29,7 @@ export default function WarehouseShelfSelect({ label, value, onChange, mine, exc
           {wlist.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
         </select>
         <select className="inp" aria-label={label + " – raf"} value={value} disabled={!wh}
-          onChange={(e) => { const l = locs.find((x) => x.id === e.target.value); const w = whs.find((x) => x.id === wh); onChange(e.target.value, l ? `${w?.name} / ${l.code}` : ""); }}>
+          onChange={(e) => { const l = locs.find((x) => x.id === e.target.value); const w = whs.find((x) => x.id === wh); onChange(e.target.value, l ? `${w?.name} / ${l.code}` : "", w?.name); }}>
           <option value="">Raf seçin…</option>
           {shelves.map((l) => <option key={l.id} value={l.id}>{l.code}{l.description ? " – " + l.description : ""}</option>)}
         </select>

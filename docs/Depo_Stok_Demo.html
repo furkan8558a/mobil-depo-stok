@@ -38,150 +38,542 @@ input,select{width:100%;min-height:48px;padding:10px 14px;font-size:16px;border:
 .row{width:100%;text-align:left;display:flex;flex-direction:column;gap:2px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer}.row:hover,.row.sel{border-color:var(--blue)}.row.sel{background:var(--soft)}
 .chart{width:100%;height:auto}.lg{display:flex;gap:14px;font-size:13px;color:var(--ink2);margin-top:6px}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .login{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(160deg,var(--navy),var(--navy2) 55%,#1e4fb8)}.login .box{width:100%;max-width:420px;background:#fff;border-radius:20px;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.3)}.login .brand{color:var(--navy);padding:0 0 6px}
+
+.st-wrap{display:flex;margin:14px 0 6px;overflow-x:auto;padding-bottom:6px}.st{flex:1 1 0;min-width:96px;text-align:center;position:relative}.st .dl{display:flex;align-items:center;justify-content:center;position:relative;height:32px}
+.st .bar{position:absolute;left:50%;right:-50%;top:15px;height:3px;background:var(--line);z-index:0}.st:last-child .bar,.st.cancel .bar{display:none}.st.done .bar{background:var(--blue2)}
+.st .bl{position:relative;z-index:1;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:#fff;border:2px solid var(--line);color:var(--ink2)}
+.st.done .bl{background:var(--blue2);border-color:var(--blue2);color:#fff}.st.now .bl{border-color:var(--blue2);color:var(--blue);box-shadow:0 0 0 5px rgba(37,99,235,.18)}.st.cancel .bl{background:var(--er);border-color:var(--er);color:#fff}
+.st .lb{font-size:12.5px;font-weight:700;margin-top:6px;color:var(--ink2);line-height:1.25;padding:0 4px}.st.done .lb,.st.now .lb{color:var(--navy)}.st.now .lb{color:var(--blue)}.st.cancel .lb{color:var(--er)}.st .mt{font-size:11.5px;color:var(--ink2);min-height:32px;margin-top:2px}
+.mini{display:flex;gap:3px;margin-top:6px}.mini i{flex:1;height:6px;border-radius:4px;background:var(--line)}.mini i.on{background:var(--blue2)}.mini i.now{background:var(--blue2);opacity:.55}.mini.cx i.on{background:var(--er)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.tabs button{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;cursor:pointer;color:var(--ink2)}.tabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.br{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.br .b{width:auto;margin-top:0;min-height:44px;padding:0 20px;font-size:15px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.g2{grid-template-columns:1fr}.st-wrap{flex-direction:column;overflow:visible}.st{display:grid;grid-template-columns:40px 1fr;text-align:left;align-items:center;min-width:0;padding-bottom:6px}.st .dl{grid-row:span 2}.st .bar{display:none}.st .mt{min-height:0}}
+.info{background:var(--soft);color:var(--navy);border:1px solid #bfd2fb}a.cardlink{display:block;text-decoration:none;color:inherit;cursor:pointer}a.cardlink:hover{border-color:var(--blue)}
+.pill.ne{background:var(--soft);color:var(--blue)}.kpi.l{cursor:pointer}.kpi.l:hover{border-color:var(--blue)}
 </style></head><body><div id="app"></div>
 <script>
-// ===== Bellek içi "sunucu": gerçek sistemdeki rpc_* kurallarının tarayıcı simülasyonu (gerçek veritabanı DEĞİL) =====
-const IC={home:'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',box:'M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8',swap:'M4 8h14m0 0l-4-4m4 4l-4 4M20 16H6m0 0l4-4m-4 4l4 4',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',in:'M12 3v12m0 0l-4-4m4 4l4-4M5 21h14',out:'M12 15V3m0 0L8 7m4-4l4 4M5 21h14',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5',count:'M9 4h6v3H9zM7 5H5v16h14V5h-2M9 14l2 2 4-4',users:'M16 20v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1M10 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M20 20v-1a3 3 0 0 0-2-2.8M16 5.2a3 3 0 0 1 0 5.6',bell:'M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0',menu:'M4 6h16M4 12h16M4 18h16',back:'M15 5l-7 7 7 7',report:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h4',logout:'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',alert:'M12 3l10 18H2zM12 10v5M12 18h.01'};
-const I=n=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
-const WH={ANA:'Ana Depo',MAM:'Mamul Deposu'};
-const L={'A-01-01':'ANA','A-01-02':'ANA','A-02-01':'ANA','B-01-01':'MAM','B-01-02':'MAM'};
-const P={R4:{sku:'RLM-6204',name:'Rulman 6204',desc:'Derin oluklu bilyalı rulman, 20x47x14 mm',u:'adet',dec:0,crit:40,un:{koli:20}},R5:{sku:'RLM-6205',name:'Rulman 6205',desc:'Derin oluklu bilyalı rulman, 25x52x15 mm',u:'adet',dec:0,crit:40,un:{koli:20}},
- YG:{sku:'YAG-HID46',name:'Hidrolik Yağ',desc:'HLP 46 hidrolik sistem yağı',u:'lt',dec:1,crit:250,un:{bidon:20,varil:200}},CV:{sku:'CIV-M10',name:'Cıvata M10',desc:'M10x40 galvaniz altıköşe cıvata, 8.8',u:'adet',dec:0,crit:500,un:{koli:100}},
- SM:{sku:'SMN-M10',name:'Somun M10',desc:'M10 galvaniz altıköşe somun',u:'adet',dec:0,crit:500,un:{koli:100}},BG:{sku:'BAG-ELM',name:'Bağlantı Elemanı',desc:'Karışık bağlantı seti (kelepçe, mafsal, pim)',u:'adet',dec:0,crit:150,un:{koli:50}}};
-const U={ahmet:{id:'ahmet',name:'Ahmet Yılmaz',role:'personel',wh:['ANA'],on:1},elif:{id:'elif',name:'Elif Demir',role:'personel',wh:['MAM'],on:1},mehmet:{id:'mehmet',name:'Mehmet Kaya',role:'sorumlu',wh:[],on:1},ayse:{id:'ayse',name:'Ayşe Çelik',role:'yonetici',wh:[],on:1}};
-const RL={personel:'Depo Personeli',sorumlu:'Depo Sorumlusu',yonetici:'Yönetici'};
-const TX={acilis:'Açılış bakiyesi',giris:'Stok girişi',cikis:'Stok çıkışı',transfer_cikis:'Transfer başlatma',transfer_giris:'Transfer teslim alma',transfer_iade:'Transfer iptali (iade)',sayim_duzeltme:'Sayım düzeltme'};
-const ST={yolda:'Yolda',teslim:'Teslim alındı',iptal:'İptal edildi'};
-let DB,SKEW=0;const HR=3600e3,now=()=>Date.now()+SKEW*HR;
-const E=(c,m)=>{throw{code:c,msg:m}};const fmt=n=>+(+n).toFixed(3),nf=n=>new Intl.NumberFormat('tr-TR',{maximumFractionDigits:3}).format(n);
-const dtf=t=>new Date(t).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul',dateStyle:'short',timeStyle:'medium'}),dayIst=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Istanbul'});
-const trn=n=>'TR-'+String(n).padStart(4,'0'),loc=l=>WH[L[l]]+' / '+l;
-function rules(u,fn,a){
- if(!u||!u.on)E('E_UNAUTHENTICATED','Oturumunuz geçersiz veya hesabınız pasif.');
- const need=r=>{if(u.role!==r)E('E_FORBIDDEN_ROLE','Bu işlemi yapma yetkiniz yok. Rolünüz bu işleme izin vermiyor.')};
- const acc=l=>{if(!L[l])E('E_LOCATION_NOT_FOUND','Raf bulunamadı.');if(u.role==='personel'&&!u.wh.includes(L[l]))E('E_FORBIDDEN_WAREHOUSE','Bu depoda işlem yetkiniz yok.')};
- const base=()=>{const p=P[a.p];if(!p)E('E_PRODUCT_NOT_FOUND','Ürün bulunamadı veya pasif.');const q=+a.q;if(!(q>0)||q>1e6)E('E_BAD_QTY','Miktar sıfırdan büyük ve makul bir sayı olmalı.');let f=1;if(a.unit!==p.u){f=p.un[a.unit];if(!f)E('E_BAD_UNIT',`${p.sku} için “${a.unit}” birimi tanımlı değil (temel birim: ${p.u}).`)}
-  const b=q*f;if(!p.dec&&b!==Math.trunc(b))E('E_BAD_QTY',`${p.sku} için kesirli miktar girilemez.`);return b};
- const move=(type,p,l,d,note,key,tid)=>{const k=p+'|'+l,cur=DB.stock[k]||0;if(cur+d<0)E('E_INSUFFICIENT_STOCK',`Yetersiz stok, işlem yapılmadı. Mevcut: ${nf(cur)}, istenen: ${nf(-d)}.`);
-  DB.stock[k]=fmt(cur+d);const t={id:DB.tx.length+1,type,p,l,d,bal:DB.stock[k],user:u.name,uid:u.id,note,at:now(),tid};DB.tx.unshift(t);if(key)DB.keys[u.id+key]=t;return t};
- const idem=()=>{if(!a.key||a.key.length<8)E('E_BAD_KEY','İşlem anahtarı geçersiz.');return DB.keys[u.id+a.key]};
- if(fn==='in'||fn==='out'){need('personel');acc(a.l);const d=idem();if(d)return{dup:1,bal:d.bal};const b=base();return{bal:move(fn==='in'?'giris':'cikis',a.p,a.l,fn==='in'?b:-b,a.note,a.key).bal}}
- if(fn==='tstart'){need('personel');acc(a.l);if(!L[a.to])E('E_LOCATION_NOT_FOUND','Hedef raf bulunamadı.');if(a.l===a.to)E('E_SAME_LOCATION','Kaynak ve hedef konum aynı olamaz.');const d=idem();if(d)return{dup:1,bal:d.bal};const b=base();
-  const t={id:DB.tr.length+1,p:a.p,from:a.l,to:a.to,q:b,st:'yolda',at:now(),by:u.name,rcv:null,rat:null,reason:null};DB.tr.push(t);try{move('transfer_cikis',a.p,a.l,-b,a.note,a.key,t.id)}catch(e){DB.tr.pop();throw e}return{tr:1}}
- if(fn==='trecv'){need('personel');const t=DB.tr.find(x=>x.id===a.id);if(!t)E('E_TRANSFER_NOT_FOUND','Transfer bulunamadı.');acc(t.to);if(t.st==='teslim')return{dup:1};if(t.st==='iptal')E('E_TRANSFER_CLOSED','Bu transfer iptal edilmiş.');t.st='teslim';t.rcv=u.name;t.rat=now();move('transfer_giris',t.p,t.to,t.q,'',null,t.id);return{}}
- if(fn==='tcancel'){need('sorumlu');if((a.reason||'').trim().length<3)E('E_REASON_REQUIRED','Bu işlem için açıklama (gerekçe) yazmak zorunludur.');const t=DB.tr.find(x=>x.id===a.id);if(t.st!=='yolda')E('E_TRANSFER_CLOSED','Yalnızca “yolda” transferler iptal edilebilir.');t.st='iptal';t.rcv=u.name;t.rat=now();t.reason=a.reason;move('transfer_iade',t.p,t.from,t.q,'Transfer iptali: '+a.reason,null,t.id);return{}}
- if(fn==='count'){need('sorumlu');acc(a.l);const p=P[a.p],c=+a.q;if(!(c>=0))E('E_BAD_QTY','Sayılan miktar geçersiz.');if(!p.dec&&c!==Math.trunc(c))E('E_BAD_QTY','Kesirli miktar girilemez.');
-  const old=DB.stock[a.p+'|'+a.l]||0,diff=fmt(c-old);if(diff&&(a.reason||'').trim().length<3)E('E_REASON_REQUIRED','Stok farkı için açıklama (gerekçe) yazmak zorunludur.');if(diff)move('sayim_duzeltme',a.p,a.l,diff,'Sayım düzeltme: '+a.reason,a.key);return{diff,old,nw:c}}
- if(fn==='uset'){need('yonetici');if(a.id===u.id)E('E_SELF_LOCKOUT','Kendi hesabınızın rolünü veya durumunu değiştiremezsiniz.');const x=U[a.id];x.on=a.on;x.role=a.role;x.wh=a.role==='personel'?a.wh:[];return{}}
+// ===== SwiftStock DEMO: tarayıcıda çalışan simülasyon (gerçek veritabanı DEĞİL) =====
+// Bu dosya, gerçek sistemdeki rpc_* fonksiyonlarının kurallarını (rol, aşama sırası, stok, tekrar gönderim) taklit eder.
+// Kayıtlar tarayıcının localStorage alanında saklanır; sayfa yenilense de kaybolmaz.
+const KEY = 'swiftstock-demo-v2', HR = 3600e3, DAY = 24 * HR;
+const WH = { ANA: 'Ana Depo', BOA: 'Bakım-Onarım Ara Deposu' };
+const L = { 'A-01-01': 'ANA', 'A-01-02': 'ANA', 'A-02-01': 'ANA', 'B-01-01': 'BOA', 'B-01-02': 'BOA' };
+const P = {
+  R4: { sku: 'RLM-6204', name: 'Rulman 6204', desc: 'Derin oluklu bilyalı rulman, 20x47x14 mm', u: 'adet', dec: 0, crit: 40, un: { koli: 20 } },
+  R5: { sku: 'RLM-6205', name: 'Rulman 6205', desc: 'Derin oluklu bilyalı rulman, 25x52x15 mm', u: 'adet', dec: 0, crit: 40, un: { koli: 20 } },
+  YG: { sku: 'YAG-HID46', name: 'Hidrolik Yağ', desc: 'HLP 46 hidrolik sistem yağı', u: 'lt', dec: 1, crit: 250, un: { bidon: 20, varil: 200 } },
+  CV: { sku: 'CIV-M10', name: 'Cıvata M10', desc: 'M10x40 galvaniz altıköşe cıvata, 8.8', u: 'adet', dec: 0, crit: 500, un: { koli: 100 } },
+  SM: { sku: 'SMN-M10', name: 'Somun M10', desc: 'M10 galvaniz altıköşe somun', u: 'adet', dec: 0, crit: 500, un: { koli: 100 } },
+  BG: { sku: 'BAG-ELM', name: 'Bağlantı Elemanı', desc: 'Karışık bağlantı seti (kelepçe, mafsal, pim)', u: 'adet', dec: 0, crit: 150, un: { koli: 50 } },
+};
+const RL = { personel: 'Depo Personeli', sorumlu: 'Depo Sorumlusu', satin_alma: 'Satın Alma Personeli', yonetici: 'Yönetici' };
+const TX = { acilis: 'Açılış bakiyesi', giris: 'Stok girişi', cikis: 'Stok çıkışı', transfer_cikis: 'Transfer sevkiyatı (kaynak çıkışı)', transfer_giris: 'Transfer teslim alma (hedef girişi)', transfer_iade: 'Transfer iptali (iade)', sayim_duzeltme: 'Sayım düzeltme', mal_kabul: 'Mal kabul (satın alma)' };
+const TR_STEPS = ['talep', 'onaylandi', 'hazirlaniyor', 'sevkiyatta', 'teslim_alindi'];
+const TR_LB = { talep: 'Talep Oluşturuldu', onaylandi: 'Onaylandı', hazirlaniyor: 'Hazırlanıyor', sevkiyatta: 'Sevkiyatta', teslim_alindi: 'Teslim Alındı / Tamamlandı', iptal: 'İptal Edildi' };
+const TR_SH = { talep: 'Talep', onaylandi: 'Onay', hazirlaniyor: 'Hazırlık', sevkiyatta: 'Sevkiyat', teslim_alindi: 'Teslim', iptal: 'İptal' };
+const TR_REASON = { bakim_ihtiyaci: 'Bakım ihtiyacı', acil_ariza: 'Acil arıza', stok_dengeleme: 'Stok dengeleme', iade: 'İade', diger: 'Diğer' };
+const PR_STEPS = ['talep', 'onaylandi', 'tedarikci_secildi', 'siparis_olusturuldu', 'siparis_verildi', 'teslimat_bekleniyor', 'mal_kabul', 'tamamlandi'];
+const PR_LB = { talep: 'Talep Oluşturuldu', onaylandi: 'Talep Onaylandı', tedarikci_secildi: 'Tedarikçi Seçildi', siparis_olusturuldu: 'Sipariş Oluşturuldu', siparis_verildi: 'Sipariş Verildi', teslimat_bekleniyor: 'Teslimat Bekleniyor', mal_kabul: 'Mal Kabul Yapıldı', tamamlandi: 'Tamamlandı', iptal: 'İptal Edildi' };
+const PR_SH = { talep: 'Talep', onaylandi: 'Onay', tedarikci_secildi: 'Tedarikçi', siparis_olusturuldu: 'Sipariş', siparis_verildi: 'Verildi', teslimat_bekleniyor: 'Teslimat', mal_kabul: 'Mal kabul', tamamlandi: 'Tamam', iptal: 'İptal' };
+const PRIO = { dusuk: 'Düşük', normal: 'Normal', yuksek: 'Yüksek', acil: 'Acil' }, PRIO_PILL = { dusuk: 'ne', normal: 'ne', yuksek: 'wa', acil: 'er' };
+
+let DB, SKEW = 0;
+const now = () => Date.now() + SKEW * HR;
+const E = (c, m) => { throw { code: c, msg: m }; };
+const fmt = n => +(+n).toFixed(3), nf = n => new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 3 }).format(n);
+const money = n => new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(n);
+const dtf = t => new Date(t).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'medium' });
+const dts = t => new Date(t).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' });
+const dayIst = t => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+const dOnly = s => s ? new Date(s + 'T00:00:00+03:00').toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' }) : '—';
+const trn = n => 'TR-' + String(n).padStart(4, '0'), san = n => 'SA-' + String(n).padStart(4, '0'), spn = n => 'SP-' + String(n).padStart(4, '0');
+const loc = l => WH[L[l]] + ' / ' + l;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = v => +String(v ?? '').replace(',', '.');
+
+function save(uid) {
+  try { localStorage.setItem(KEY, JSON.stringify({ DB, SKEW, uid: uid === undefined ? (typeof S !== 'undefined' && S.u ? S.u.id : null) : uid })); } catch (_) { }
 }
-function seed(){
- DB={stock:{'CV|A-01-01':1350,'SM|A-01-01':400,'BG|A-01-01':90,'R4|A-01-02':40,'R5|A-01-02':47,'YG|A-02-01':100,'R4|B-01-01':20,'CV|B-01-01':100,'YG|B-01-02':120,'BG|B-01-02':30},tx:[],tr:[],keys:{}};SKEW=0;
- Object.entries(DB.stock).forEach(([k,v])=>{const[p,l]=k.split('|');DB.tx.unshift({id:DB.tx.length+1,type:'acilis',p,l,d:v,bal:v,user:'Sistem',uid:null,note:'Açılış bakiyesi (sentetik veri)',at:Date.now()-96*HR})});
- const at=(h,fn)=>{SKEW=-h;fn();SKEW=0},c=(u,f,a)=>rules(U[u],f,{...a,key:'seed-'+Math.random().toString(36).slice(2)}),T=(u,a)=>{c(u,'tstart',a);return DB.tr[DB.tr.length-1]};
- at(72,()=>c('ahmet','in',{l:'A-01-02',p:'R4',q:20,unit:'adet',note:'Tedarikçi irsaliyesi ile giriş'}));
- at(48,()=>c('ahmet','out',{l:'A-01-01',p:'CV',q:50,unit:'adet',note:'Hat-2 bakım çalışması'}));
- let t1;at(47,()=>{t1=T('ahmet',{l:'A-01-01',to:'B-01-01',p:'CV',q:200,unit:'adet',note:'Mamul hattı ihtiyacı'})});at(36,()=>rules(U.elif,'trecv',{id:t1.id}));
- at(30,()=>T('ahmet',{l:'A-02-01',to:'B-01-02',p:'YG',q:20,unit:'lt',note:'Acil hidrolik yağ ihtiyacı'}));
- at(28,()=>c('elif','in',{l:'B-01-02',p:'BG',q:10,unit:'adet',note:'Bakım kiti tamamlama'}));
- let t4;at(26,()=>{t4=T('elif',{l:'B-01-02',to:'A-02-01',p:'YG',q:10,unit:'lt',note:'Bakım için yağ'})});at(2,()=>rules(U.ahmet,'trecv',{id:t4.id}));
- let t5;at(20,()=>{t5=T('elif',{l:'B-01-01',to:'A-01-01',p:'CV',q:50,unit:'adet',note:'Ana depoya iade'})});at(19,()=>rules(U.mehmet,'tcancel',{id:t5.id,reason:'Yanlış raf seçimi, transfer iptal edildi'}));
- at(18,()=>c('mehmet','count',{l:'A-01-02',p:'R5',q:45,reason:'Fiziksel sayım farkı: 2 adet eksik bulundu'}));
- c('ahmet','out',{l:'A-01-01',p:'SM',q:20,unit:'adet',note:'Pres bakım'});T('ahmet',{l:'A-01-01',to:'B-01-01',p:'BG',q:10,unit:'adet',note:'Mamul rafı takviyesi'});
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.DB && s.DB.users) { DB = s.DB; SKEW = s.SKEW || 0; return s; } } catch (_) { }
+  return null;
 }
-seed();
+
+// ----- Kurallar (gerçek sistemdeki SECURITY DEFINER rpc_* fonksiyonlarının karşılığı) -----
+function rules(u, fn, a) {
+  if (!u || !u.on) E('E_UNAUTHENTICATED', 'Oturumunuz geçersiz veya hesabınız pasif.');
+  const need = (...rs) => { if (!rs.includes(u.role)) E('E_FORBIDDEN_ROLE', 'Bu işlemi yapma yetkiniz yok. Rolünüz bu işleme izin vermiyor.'); };
+  const exists = l => { if (!L[l]) E('E_LOCATION_NOT_FOUND', 'Raf/konum bulunamadı.'); };
+  const mineWh = w => u.role === 'personel' && u.wh.includes(w);
+  const acc = l => { exists(l); if (u.role === 'personel' && !u.wh.includes(L[l])) E('E_FORBIDDEN_WAREHOUSE', 'Bu depoda işlem yapma yetkiniz yok.'); };
+  const base = () => {
+    const p = P[a.p]; if (!p) E('E_PRODUCT_NOT_FOUND', 'Ürün bulunamadı veya pasif.');
+    const q = +a.q; if (!(q > 0) || q > 1e6) E('E_BAD_QTY', 'Miktar sıfırdan büyük ve makul bir sayı olmalı.');
+    let f = 1; if (a.unit && a.unit !== p.u) { f = p.un[a.unit]; if (!f) E('E_BAD_UNIT', `${p.sku} için “${a.unit}” birimi tanımlı değil (temel birim: ${p.u}).`); }
+    const b = q * f; if (!p.dec && b !== Math.trunc(b)) E('E_BAD_QTY', `${p.sku} için kesirli miktar girilemez.`); return b;
+  };
+  const move = (type, p, l, d, note, key, ref) => {
+    const k = p + '|' + l, cur = DB.stock[k] || 0;
+    if (cur + d < 0) E('E_INSUFFICIENT_STOCK', `Yetersiz stok, işlem yapılmadı. Mevcut: ${nf(cur)}, istenen: ${nf(-d)}.`);
+    DB.stock[k] = fmt(cur + d);
+    const t = { id: DB.tx.length + 1, type, p, l, d, bal: DB.stock[k], user: u.name, uid: u.id, note, at: now(), ref: ref || '' };
+    DB.tx.unshift(t); if (key) DB.keys[u.id + key] = t; return t;
+  };
+  const key = () => { if (!a.key || a.key.length < 8) E('E_BAD_KEY', 'İşlem anahtarı geçersiz.'); return DB.keys[u.id + a.key]; };
+  const ev = (o, st, note) => o.ev.push({ st, at: now(), by: u.name, note: note || '' });
+  const reason3 = r => { if ((r || '').trim().length < 3) E('E_REASON_REQUIRED', 'Bu işlem için açıklama (gerekçe) yazmak zorunludur.'); };
+
+  // --- stok girişi / çıkışı / sayım ---
+  if (fn === 'in' || fn === 'out') {
+    need('personel'); acc(a.l); const d = key(); if (d) return { dup: 1, bal: d.bal };
+    const b = base(); return { bal: move(fn === 'in' ? 'giris' : 'cikis', a.p, a.l, fn === 'in' ? b : -b, a.note, a.key).bal };
+  }
+  if (fn === 'count') {
+    need('sorumlu'); acc(a.l); const p = P[a.p], c = +a.q;
+    if (!(c >= 0)) E('E_BAD_QTY', 'Sayılan miktar geçersiz.'); if (!p.dec && c !== Math.trunc(c)) E('E_BAD_QTY', 'Kesirli miktar girilemez.');
+    const old = DB.stock[a.p + '|' + a.l] || 0, diff = fmt(c - old); if (diff) reason3(a.reason);
+    if (diff) move('sayim_duzeltme', a.p, a.l, diff, 'Sayım düzeltme: ' + a.reason, a.key); return { diff, old, nw: c };
+  }
+
+  // --- DEPOLAR ARASI TRANSFER: talep -> onaylandı -> hazırlanıyor -> sevkiyatta -> teslim alındı ---
+  const tlock = (id, expect, target) => {
+    const t = DB.tr.find(x => x.id === id); if (!t) E('E_TRANSFER_NOT_FOUND', 'Transfer kaydı bulunamadı.');
+    if (t.st === 'iptal') E('E_TRANSFER_CLOSED', 'Bu transfer iptal edilmiş.');
+    if (t.st === target) return [t, true];
+    if (t.st !== expect) E('E_BAD_STATE', `Transfer şu an “${TR_LB[t.st]}” aşamasında; bu işlem bu aşamada yapılamaz.`); return [t, false];
+  };
+  if (fn === 'treq') {
+    need('personel', 'sorumlu'); exists(a.l); exists(a.to);
+    if (u.role === 'personel' && !(mineWh(L[a.l]) || mineWh(L[a.to]))) E('E_FORBIDDEN_WAREHOUSE', 'Yalnızca yetkili olduğunuz depoyu içeren transfer talep edebilirsiniz.');
+    if (L[a.l] === L[a.to]) E('E_SAME_WAREHOUSE', 'Kaynak ve hedef depo aynı olamaz (depolar arası transfer).');
+    if (!TR_REASON[a.reason]) E('E_BAD_REASON', 'Geçerli bir transfer nedeni seçin.');
+    const d = key(); if (d) return { dup: 1, tr: d.tr };
+    const b = base(), have = DB.stock[a.p + '|' + a.l] || 0;
+    if (b > have) E('E_INSUFFICIENT_STOCK', `Kaynak rafta yeterli stok yok. Mevcut: ${nf(have)}, istenen: ${nf(b)}.`);
+    const t = { id: DB.tr.length + 1, p: a.p, from: a.l, to: a.to, q: b, st: 'talep', reason: a.reason, rdate: a.date || dayIst(now()), note: a.note || '', by: u.name, byid: u.id, at: now(), rcv: null, rat: null, cancel: null, ev: [] };
+    ev(t, 'talep', a.note); DB.tr.push(t); DB.keys[u.id + a.key] = { tr: t.id }; return { tr: t.id };
+  }
+  if (fn === 'tapprove') { need('sorumlu'); const [t, dup] = tlock(a.id, 'talep', 'onaylandi'); if (dup) return { dup: 1 }; t.st = 'onaylandi'; ev(t, 'onaylandi'); return {}; }
+  if (fn === 'tprep') { need('personel'); const [t, dup] = tlock(a.id, 'onaylandi', 'hazirlaniyor'); if (!mineWh(L[t.from])) E('E_FORBIDDEN_WAREHOUSE', 'Transferi kaynak depo personeli hazırlayabilir.'); if (dup) return { dup: 1 }; t.st = 'hazirlaniyor'; ev(t, 'hazirlaniyor'); return {}; }
+  if (fn === 'tship') {
+    need('personel'); const [t, dup] = tlock(a.id, 'hazirlaniyor', 'sevkiyatta'); if (!mineWh(L[t.from])) E('E_FORBIDDEN_WAREHOUSE', 'Transferi kaynak depo personeli sevkiyata çıkarabilir.'); if (dup) return { dup: 1 };
+    move('transfer_cikis', t.p, t.from, -t.q, trn(t.id) + ' sevkiyata çıktı', null, trn(t.id)); t.st = 'sevkiyatta'; ev(t, 'sevkiyatta'); return {};
+  }
+  if (fn === 'trecv') {
+    need('personel'); const [t, dup] = tlock(a.id, 'sevkiyatta', 'teslim_alindi'); if (!mineWh(L[t.to])) E('E_FORBIDDEN_WAREHOUSE', 'Bu transferi teslim alma yetkiniz yok (hedef depo yetkisi gerekir).'); if (dup) return { dup: 1 };
+    move('transfer_giris', t.p, t.to, t.q, trn(t.id) + ' teslim alındı', null, trn(t.id)); t.st = 'teslim_alindi'; t.rcv = u.name; t.rat = now(); ev(t, 'teslim_alindi'); return {};
+  }
+  if (fn === 'tcancel') {
+    need('sorumlu'); reason3(a.reason); const t = DB.tr.find(x => x.id === a.id); if (!t) E('E_TRANSFER_NOT_FOUND', 'Transfer kaydı bulunamadı.');
+    if (['teslim_alindi', 'iptal'].includes(t.st)) E('E_TRANSFER_CLOSED', 'Tamamlanmış veya iptal edilmiş transfer iptal edilemez.');
+    if (t.st === 'sevkiyatta') move('transfer_iade', t.p, t.from, t.q, trn(t.id) + ' iptali: ' + a.reason, null, trn(t.id));
+    t.st = 'iptal'; t.cancel = a.reason; t.rcv = u.name; t.rat = now(); ev(t, 'iptal', a.reason); return {};
+  }
+
+  // --- SATIN ALMA: 8 aşama ---
+  const plock = (id, expect, target) => {
+    const r = DB.pr.find(x => x.id === id); if (!r) E('E_REQUEST_NOT_FOUND', 'Satın alma talebi bulunamadı.');
+    if (r.st === 'iptal') E('E_REQUEST_CLOSED', 'Bu talep iptal edilmiş.');
+    if (target && r.st === target) return [r, true];
+    if (!expect.includes(r.st)) E('E_BAD_STATE', `Talep şu an “${PR_LB[r.st]}” aşamasında; bu işlem bu aşamada yapılamaz.`); return [r, false];
+  };
+  if (fn === 'prcreate') {
+    need('personel', 'sorumlu'); if ((a.reason || '').trim().length < 3) E('E_REASON_REQUIRED', 'Talep nedeni zorunludur.');
+    if (!PRIO[a.prio]) E('E_BAD_PRIORITY', 'Öncelik: düşük, normal, yüksek veya acil olmalıdır.');
+    const rd = a.date || dayIst(now()); if (a.needed && a.needed < rd) E('E_BAD_DATE', 'İhtiyaç duyulan tarih talep tarihinden önce olamaz.');
+    const d = key(); if (d) return { dup: 1, pr: d.pr };
+    const b = base();
+    const r = { id: DB.pr.length + 1, p: a.p, q: b, eq: +a.q, eu: a.unit || P[a.p].u, reason: a.reason.trim(), prio: a.prio, rdate: rd, needed: a.needed || '', dept: a.dept || u.dept || '', desc: a.desc || '', st: 'talep', sup: null, by: u.name, byid: u.id, at: now(), ev: [], order: null, rcpt: null, cancel: '' };
+    ev(r, 'talep', a.desc); DB.pr.push(r); DB.keys[u.id + a.key] = { pr: r.id }; return { pr: r.id };
+  }
+  if (fn === 'prapprove') { need('sorumlu'); const [r, dup] = plock(a.id, ['talep'], 'onaylandi'); if (dup) return { dup: 1 }; r.st = 'onaylandi'; ev(r, 'onaylandi'); return {}; }
+  if (fn === 'prcancel') { need('sorumlu'); reason3(a.reason); const [r] = plock(a.id, ['talep', 'onaylandi', 'tedarikci_secildi', 'siparis_olusturuldu']); r.st = 'iptal'; r.cancel = a.reason; ev(r, 'iptal', a.reason); return {}; }
+  if (fn === 'supsave') {
+    need('satin_alma'); const nm = (a.name || '').trim(); if (nm.length < 2) E('E_BAD_NAME', 'Tedarikçi adı en az 2 karakter olmalıdır.');
+    if (a.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a.email)) E('E_BAD_EMAIL', 'E-posta adresi geçersiz.');
+    if (DB.sup.some(s => s.name.toLowerCase() === nm.toLowerCase() && s.id !== a.id)) E('E_SUPPLIER_EXISTS', 'Bu adla bir tedarikçi zaten kayıtlı.');
+    if (a.id) { const s = DB.sup.find(x => x.id === a.id); if (!s) E('E_SUPPLIER_NOT_FOUND', 'Tedarikçi bulunamadı.'); Object.assign(s, { name: nm, contact: a.contact || '', phone: a.phone || '', email: a.email || '', address: a.address || '', on: a.on !== false }); return { id: s.id }; }
+    const s = { id: DB.sup.length + 1, name: nm, contact: a.contact || '', phone: a.phone || '', email: a.email || '', address: a.address || '', on: a.on !== false }; DB.sup.push(s); return { id: s.id };
+  }
+  if (fn === 'quoteadd') {
+    need('satin_alma'); const [r] = plock(a.id, ['onaylandi', 'tedarikci_secildi']); const s = DB.sup.find(x => x.id === +a.sup && x.on); if (!s) E('E_SUPPLIER_NOT_FOUND', 'Tedarikçi bulunamadı veya pasif.');
+    if (!(a.price > 0)) E('E_BAD_PRICE', 'Birim fiyat sıfırdan büyük olmalıdır.'); if (!(a.days >= 0 && a.days <= 365)) E('E_BAD_DATE', 'Teslimat süresi 0-365 gün arasında olmalıdır.');
+    let q = DB.qt.find(x => x.pr === r.id && x.sup === s.id); if (!q) { q = { id: DB.qt.length + 1, pr: r.id, sup: s.id, sel: false }; DB.qt.push(q); }
+    Object.assign(q, { price: +a.price, days: +a.days, note: a.note || '' }); return {};
+  }
+  if (fn === 'quotesel') {
+    need('satin_alma'); const q = DB.qt.find(x => x.id === a.id); if (!q) E('E_QUOTE_NOT_FOUND', 'Teklif bulunamadı.'); const [r] = plock(q.pr, ['onaylandi', 'tedarikci_secildi']);
+    DB.qt.filter(x => x.pr === r.id).forEach(x => x.sel = x.id === q.id); r.sup = q.sup; r.st = 'tedarikci_secildi'; ev(r, 'tedarikci_secildi', DB.sup.find(s => s.id === q.sup).name); return {};
+  }
+  if (fn === 'ordcreate') {
+    need('satin_alma'); const [r, dup] = plock(a.id, ['tedarikci_secildi'], 'siparis_olusturuldu'); if (dup) return { dup: 1 };
+    if (!(+a.q > 0 && +a.q <= 1e6)) E('E_BAD_QTY', 'Sipariş miktarı sıfırdan büyük olmalıdır.'); if (!(+a.price > 0)) E('E_BAD_PRICE', 'Birim fiyat sıfırdan büyük olmalıdır.');
+    const od = a.odate || dayIst(now()); if (!a.edate || a.edate < od) E('E_BAD_DATE', 'Teslimat tarihi sipariş tarihinden önce olamaz.');
+    r.order = { no: ++DB.nextSP, sup: r.sup, q: +a.q, price: +a.price, odate: od, edate: a.edate, desc: a.desc || '' }; r.st = 'siparis_olusturuldu'; ev(r, 'siparis_olusturuldu'); return {};
+  }
+  if (fn === 'ordupd') {
+    need('satin_alma'); const [r] = plock(a.id, ['siparis_olusturuldu', 'siparis_verildi', 'teslimat_bekleniyor']);
+    if (a.sup && !DB.sup.find(x => x.id === +a.sup && x.on)) E('E_SUPPLIER_NOT_FOUND', 'Tedarikçi bulunamadı veya pasif.');
+    if (!(+a.q > 0 && +a.q <= 1e6)) E('E_BAD_QTY', 'Sipariş miktarı sıfırdan büyük olmalıdır.'); if (!(+a.price > 0)) E('E_BAD_PRICE', 'Birim fiyat sıfırdan büyük olmalıdır.');
+    if (!a.edate || a.edate < r.order.odate) E('E_BAD_DATE', 'Teslimat tarihi sipariş tarihinden önce olamaz.');
+    Object.assign(r.order, { q: +a.q, price: +a.price, edate: a.edate, desc: a.desc || '', sup: a.sup ? +a.sup : r.order.sup }); r.sup = r.order.sup; ev(r, r.st, 'Sipariş bilgileri güncellendi'); return {};
+  }
+  if (fn === 'orddv') {
+    need('satin_alma'); if (!['siparis_verildi', 'teslimat_bekleniyor'].includes(a.to)) E('E_BAD_STATE', 'Geçersiz hedef aşama.');
+    const [r, dup] = plock(a.id, [a.to === 'siparis_verildi' ? 'siparis_olusturuldu' : 'siparis_verildi'], a.to); if (dup) return { dup: 1 }; r.st = a.to; ev(r, a.to); return {};
+  }
+  if (fn === 'grecv') {
+    need('personel'); acc(a.l); const [r, dup] = plock(a.id, ['teslimat_bekleniyor'], 'mal_kabul'); if (dup) return { dup: 1 };
+    const rc = +a.recv, dm = +(a.dmg || 0), p = P[r.p];
+    if (!(rc > 0 && rc <= 1e6)) E('E_BAD_QTY', 'Teslim alınan miktar sıfırdan büyük olmalıdır.'); if (!(dm >= 0 && dm <= rc)) E('E_BAD_QTY', 'Hasarlı miktar 0 ile teslim alınan miktar arasında olmalıdır.');
+    if (!p.dec && (rc !== Math.trunc(rc) || dm !== Math.trunc(dm))) E('E_BAD_QTY', 'Bu ürün için kesirli miktar girilemez.');
+    const acp = fmt(rc - dm); if (acp > 0) move('mal_kabul', r.p, a.l, acp, san(r.id) + ' mal kabul', null, san(r.id));
+    r.rcpt = { loc: a.l, ordered: r.order.q, recv: rc, dmg: dm, acc: acp, date: a.date || dayIst(now()), note: a.note || '', by: u.name, at: now(), appr: null, apprAt: null };
+    r.st = 'mal_kabul'; ev(r, 'mal_kabul', a.note); return {};
+  }
+  if (fn === 'rcptappr') { need('sorumlu'); const [r, dup] = plock(a.id, ['mal_kabul'], 'tamamlandi'); if (dup) return { dup: 1 }; r.rcpt.appr = u.name; r.rcpt.apprAt = now(); r.st = 'tamamlandi'; ev(r, 'tamamlandi'); return {}; }
+
+  // --- kullanıcı yönetimi (yalnız yönetici) ---
+  if (fn === 'uset') {
+    need('yonetici'); if (a.id === u.id) E('E_SELF_LOCKOUT', 'Kendi hesabınızın rolünü veya durumunu değiştiremezsiniz.');
+    if (!RL[a.role]) E('E_BAD_ROLE', 'Geçersiz rol.'); const x = DB.users[a.id]; if (!x) E('E_USER_NOT_FOUND', 'Kullanıcı bulunamadı.');
+    Object.assign(x, { on: !!a.on, role: a.role, wh: a.role === 'personel' ? (a.wh || []) : [], dept: a.dept || '' }); return {};
+  }
+  if (fn === 'uadd') {
+    need('yonetici'); const id = (a.user || '').trim().toLowerCase().replace(/[^a-z.]/g, '');
+    if (!id || DB.users[id]) E('E_USER_EXISTS', 'Bu kullanıcı adı zaten kayıtlı veya geçersiz.'); if ((a.pw || '').length < 8) E('E_BAD_PW', 'Şifre en az 8 karakter olmalı.'); if (!RL[a.role]) E('E_BAD_ROLE', 'Geçersiz rol.');
+    DB.users[id] = { id, name: (a.name || '').trim(), pw: a.pw, role: a.role, wh: a.role === 'personel' ? (a.wh || []) : [], on: !!a.on, dept: a.dept || '' }; return { id };
+  }
+  E('E_UNKNOWN', 'Bilinmeyen işlem.');
+}
+
+// ----- Başlangıç verisi (gerçek sistemin 03_demo_users.sql betiğiyle aynı senaryo) -----
+function seed() {
+  DB = {
+    stock: { 'CV|A-01-01': 1350, 'SM|A-01-01': 400, 'BG|A-01-01': 90, 'R4|A-01-02': 40, 'R5|A-01-02': 47, 'YG|A-02-01': 100, 'R4|B-01-01': 20, 'CV|B-01-01': 100, 'YG|B-01-02': 120, 'BG|B-01-02': 30 },
+    tx: [], tr: [], pr: [], qt: [], keys: {}, nextSP: 0,
+    sup: [
+      { id: 1, name: 'Anadolu Rulman A.Ş.', contact: 'Selim Arslan', phone: '0212 555 01 01', email: 'satis@anadolurulman.example', address: 'İstanbul / Tuzla OSB', on: true },
+      { id: 2, name: 'Delta Endüstriyel Yağ', contact: 'Gül Tekin', phone: '0232 555 02 02', email: 'siparis@deltayag.example', address: 'İzmir / Kemalpaşa', on: true },
+      { id: 3, name: 'Marmara Bağlantı Elemanları', contact: 'Okan Yurt', phone: '0262 555 03 03', email: 'info@marmarabaglanti.example', address: 'Kocaeli / Gebze', on: true }],
+    // DEMO şifreleri: yalnızca bu simülasyon içindir; gerçek (canlı) sistemin şifreleriyle ilgisi yoktur.
+    users: {
+      'ahmet.yilmaz': { id: 'ahmet.yilmaz', name: 'Ahmet Yılmaz', pw: 'Ahmet#2026', role: 'personel', wh: ['ANA'], on: true, dept: 'Ana Depo' },
+      'elif.demir': { id: 'elif.demir', name: 'Elif Demir', pw: 'Elif#2026', role: 'personel', wh: ['BOA'], on: true, dept: 'Bakım-Onarım' },
+      'mehmet.kaya': { id: 'mehmet.kaya', name: 'Mehmet Kaya', pw: 'Mehmet#2026', role: 'sorumlu', wh: [], on: true, dept: 'Depo Yönetimi' },
+      'can.aksoy': { id: 'can.aksoy', name: 'Can Aksoy', pw: 'Can#2026', role: 'satin_alma', wh: [], on: true, dept: 'Satın Alma' },
+      'ayse.celik': { id: 'ayse.celik', name: 'Ayşe Çelik', pw: 'Ayse#2026', role: 'yonetici', wh: [], on: true, dept: 'Bilgi Sistemleri' } },
+  };
+  SKEW = 0;
+  Object.entries(DB.stock).forEach(([k, v]) => { const [p, l] = k.split('|'); DB.tx.unshift({ id: DB.tx.length + 1, type: 'acilis', p, l, d: v, bal: v, user: 'Sistem', uid: null, note: 'Açılış bakiyesi (sentetik veri)', at: Date.now() - 96 * HR, ref: '' }); });
+  const U = k => DB.users[k], K = () => 'seed-' + Math.random().toString(36).slice(2, 12), at = (h, fn) => { SKEW = -h; try { return fn(); } finally { SKEW = 0; } };
+  const c = (u, f, a) => rules(U(u), f, { ...a, key: K() });
+  const d = h => dayIst(Date.now() - h * HR);
+  at(72, () => c('ahmet.yilmaz', 'in', { l: 'A-01-02', p: 'R4', q: 20, unit: 'adet', note: 'Tedarikçi irsaliyesi ile giriş' }));
+  at(48, () => c('ahmet.yilmaz', 'out', { l: 'A-01-01', p: 'CV', q: 50, unit: 'adet', note: 'Hat-2 bakım çalışması' }));
+  at(28, () => c('elif.demir', 'in', { l: 'B-01-02', p: 'BG', q: 10, unit: 'adet', note: 'Bakım kiti tamamlama' }));
+  // TR-1 tamamlandı; TR-2 sevkiyatta ve 24 saati aşmış; TR-3 onaylandı; TR-4 talep; TR-5 iptal
+  const tr = (h, u, a) => at(h, () => { const r = c(u, 'treq', a); return r.tr; });
+  const t1 = tr(47, 'elif.demir', { l: 'A-01-01', to: 'B-01-01', p: 'CV', q: 200, unit: 'adet', reason: 'bakim_ihtiyaci', note: 'Bakım hattı bağlantı elemanı ihtiyacı' });
+  at(46, () => c('mehmet.kaya', 'tapprove', { id: t1 })); at(45, () => c('ahmet.yilmaz', 'tprep', { id: t1 })); at(44, () => c('ahmet.yilmaz', 'tship', { id: t1 })); at(36, () => c('elif.demir', 'trecv', { id: t1 }));
+  const t2 = tr(30, 'elif.demir', { l: 'A-02-01', to: 'B-01-02', p: 'YG', q: 20, unit: 'lt', reason: 'acil_ariza', note: 'Acil hidrolik yağ ihtiyacı' });
+  at(29, () => c('mehmet.kaya', 'tapprove', { id: t2 })); at(28, () => c('ahmet.yilmaz', 'tprep', { id: t2 })); at(27, () => c('ahmet.yilmaz', 'tship', { id: t2 }));
+  const t3 = tr(3, 'elif.demir', { l: 'A-01-02', to: 'B-01-01', p: 'R4', q: 5, unit: 'adet', reason: 'bakim_ihtiyaci', note: 'Bakım ekibi 5 adet rulman talep ediyor' }); at(2, () => c('mehmet.kaya', 'tapprove', { id: t3 }));
+  tr(1, 'elif.demir', { l: 'A-01-01', to: 'B-01-01', p: 'BG', q: 10, unit: 'adet', reason: 'stok_dengeleme', note: 'Bakım rafı takviyesi' });
+  const t5 = tr(20, 'elif.demir', { l: 'A-01-01', to: 'B-01-01', p: 'CV', q: 50, unit: 'adet', reason: 'iade', note: 'Ana depoya iade' });
+  at(19.5, () => c('mehmet.kaya', 'tapprove', { id: t5 })); at(19, () => c('ahmet.yilmaz', 'tprep', { id: t5 })); at(18.5, () => c('mehmet.kaya', 'tcancel', { id: t5, reason: 'Yanlış raf seçimi, transfer iptal edildi' }));
+  at(18, () => c('mehmet.kaya', 'count', { l: 'A-01-02', p: 'R5', q: 45, reason: 'Fiziksel sayım farkı: 2 adet eksik bulundu' }));
+  // Satın alma: SA-1 tamamlandı (eksik teslimatlı), SA-2 teslimat bekleniyor, SA-3 geciken sipariş, SA-4 onaylandı, SA-5 talep
+  const pr = (h, u, a) => at(h, () => c(u, 'prcreate', a).pr);
+  const s1 = pr(240, 'ahmet.yilmaz', { p: 'R5', q: 100, unit: 'adet', reason: 'Rulman 6205 stoğu kritik seviyeye yaklaştı', prio: 'yuksek', needed: d(240), desc: 'Bakım planı için gerekli' });
+  at(237, () => c('mehmet.kaya', 'prapprove', { id: s1 })); at(234, () => { c('can.aksoy', 'quoteadd', { id: s1, sup: 1, price: 14.5, days: 5, note: 'Stokta mevcut' }); c('can.aksoy', 'quoteadd', { id: s1, sup: 2, price: 16, days: 3, note: 'Hızlı teslim' }); });
+  at(231, () => c('can.aksoy', 'quotesel', { id: DB.qt.find(q => q.pr === s1 && q.sup === 1).id })); at(228, () => c('can.aksoy', 'ordcreate', { id: s1, q: 100, price: 14.5, odate: d(228), edate: d(228 - 5 * 24), desc: 'Anadolu Rulman ile fiyat netleşti' }));
+  at(225, () => c('can.aksoy', 'orddv', { id: s1, to: 'siparis_verildi' })); at(222, () => c('can.aksoy', 'orddv', { id: s1, to: 'teslimat_bekleniyor' }));
+  at(200, () => c('ahmet.yilmaz', 'grecv', { id: s1, l: 'A-01-02', recv: 98, dmg: 3, note: '3 adet ambalaj hasarlı, 95 adet kabul edildi' })); at(198, () => c('mehmet.kaya', 'rcptappr', { id: s1 }));
+  const s2 = pr(50, 'elif.demir', { p: 'YG', q: 200, unit: 'lt', reason: 'Hidrolik yağ tüketimi arttı', prio: 'normal', needed: d(-7 * 24) });
+  at(47, () => c('mehmet.kaya', 'prapprove', { id: s2 })); at(44, () => c('can.aksoy', 'quoteadd', { id: s2, sup: 2, price: 38, days: 4 }));
+  at(43, () => c('can.aksoy', 'quotesel', { id: DB.qt.find(q => q.pr === s2).id })); at(42, () => c('can.aksoy', 'ordcreate', { id: s2, q: 200, price: 38, odate: d(42), edate: d(42 - 4 * 24) }));
+  at(41, () => c('can.aksoy', 'orddv', { id: s2, to: 'siparis_verildi' })); at(40, () => c('can.aksoy', 'orddv', { id: s2, to: 'teslimat_bekleniyor' }));
+  const s3 = pr(170, 'ahmet.yilmaz', { p: 'BG', q: 300, unit: 'adet', reason: 'Bakım kiti stoğu tükeniyor', prio: 'acil', needed: d(170) });
+  at(167, () => c('mehmet.kaya', 'prapprove', { id: s3 })); at(165, () => c('can.aksoy', 'quoteadd', { id: s3, sup: 3, price: 22, days: 7 })); at(164, () => c('can.aksoy', 'quotesel', { id: DB.qt.find(q => q.pr === s3).id }));
+  at(163, () => c('can.aksoy', 'ordcreate', { id: s3, q: 300, price: 22, odate: d(163), edate: d(48), desc: 'Acil sipariş' })); at(162, () => c('can.aksoy', 'orddv', { id: s3, to: 'siparis_verildi' }));
+  const s4 = pr(8, 'ahmet.yilmaz', { p: 'CV', q: 1000, unit: 'adet', reason: 'Cıvata M10 stoğu kritik seviyenin altında', prio: 'yuksek', needed: d(-10 * 24) }); at(6, () => c('mehmet.kaya', 'prapprove', { id: s4 }));
+  pr(2, 'ahmet.yilmaz', { p: 'SM', q: 600, unit: 'adet', reason: 'Somun M10 stoğu azaldı', prio: 'normal', needed: d(-14 * 24) });
+  c('ahmet.yilmaz', 'out', { l: 'A-01-01', p: 'SM', q: 20, unit: 'adet', note: 'Pres bakım' });
+  DB.keys = {};
+}
+
 // ===== Arayüz =====
-const NAV=[['home','Panel','home',['personel','sorumlu','yonetici']],['stock','Ürün ve Stok Sorgula','search',['personel','sorumlu','yonetici']],['in','Stok Girişi','in',['personel']],['out','Stok Çıkışı','out',['personel']],['transfer','Transfer Başlat','swap',['personel']],['transfers','Transferler','swap',['personel','sorumlu','yonetici']],['count','Sayım ve Düzeltme','count',['sorumlu']],['history','Hareket Geçmişi','clock',['personel','sorumlu','yonetici']],['alerts','Uyarılar','alert',['sorumlu','yonetici']],['reports','Raporlar','report',['yonetici']],['users','Kullanıcı Yönetimi','users',['yonetici']]];
-const TITLE=Object.fromEntries(NAV.map(n=>[n[0],n[1]]));
-let S={u:null,tab:'home',stack:[],note:null,step:'form',f:{},key:crypto.randomUUID(),net:false,menu:false,sel:null,q:'',h:{},stf:''};
-const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const call=(fn,a)=>{try{return{ok:1,...rules(S.u,fn,a)}}catch(e){if(e.code)return{ok:0,...e};throw e}};
-const note=(k,t)=>{S.note={k,t}};
-const mine=()=>DB.tx.filter(t=>S.u.role!=='personel'||t.uid===S.u.id);
-const visL=()=>Object.keys(L).filter(l=>S.u.role!=='personel'||S.u.wh.includes(L[l]));
-const tot=p=>Object.entries(DB.stock).filter(([k])=>k.startsWith(p+'|')).reduce((a,[,v])=>a+v,0);
-const open=()=>DB.tr.filter(t=>t.st==='yolda'&&(S.u.role!=='personel'||S.u.wh.includes(L[t.from])||S.u.wh.includes(L[t.to])));
-const late=()=>DB.tr.filter(t=>t.st==='yolda'&&now()-t.at>24*HR);
-const crit=()=>Object.keys(P).filter(p=>tot(p)<=P[p].crit);
-const alerts=()=>S.u.role==='personel'?open().length:crit().length+open().length;
-function go(t,keep){if(!keep&&S.tab!==t)S.stack.push(S.tab);S.tab=t;S.note=null;S.step='form';S.f={};S.sel=null;S.key=crypto.randomUUID();S.menu=false;render();scrollTo(0,0)}
-function back(){S.tab=S.stack.pop()||'home';S.note=null;S.step='form';S.f={};S.sel=null;S.menu=false;render()}
-function bar(lab,ser,val,empty){const mx=Math.max(1,...val.flat());if(!lab.length||val.flat().every(v=>!v))return`<p class="mu">${empty||'Gösterilecek veri yok.'}</p>`;const W=520,H=170,pd=26,bw=(W-pd*2)/lab.length,gw=Math.min(bw*.7,56*ser.length),sw=gw/ser.length;
- return`<svg class="chart" viewBox="0 0 ${W} ${H+24}" role="img" aria-label="Sütun grafik"><line x1="${pd}" y1="${H}" x2="${W-pd}" y2="${H}" stroke="#dbe3ef"/>${lab.map((l,i)=>{const x0=pd+i*bw+(bw-gw)/2;return ser.map((s,k)=>{const v=val[i][k]||0,h=v/mx*(H-18);return`<rect x="${x0+k*sw}" y="${H-h}" width="${sw-3}" height="${h}" rx="4" fill="${s[1]}"/><text x="${x0+k*sw+(sw-3)/2}" y="${H-h-4}" font-size="11" text-anchor="middle" fill="#0f1f3d">${v?nf(v):''}</text>`}).join('')+`<text x="${pd+i*bw+bw/2}" y="${H+16}" font-size="11" text-anchor="middle" fill="#475569">${esc(l)}</text>`}).join('')}</svg><div class="lg">${ser.map(s=>`<span><i style="background:${s[1]}"></i>${s[0]}</span>`).join('')}</div>`}
-function pickLoc(id,label,val,all,ex){const wv=S.f[id+'w']||(val?L[val]:'');const ws=Object.keys(WH).filter(w=>all||S.u.role!=='personel'||S.u.wh.includes(w));
- return`<label>${label}</label><div class="cols"><select aria-label="${label} depo" onchange="S.f['${id}w']=this.value;S.f['${id}']='';render()"><option value="">Depo seçin…</option>${ws.map(w=>`<option value="${w}" ${wv===w?'selected':''}>${WH[w]}</option>`).join('')}</select>
- <select aria-label="${label} raf" ${wv?'':'disabled'} onchange="S.f['${id}']=this.value;render()"><option value="">Raf seçin…</option>${Object.keys(L).filter(l=>L[l]===wv&&l!==ex).map(l=>`<option ${val===l?'selected':''}>${l}</option>`).join('')}</select></div>`}
-const prodSel=(val,fld)=>`<label>Ürün</label><select onchange="S.f.${fld}=this.value;S.f.unit='';render()"><option value="">Ürün seçin…</option>${Object.entries(P).map(([k,x])=>`<option value="${k}" ${val===k?'selected':''}>${x.sku} – ${x.name}</option>`).join('')}</select>`;
-function view(){
- const u=S.u,r=u.role,n=S.note?`<div class="n ${S.note.k}" role="status">${esc(S.note.t)}</div>`:'',f=S.f;
- const guard=NAV.find(x=>x[0]===S.tab);if(guard&&!guard[3].includes(r))return`<div class="n er">Bu sayfaya erişim yetkiniz yok. Rolünüz: ${RL[r]}.</div>`;
- if(S.tab==='home'){const td=dayIst(now()),tx=mine().filter(t=>dayIst(t.at)===td),ti=tx.filter(t=>t.type==='giris').length,to=tx.filter(t=>t.type==='cikis').length,ov=r!=='personel';
-  const units={};Object.entries(DB.stock).filter(([k])=>visL().includes(k.split('|')[1])).forEach(([k,v])=>{const un=P[k.split('|')[0]].u;units[un]=(units[un]||0)+v});
-  const wA=Object.keys(WH).filter(w=>r!=='personel'||u.wh.includes(w)).map(w=>[WH[w],Object.entries(DB.stock).filter(([k])=>L[k.split('|')[1]]===w&&P[k.split('|')[0]].u==='adet').reduce((a,[,v])=>a+v,0)]);
-  const days=[...Array(7)].map((_,i)=>dayIst(now()-(6-i)*24*HR)),dv=days.map(d=>[mine().filter(t=>t.type==='giris'&&dayIst(t.at)===d).length,mine().filter(t=>t.type==='cikis'&&dayIst(t.at)===d).length]);
-  const tiles={personel:[['in','Stok Girişi','in',1],['out','Stok Çıkışı','out',1],['transfer','Transfer Başlat','swap'],['stock','Stok Sorgula','search']],sorumlu:[['count','Sayım ve Düzeltme','count',1],['transfers','Transferleri Takip Et','swap'],['alerts','Uyarılar','alert'],['history','Tüm Hareketler','clock']],yonetici:[['users','Kullanıcı Yönetimi','users',1],['reports','Raporlar','report'],['alerts','Uyarılar','alert'],['history','Tüm Hareketler','clock']]}[r];
-  const crl=crit();return`<h1 class="pt">Hoş geldiniz, ${u.name.split(' ')[0]}</h1><p class="sub">${RL[r]} paneli${r==='personel'?' · yalnızca yetkili olduğunuz depo ve kendi işlemleriniz':r==='yonetici'?' · yalnızca izleme (stok işlemi yapamazsınız)':''}</p>${n}
-  <div class="acts">${tiles.map(t=>`<button class="t ${t[3]?'m':''}" onclick="go('${t[0]}')">${I(t[2])}${t[1]}</button>`).join('')}</div>
-  <div class="kpis"><div class="kpi"><div class="k">Toplam ürün</div><div class="v">${Object.keys(P).length}</div><div class="s">tanımlı aktif ürün</div></div><div class="kpi"><div class="k">Toplam stok miktarı</div><div class="v" style="font-size:20px">${Object.entries(units).map(([k,v])=>nf(v)+' '+k).join(' · ')}</div><div class="s">birim bazında</div></div>
-  <div class="kpi"><div class="k">${r==='personel'?'Bugünkü girişlerim':'Günlük stok girişi'}</div><div class="v">${ti}</div><div class="s">işlem · bugün</div></div><div class="kpi"><div class="k">${r==='personel'?'Bugünkü çıkışlarım':'Günlük stok çıkışı'}</div><div class="v">${to}</div><div class="s">işlem · bugün</div></div>
-  <div class="kpi a"><div class="k">${r==='personel'?'Teslim bekleyen transfer':'Bekleyen transfer'}</div><div class="v">${open().length}</div><div class="s">yolda</div></div>${ov?`<div class="kpi w"><div class="k">Kritik stoktaki ürün</div><div class="v">${crl.length}</div><div class="s">seviye altı / eşit</div></div><div class="kpi w"><div class="k">Geciken transfer</div><div class="v">${late().length}</div><div class="s">24 saatten uzun</div></div>`:''}</div>
-  <div class="two"><div class="card"><h2 style="margin-top:0">Depo bazında stok (adet)</h2>${bar(wA.map(x=>x[0]),[['Adet','#1d4ed8']],wA.map(x=>[x[1]]))}</div><div class="card"><h2 style="margin-top:0">Son 7 gün: giriş / çıkış işlemleri</h2>${bar(days.map(d=>d.slice(8)+'.'+d.slice(5,7)),[['Giriş','#047857'],['Çıkış','#b91c1c']],dv,'Son 7 günde giriş/çıkış işlemi yok.')}</div></div>
-  ${ov?`<div class="two"><div class="card"><h2 style="margin-top:0">Kritik stok seviyesindeki ürünler</h2>${crl.length?`<div class="tw"><table>${crl.map(p=>`<tr><td><b>${P[p].sku} – ${P[p].name}</b></td><td class="neg">Toplam ${nf(tot(p))} ${P[p].u} (kritik ≤ ${P[p].crit})</td></tr>`).join('')}</table></div>`:'<div class="n ok">Kritik seviyede ürün yok.</div>'}</div>
-  <div class="card"><h2 style="margin-top:0">Geciken transferler (24 saat+)</h2>${late().length?`<div class="tw"><table>${late().map(t=>`<tr><td><b>${trn(t.id)} · ${P[t.p].sku}</b><div class="mu">${nf(t.q)} ${P[t.p].u} · ${loc(t.from)} → ${loc(t.to)}</div></td><td class="neg">${dtf(t.at)}</td></tr>`).join('')}</table></div>`:'<div class="n ok">Geciken transfer yok.</div>'}</div></div>`:''}
-  <div class="card"><h2 style="margin-top:0">${r==='personel'?'Son işlemlerim':'Son gerçekleştirilen işlemler'}</h2>${hist(mine().filter(t=>t.type!=='acilis').slice(0,6),0)}</div>`}
- if(S.tab==='stock'){const q=S.q.toLowerCase(),list=Object.entries(P).filter(([,p])=>!q||p.sku.toLowerCase().includes(q)||p.name.toLowerCase().includes(q)),p=S.sel?P[S.sel]:null,vis=visL();
-  const t=k=>Object.entries(DB.stock).filter(([x])=>x.startsWith(k+'|')&&vis.includes(x.split('|')[1])).reduce((a,[,v])=>a+v,0);
-  return`<h1 class="pt">Ürün ve stok sorgulama</h1><p class="sub">Ürün koduna veya adına göre arayın; ürüne dokunarak tüm depo ve raflardaki stok durumunu görün.</p><div class="card"><label style="margin-top:0" for="sq">Ürün kodu veya adı</label><input id="sq" value="${esc(S.q)}" placeholder="Örn. RLM-6204, rulman, yağ" oninput="S.q=this.value;render(1)"></div>
-  ${list.length?'':'<div class="n wa">Bu aramayla ürün bulunamadı. Kodu kontrol edin veya ürün adının bir kısmını yazın.</div>'}<div class="two"><div>${list.map(([k,x])=>`<button class="row ${S.sel===k?'sel':''}" onclick="S.sel='${k}';render()"><span style="display:flex;justify-content:space-between;gap:8px"><strong>${x.sku} · ${x.name}</strong>${r!=='personel'&&tot(k)<=x.crit?'<span class="pill er">Kritik</span>':''}</span><span class="mu">${x.desc}</span><span class="mu">Toplam: <b>${nf(t(k))} ${x.u}</b> · Kritik seviye: ${x.crit} ${x.u}</span></button>`).join('')}</div>
-  ${p?`<div class="card" style="align-self:start"><h2 style="margin-top:0">${p.sku} – ${p.name}</h2><p class="mu" style="margin-top:0">${p.desc}</p><p class="mu">Ölçü birimi: <b>${p.u}</b> · Kritik stok seviyesi: <b>${p.crit} ${p.u}</b></p><div class="tw"><table><tr><th>Depo</th><th>Raf</th><th>Mevcut stok</th></tr>${Object.entries(DB.stock).filter(([x])=>x.startsWith(S.sel+'|')&&vis.includes(x.split('|')[1])).map(([x,v])=>`<tr><td>${WH[L[x.split('|')[1]]]}</td><td>${x.split('|')[1]}</td><td><b>${nf(v)}</b> ${p.u}</td></tr>`).join('')}<tr><td colspan="2"><b>Toplam</b></td><td><b>${nf(t(S.sel))}</b> ${p.u}</td></tr></table></div>${r!=='personel'&&tot(S.sel)<=p.crit?'<div class="n er">Toplam stok kritik seviyenin altında veya eşit.</div>':''}</div>`:''}</div>`}
- if(['in','out','transfer'].includes(S.tab)){const T={in:['Stok Girişi','Girişi kaydet'],out:['Stok Çıkışı','Çıkışı kaydet'],transfer:['Transfer Başlat','Transferi başlat']}[S.tab],tr=S.tab==='transfer',p=P[f.p];
-  if(S.step==='confirm')return`<h1 class="pt">${T[0]}</h1>${n}<div class="card"><b>Kaydetmeden önce kontrol edin</b><div class="tw"><table><tr><td>${tr?'Kaynak':'Depo / raf'}</td><td><b>${loc(f.l)}</b></td></tr>${tr?`<tr><td>Hedef</td><td><b>${loc(f.to)}</b><div class="mu">Teslim alınana kadar “Yolda” görünür</div></td></tr>`:''}<tr><td>Ürün</td><td>${p.sku} – ${p.name}</td></tr><tr><td>Miktar</td><td><b>${f.q} ${f.unit}</b></td></tr>${f.note?`<tr><td>Açıklama</td><td>${esc(f.note)}</td></tr>`:''}</table></div><button class="b" onclick="submit()">${T[1]}</button><button class="b g" onclick="S.step='form';render()">Geri dön ve düzelt</button></div>`;
-  return`<h1 class="pt">${T[0]}</h1>${n}<div class="card">${pickLoc('l',tr?'Kaynak depo ve raf':'Depo ve raf',f.l,0)}${tr?pickLoc('to','Hedef depo ve raf',f.to,1,f.l):''}${prodSel(f.p,'p')}${p?`<label>Miktar</label><div class="qty"><input inputmode="decimal" placeholder="0" value="${esc(f.q||'')}" oninput="S.f.q=this.value"><select aria-label="Birim" onchange="S.f.unit=this.value"><option>${p.u}</option>${Object.entries(p.un).map(([x,k])=>`<option value="${x}" ${f.unit===x?'selected':''}>${x} (=${k} ${p.u})</option>`).join('')}</select></div><label>Açıklama ${S.tab==='out'?'':'(isteğe bağlı)'}</label><input value="${esc(f.note||'')}" oninput="S.f.note=this.value">`:''}<button class="b" onclick="review()">Gözden geçir</button></div>`}
- if(S.tab==='transfers'){const rows=DB.tr.filter(t=>(r!=='personel'||S.u.wh.includes(L[t.from])||S.u.wh.includes(L[t.to]))&&(!S.stf||t.st===S.stf)).slice().reverse();
-  return`<h1 class="pt">Depolar arası transferler</h1><p class="sub">${r==='personel'?'Deponuza gelen transferleri teslim alın.':r==='sorumlu'?'Yoldaki transferleri takip edin; gerekçe yazarak iptal edebilirsiniz.':'Transferleri izleyin (yönetici görüntüleme yetkisine sahiptir).'}</p>
-  <div class="card"><label style="margin-top:0" for="sf">Durum</label><select id="sf" style="max-width:260px" onchange="S.stf=this.value;render()"><option value="">Tümü</option>${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${S.stf===k?'selected':''}>${v}</option>`).join('')}</select></div>${n}${rows.length?'':'<div class="n ok">Gösterilecek transfer yok.</div>'}
-  ${rows.map(t=>{const od=t.st==='yolda'&&now()-t.at>24*HR,rc=r==='personel'&&t.st==='yolda'&&S.u.wh.includes(L[t.to]);return`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>${trn(t.id)} · ${P[t.p].sku} – ${P[t.p].name}</strong><span class="pill ${t.st==='yolda'?(od?'er':'wa'):t.st==='teslim'?'ok':'nu'}">${ST[t.st]}${od?' · 24 sa+':''}</span></div><div style="margin:6px 0"><b>${nf(t.q)} ${P[t.p].u}</b> · ${loc(t.from)} → ${loc(t.to)}</div>
-  <div class="tw"><table><tr><td class="mu">Oluşturulma</td><td>${dtf(t.at)}</td><td class="mu">Başlatan</td><td>${t.by}</td></tr><tr><td class="mu">Teslim / iptal tarihi</td><td>${t.rat?dtf(t.rat):'—'}</td><td class="mu">${t.st==='iptal'?'İptal eden':'Teslim alan'}</td><td>${t.rcv||'—'}</td></tr>${t.reason?`<tr><td class="mu">İptal gerekçesi</td><td colspan="3">${esc(t.reason)}</td></tr>`:''}</table></div>${od?`<div class="n wa">24 saatten uzun süredir yolda. Hedef depoyla görüşün${r==='sorumlu'?' veya iptal edin':''}.</div>`:''}
-  ${rc?`<button class="b" onclick="recv(${t.id})">Teslim al</button>`:''}${r==='sorumlu'&&t.st==='yolda'?`<label for="r${t.id}">İptal gerekçesi (zorunlu)</label><input id="r${t.id}"><button class="b d" onclick="canc(${t.id})">İptal et ve kaynak rafa iade et</button>`:''}</div>`}).join('')}`}
- if(S.tab==='history'){const h=S.h,over=r!=='personel';let rows=mine().filter(t=>(!h.u||t.uid===h.u)&&(!h.p||t.p===h.p)&&(!h.w||L[t.l]===h.w)&&(!h.t||t.type===h.t)&&(!h.a||dayIst(t.at)>=h.a)&&(!h.b||dayIst(t.at)<=h.b));
-  const o=(k,v,l)=>`<option value="${k}" ${h[v]===k?'selected':''}>${l}</option>`;
-  return`<h1 class="pt">${over?'Tüm stok hareketleri':'Hareket geçmişim'}</h1><p class="sub">${over?'Her hareketin kim tarafından ve ne zaman yapıldığı gösterilir.':'Yalnızca sizin gerçekleştirdiğiniz hareketler listelenir.'}</p>
-  <div class="card"><div class="flt"><div><label style="margin-top:0">Başlangıç tarihi</label><input type="date" value="${h.a||''}" onchange="S.h.a=this.value;render()"></div><div><label style="margin-top:0">Bitiş tarihi</label><input type="date" value="${h.b||''}" onchange="S.h.b=this.value;render()"></div>
-  ${over?`<div><label style="margin-top:0">Kullanıcı</label><select onchange="S.h.u=this.value;render()"><option value="">Tümü</option>${Object.values(U).filter(x=>x.role==='personel'||x.role==='sorumlu').map(x=>o(x.id,'u',x.name)).join('')}</select></div>`:''}
-  <div><label style="margin-top:0">Ürün</label><select onchange="S.h.p=this.value;render()"><option value="">Tümü</option>${Object.entries(P).map(([k,x])=>o(k,'p',x.sku+' – '+x.name)).join('')}</select></div><div><label style="margin-top:0">Depo</label><select onchange="S.h.w=this.value;render()"><option value="">Tümü</option>${Object.entries(WH).map(([k,v])=>o(k,'w',v)).join('')}</select></div>
-  <div><label style="margin-top:0">İşlem türü</label><select onchange="S.h.t=this.value;render()"><option value="">Tümü</option>${Object.entries(TX).map(([k,v])=>o(k,'t',v)).join('')}</select></div></div><button class="b g s" style="margin-top:12px" onclick="S.h={};render()">Filtreleri temizle</button></div>
-  ${rows.length?'':'<div class="n wa">Bu filtrelere uyan kayıt bulunamadı.</div>'}<div class="card tw" style="padding:0">${hist(rows.slice(0,200),1)}</div>`}
- if(S.tab==='count'){const sy=f.p&&f.l?DB.stock[f.p+'|'+f.l]||0:null,d=sy!==null&&f.q!==undefined&&f.q!==''?fmt(+String(f.q).replace(',','.')-sy):null,p=P[f.p];
-  return`<h1 class="pt">Stok sayımı ve fark düzeltme</h1><p class="sub">Fiziksel sayım sonucunu girin; fark gerekçeyle “Sayım düzeltme” olarak kaydedilir.</p>${n}<div class="card">${pickLoc('l','Depo ve raf',f.l,1)}${prodSel(f.p,'p')}${sy!==null?`<p>Sistem stoğu (${loc(f.l)}): <b>${nf(sy)} ${p.u}</b></p><label>Fiziksel sayım sonucu (${p.u})</label><input id="cq" inputmode="decimal" value="${esc(f.q||'')}" oninput="S.f.q=this.value;render(1)">${d?`<div class="n wa">Fark: <b>${d>0?'+':''}${nf(d)} ${p.u}</b> — gerekçe yazmanız zorunludur.</div>`:d===0?'<div class="n ok">Sayım sistemle uyumlu; düzeltme gerekmez.</div>':''}<label>Gerekçe ${d?'(zorunlu)':''}</label><input value="${esc(f.reason||'')}" oninput="S.f.reason=this.value" placeholder="Örn. fire, sızıntı, hatalı giriş"><button class="b" onclick="cnt()">Sayımı onayla ve kaydet</button>`:''}</div>
-  <h2>Son sayım düzeltmeleri</h2><div class="card tw" style="padding:0">${hist(DB.tx.filter(t=>t.type==='sayim_duzeltme').slice(0,6),1)}</div>`}
- if(S.tab==='alerts'){const G=[['Kritik stok','er',crit().map(p=>[`${P[p].sku} – ${P[p].name}`,`Toplam ${nf(tot(p))} ${P[p].u} (kritik seviye ≤ ${P[p].crit})`,''])],['24 saati aşan transferler','er',late().map(t=>[`${trn(t.id)} · ${P[t.p].sku}`,`${nf(t.q)} ${P[t.p].u} · ${WH[L[t.from]]} → ${WH[L[t.to]]}`,dtf(t.at)])],['Bekleyen transferler','wa',DB.tr.filter(t=>t.st==='yolda'&&now()-t.at<=24*HR).map(t=>[`${trn(t.id)} · ${P[t.p].sku}`,`${nf(t.q)} ${P[t.p].u} · ${WH[L[t.from]]} → ${WH[L[t.to]]}`,dtf(t.at)])]];
-  return`<h1 class="pt">Uyarılar ve bildirimler</h1><p class="sub">Uyarılar, stok ve transfer kayıtlarından anlık üretilir.</p>${G.map(g=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">${g[0]}</h2><span class="pill ${g[2].length?g[1]:'ok'}">${g[2].length}</span></div>${g[2].length?`<div class="tw"><table>${g[2].map(x=>`<tr><td><b>${x[0]}</b><div class="mu">${x[1]}</div></td><td class="mu">${x[2]}</td></tr>`).join('')}</table></div>`:'<div class="n ok">Uyarı yok.</div>'}</div>`).join('')}`}
- if(S.tab==='reports'){const un={},wu=[];Object.entries(DB.stock).forEach(([k,v])=>{const[p,l]=k.split('|'),x=P[p].u;un[x]=(un[x]||0)+v;const w=WH[L[l]],e=wu.find(a=>a[0]===w&&a[1]===x);e?e[2]+=v:wu.push([w,x,v])});const ad=wu.filter(a=>a[1]==='adet'),us=[...new Set(DB.tx.filter(t=>t.uid).map(t=>t.user))],ty=['giris','cikis','transfer_cikis','transfer_giris','transfer_iade','sayim_duzeltme'];
-  return`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h1 class="pt">Yönetici raporları</h1><button class="b s" onclick="print()">Yazdır / PDF</button></div><p class="sub">Hareket sayıları son 30 günü kapsar.</p><div class="two"><div class="card"><h2 style="margin-top:0">Birim bazında toplam stok</h2><div class="tw"><table><tr><th>Birim</th><th>Toplam</th></tr>${Object.entries(un).map(([k,v])=>`<tr><td>${k}</td><td><b>${nf(v)}</b></td></tr>`).join('')}</table></div></div><div class="card"><h2 style="margin-top:0">Depo bazında stok (adet)</h2>${bar(ad.map(a=>a[0]),[['Adet','#1d4ed8']],ad.map(a=>[a[2]]))}</div></div>
-  <div class="card"><h2 style="margin-top:0">Kullanıcı bazında işlem sayıları (son 30 gün)</h2><div class="tw"><table><tr><th>Kullanıcı</th>${ty.map(t=>`<th>${TX[t]}</th>`).join('')}</tr>${us.map(x=>`<tr><td><b>${x}</b></td>${ty.map(t=>`<td>${DB.tx.filter(a=>a.user===x&&a.type===t).length||'—'}</td>`).join('')}</tr>`).join('')}</table></div></div>`}
- if(S.tab==='users'){return`<h1 class="pt">Kullanıcı yönetimi</h1><p class="sub">Hesap oluşturun, rol ve depo yetkisi verin, hesapları pasife alın. Yeni hesaplar pasif doğar.</p>${n}<form class="card" onsubmit="newUser(event)"><h2 style="margin-top:0">Yeni kullanıcı hesabı</h2><div class="flt"><div><label style="margin-top:0">Ad soyad</label><input id="nn" required></div><div><label style="margin-top:0">Kullanıcı adı</label><input id="nu" required></div><div><label style="margin-top:0">Geçici şifre</label><input type="password" minlength="8" required></div></div><button class="b">Hesabı oluştur</button></form>
-  ${Object.values(U).map(x=>{const me=x.id===u.id;return`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><strong>${x.name}</strong><div class="mu">${x.id}@swiftstock.test</div></div><span class="pill ${x.on?'ok':'er'}">${x.on?'Aktif':'Pasif'} · ${RL[x.role]}</span></div>${me?'<div class="n wa">Kendi hesabınızın rolünü veya durumunu değiştiremezsiniz.</div>':`<div class="flt"><div><label>Rol</label><select onchange="S.f['r${x.id}']=this.value;render()">${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${(S.f['r'+x.id]||x.role)===k?'selected':''}>${v}</option>`).join('')}</select></div><div><label>Durum</label><label style="display:flex;gap:8px;align-items:center;min-height:48px"><input type="checkbox" style="width:22px;height:22px" id="a${x.id}" ${x.on?'checked':''}> Hesap aktif</label></div></div>${(S.f['r'+x.id]||x.role)==='personel'?`<label>Yetkili depolar</label>${Object.entries(WH).map(([k,v])=>`<label style="display:flex;gap:8px;align-items:center;min-height:40px;font-weight:400"><input type="checkbox" style="width:20px;height:20px" class="w${x.id}" value="${k}" ${x.wh.includes(k)?'checked':''}> ${v}</label>`).join('')}`:''}<button class="b s" style="margin-top:12px" onclick="usave('${x.id}')">Kaydet</button>`}</div>`}).join('')}`}
+const IC = { home: 'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', box: 'M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8', swap: 'M4 8h14m0 0l-4-4m4 4l-4 4M20 16H6m0 0l4-4m-4 4l4 4', clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2', in: 'M12 3v12m0 0l-4-4m4 4l4-4M5 21h14', out: 'M12 15V3m0 0L8 7m4-4l4 4M5 21h14', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5', count: 'M9 4h6v3H9zM7 5H5v16h14V5h-2M9 14l2 2 4-4', users: 'M16 20v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1M10 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M20 20v-1a3 3 0 0 0-2-2.8M16 5.2a3 3 0 0 1 0 5.6', bell: 'M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0', menu: 'M4 6h16M4 12h16M4 18h16', back: 'M15 5l-7 7 7 7', report: 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h4', logout: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9', alert: 'M12 3l10 18H2zM12 10v5M12 18h.01', cart: 'M3 4h2l2 11h11l2-8H6M9 20a1 1 0 1 0 0 .01M17 20a1 1 0 1 0 0 .01', truck: 'M2 6h11v10H2zM13 9h4l3 3v4h-7M6 19a1.5 1.5 0 1 0 0 .01M17 19a1.5 1.5 0 1 0 0 .01', plus: 'M12 5v14M5 12h14', shop: 'M4 9l1-5h14l1 5M4 9v11h16V9M9 20v-6h6v6' };
+const I = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
+const ALL = ['personel', 'sorumlu', 'satin_alma', 'yonetici'];
+const NAV = [
+  ['home', 'Panel', 'home', ALL], ['stock', 'Ürün ve Stok Sorgula', 'search', ALL], ['in', 'Stok Girişi', 'in', ['personel']], ['out', 'Stok Çıkışı', 'out', ['personel']],
+  ['transfers', 'Depolar Arası Transfer', 'truck', ['personel', 'sorumlu', 'yonetici']], ['purchases', 'Satın Alma ve Siparişler', 'cart', ALL], ['suppliers', 'Tedarikçiler', 'shop', ['satin_alma', 'sorumlu', 'yonetici']],
+  ['count', 'Sayım ve Düzeltme', 'count', ['sorumlu']], ['history', 'Hareket Geçmişi', 'clock', ALL], ['alerts', 'Uyarılar', 'alert', ['sorumlu', 'yonetici', 'satin_alma']], ['reports', 'Raporlar', 'report', ['yonetici']], ['users', 'Kullanıcı Yönetimi', 'users', ['yonetici']]];
+const SUB = { trnew: ['Yeni transfer talebi', 'transfers', ['personel', 'sorumlu']], trdet: ['Transfer detayı', 'transfers', ['personel', 'sorumlu', 'yonetici']], prnew: ['Yeni satın alma talebi', 'purchases', ['personel', 'sorumlu']], prdet: ['Talep / sipariş detayı', 'purchases', ALL] };
+const TITLE = { ...Object.fromEntries(NAV.map(n => [n[0], n[1]])), ...Object.fromEntries(Object.entries(SUB).map(([k, v]) => [k, v[0]])) };
+let S = { u: null, tab: 'home', stack: [], note: null, step: 'form', f: {}, key: crypto.randomUUID(), net: false, menu: false, sel: null, q: '', h: {}, tf: {}, pf: {}, ptab: 'tum', err: '' };
+const $ = s => document.querySelector(s), v = id => (document.getElementById(id) || {}).value;
+
+const call = (fn, a) => { try { const r = { ok: 1, ...rules(S.u && DB.users[S.u.id], fn, a) }; save(); return r; } catch (e) { if (e.code) return { ok: 0, ...e }; throw e; } };
+const note = (k, t) => { S.note = { k, t }; };
+const r_ = () => S.u.role;
+const myWh = () => S.u.role === 'personel' ? S.u.wh : Object.keys(WH);
+const visL = () => Object.keys(L).filter(l => myWh().includes(L[l]));
+const mine = () => DB.tx.filter(t => S.u.role !== 'personel' || t.uid === S.u.id);
+const tot = p => Object.entries(DB.stock).filter(([k]) => k.startsWith(p + '|')).reduce((a, [, x]) => a + x, 0);
+const trVis = () => DB.tr.filter(t => S.u.role !== 'personel' || S.u.wh.includes(L[t.from]) || S.u.wh.includes(L[t.to]));
+const trOpen = t => !['teslim_alindi', 'iptal'].includes(t.st);
+const trLate = t => t.st === 'sevkiyatta' && now() - t.ev.find(e => e.st === 'sevkiyatta').at > DAY;
+const transit = () => DB.tr.filter(t => t.st === 'sevkiyatta');
+const prOpen = r => !['tamamlandi', 'iptal'].includes(r.st);
+const ordLate = r => ['siparis_olusturuldu', 'siparis_verildi', 'teslimat_bekleniyor'].includes(r.st) && r.order && r.order.edate < dayIst(now());
+const crit = () => Object.keys(P).filter(p => tot(p) <= P[p].crit);
+const sup = id => (DB.sup.find(s => s.id === id) || {}).name || '—';
+function alertList() {
+  const r = r_(), a = [];
+  crit().forEach(p => a.push(['Kritik stok', 'er', `${P[p].sku} – ${P[p].name}`, `Toplam ${nf(tot(p))} ${P[p].u} (kritik seviye ≤ ${P[p].crit})`, 'stock']));
+  DB.tr.filter(trLate).forEach(t => a.push(['Geciken transfer (24 sa+)', 'er', `${trn(t.id)} · ${P[t.p].sku}`, `${nf(t.q)} ${P[t.p].u} · ${WH[L[t.from]]} → ${WH[L[t.to]]}`, 'trdet', t.id]));
+  DB.pr.filter(ordLate).forEach(x => a.push(['Geciken sipariş', 'er', `${san(x.id)} · ${P[x.p].sku}`, `${sup(x.order.sup)} · teslim tarihi ${dOnly(x.order.edate)}`, 'prdet', x.id]));
+  if (r === 'sorumlu') { DB.tr.filter(t => t.st === 'talep').forEach(t => a.push(['Onay bekleyen transfer', 'wa', trn(t.id), `${P[t.p].sku} · ${nf(t.q)} ${P[t.p].u}`, 'trdet', t.id])); DB.pr.filter(x => x.st === 'talep').forEach(x => a.push(['Onay bekleyen satın alma talebi', 'wa', san(x.id), `${P[x.p].sku} · ${PRIO[x.prio]} öncelik`, 'prdet', x.id])); DB.pr.filter(x => x.st === 'mal_kabul').forEach(x => a.push(['Mal kabul onayı bekliyor', 'wa', san(x.id), `${P[x.p].sku}`, 'prdet', x.id])); }
+  if (r === 'satin_alma') DB.pr.filter(x => ['onaylandi', 'tedarikci_secildi'].includes(x.st)).forEach(x => a.push(['İşlem bekleyen talep', 'wa', san(x.id), `${P[x.p].sku} · ${PR_LB[x.st]}`, 'prdet', x.id]));
+  return a;
 }
-function hist(rows,full){if(!rows.length)return'<p class="mu" style="padding:16px">Henüz işlem yok.</p>';return`<div class="tw"><table><thead><tr><th>Tarih / saat</th><th>İşlem</th><th>Ürün</th><th>Depo / raf</th><th>Miktar</th>${full?'<th>Bakiye</th>':''}<th>Kullanıcı</th>${full?'<th>Açıklama</th>':''}</tr></thead><tbody>${rows.map(t=>`<tr><td>${dtf(t.at)}</td><td><span class="pill ${t.d>0?'ok':t.d<0?'er':'nu'}">${TX[t.type]}</span></td><td><b>${P[t.p].sku}</b>${full?`<div class="mu">${P[t.p].name}</div>`:''}</td><td>${WH[L[t.l]]} / ${t.l}</td><td class="${t.d>=0?'pos':'neg'}">${t.d>0?'+':''}${nf(t.d)} ${P[t.p].u}</td>${full?`<td>${nf(t.bal)}</td>`:''}<td><b>${t.user}</b></td>${full?`<td class="mu">${esc(t.note)}</td>`:''}</tr>`).join('')}</tbody></table></div>`}
-function render(keep){const act=document.activeElement,id=act&&act.id,pos=act&&act.selectionStart;
- if(!S.u){$('#app').innerHTML=`<div class="dm">DEMO – tarayıcıda çalışan simülasyon; gerçek sistem Supabase kullanır</div><div class="login"><div class="box"><div class="brand"><span class="logo" style="color:#fff">${I('box')}</span>SwiftStock</div><p class="sub">Mobil Depo ve Stok Takip Sistemi</p>
-  <button class="b" onclick="login('ahmet')">Personel 1 olarak gir</button><button class="b" style="margin-top:10px" onclick="login('elif')">Personel 2 olarak gir</button><button class="b g" onclick="login('mehmet')">Sorumlu olarak gir</button><button class="b g" style="margin-top:10px" onclick="login('ayse')">Yönetici olarak gir</button></div></div>`;return}
- const u=S.u,items=NAV.filter(x=>x[3].includes(u.role));
- $('#app').innerHTML=`<aside class="side ${S.menu?'open':''}"><div class="brand"><span class="logo">${I('box')}</span>SwiftStock</div><nav class="nav">${items.map(x=>`<button class="${S.tab===x[0]?'on':''}" onclick="go('${x[0]}')">${I(x[2])}${x[1]}${x[0]==='alerts'&&alerts()?`<span class="bd">${alerts()}</span>`:''}</button>`).join('')}</nav><div class="sf">${u.name}<br>${RL[u.role]}</div></aside><div class="scrim ${S.menu?'open':''}" onclick="S.menu=0;render()"></div>
- <div class="main"><div class="dm">DEMO – tarayıcıda çalışan simülasyon; gerçek sistem Supabase kullanır</div><header class="top"><button class="ib mb" onclick="S.menu=1;render()" aria-label="Menüyü aç">${I('menu')}</button>${S.tab!=='home'?`<button class="ib" onclick="back()" aria-label="Geri">${I('back')}Geri</button>`:''}<h1>${TITLE[S.tab]||''}</h1>
- <button class="ib" onclick="go('${u.role==='personel'?'transfers':'alerts'}')" aria-label="Bildirimler">${I('bell')}${alerts()?`<span class="dot">${alerts()}</span>`:''}</button><div class="chip"><b>${u.name}</b><small>${RL[u.role]}</small></div><button class="ib" onclick="S.u=null;S.tab='home';S.stack=[];render()" aria-label="Çıkış yap">${I('logout')}</button></header>
- <main class="pg">${view()}${S.tab==='home'?`<h2>Demo araçları</h2><div class="card"><label style="display:flex;gap:8px;align-items:center;font-weight:400;margin:0"><input type="checkbox" style="width:24px;height:24px" ${S.net?'checked':''} onchange="S.net=this.checked;render()"> Bağlantı kopması simüle et (işlem sunucuda yapılır, yanıt gelmez)</label><button class="b g s" style="margin-top:12px" onclick="SKEW+=25;note('wa','Zaman 25 saat ileri sarıldı (geciken transfer uyarıları için).');render()">Zamanı 25 sa ileri sar</button> <button class="b g s" onclick="seed();note('ok','Demo verisi sıfırlandı.');render()">Veriyi sıfırla</button></div>`:''}</main></div>`;
- if(keep&&id){const e=document.getElementById(id);if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch(_){}}}}
-function login(k){S.u=U[k];S.tab='home';S.stack=[];S.note=null;render()}
-function review(){const f=S.f,tr=S.tab==='transfer';f.unit=f.unit||(P[f.p]||{}).u;
- if(!f.l)return note('er',tr?'Önce kaynak depo ve rafı seçin.':'Önce depo ve rafı seçin.'),render();if(tr&&!f.to)return note('er','Hedef depo ve rafı seçin.'),render();if(!f.p)return note('er','Ürünü seçin.'),render();
- const q=+String(f.q).replace(',','.');if(!f.q||!(q>0))return note('er','Miktar sıfırdan büyük bir sayı olmalı.'),render();f.q=q;S.note=null;S.step='confirm';render()}
-function submit(){const f=S.f,fn={in:'in',out:'out',transfer:'tstart'}[S.tab],r=call(fn,{l:f.l,to:f.to,p:f.p,q:f.q,unit:f.unit,note:f.note,key:S.key});
- if(S.net&&r.ok&&!r.dup){S.net=false;note('wa','Bağlantı kesildi veya sunucu yanıt vermedi. İşlemin kaydedilip kaydedilmediği belirsiz. Aynı işlemi tekrar göndermek güvenlidir; çift kayıt oluşmaz.');return render()}
- if(r.ok){note('ok',r.dup?`Bu işlem daha önce kaydedilmişti; tekrar işlenmedi. Güncel bakiye: ${nf(r.bal)}`:S.tab==='transfer'?'Transfer başlatıldı; ürün yolda. Hedef depo teslim alınca stoğa eklenecek.':`Kaydedildi. Rafın yeni stok miktarı: ${nf(r.bal)}`);S.f={};S.step='form';S.key=crypto.randomUUID()}else{note('er',r.msg);S.step='form'}render()}
-function recv(id){const r=call('trecv',{id});note(r.ok?'ok':'er',r.ok?(r.dup?'Bu transfer zaten teslim alınmıştı.':'Teslim alındı; hedef raf stoğuna eklendi.'):r.msg);render()}
-function canc(id){const r=call('tcancel',{id,reason:($('#r'+id)||{}).value});note(r.ok?'ok':'er',r.ok?'Transfer iptal edildi; ürün kaynak rafa iade edildi.':r.msg);render()}
-function cnt(){const f=S.f,r=call('count',{l:f.l,p:f.p,q:String(f.q).replace(',','.'),reason:f.reason,key:S.key});if(r.ok){note('ok',`Sayım kaydedildi. Eski: ${nf(r.old)} · Yeni: ${nf(r.nw)} · Fark: ${nf(r.diff)}`);S.f={};S.key=crypto.randomUUID()}else note('er',r.msg);render()}
-function usave(id){const r=call('uset',{id,role:S.f['r'+id]||U[id].role,on:$('#a'+id).checked,wh:[...document.querySelectorAll('.w'+id)].filter(x=>x.checked).map(x=>x.value)});note(r.ok?'ok':'er',r.ok?'Kullanıcı yetkileri kaydedildi.':r.msg);S.f={};render()}
-function newUser(e){e.preventDefault();const id=$('#nu').value.trim().toLowerCase().replace(/[^a-z.]/g,'');if(!id||U[id])return note('er','Bu kullanıcı adı zaten kayıtlı veya geçersiz.'),render();U[id]={id,name:$('#nn').value.trim(),role:'personel',wh:[],on:0};note('ok','Hesap oluşturuldu (pasif). Aşağıdan rol ve depo atayıp ‘Aktif’ yaparak etkinleştirin.');render()}
+const alerts = () => r_() === 'personel' ? trVis().filter(t => t.st === 'sevkiyatta' && S.u.wh.includes(L[t.to])).length : alertList().length;
+
+function go(t, id, keep) { if (!keep && S.tab !== t) S.stack.push([S.tab, S.sel]); S.tab = t; S.note = null; S.step = 'form'; S.f = {}; S.sel = id ?? null; S.key = crypto.randomUUID(); S.menu = false; render(); scrollTo(0, 0); }
+function back() { const [t, s] = S.stack.pop() || ['home', null]; S.tab = t; S.sel = s; S.note = null; S.step = 'form'; S.f = {}; S.menu = false; render(); }
+function bar(lab, ser, val, empty) {
+  const mx = Math.max(1, ...val.flat()); if (!lab.length || val.flat().every(x => !x)) return `<p class="mu">${empty || 'Gösterilecek veri yok.'}</p>`;
+  const W = 520, H = 170, pd = 26, bw = (W - pd * 2) / lab.length, gw = Math.min(bw * .7, 56 * ser.length), sw = gw / ser.length;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H + 24}" role="img" aria-label="Sütun grafik"><line x1="${pd}" y1="${H}" x2="${W - pd}" y2="${H}" stroke="#dbe3ef"/>${lab.map((l, i) => { const x0 = pd + i * bw + (bw - gw) / 2; return ser.map((s, k) => { const x = val[i][k] || 0, h = x / mx * (H - 18); return `<rect x="${x0 + k * sw}" y="${H - h}" width="${sw - 3}" height="${h}" rx="4" fill="${s[1]}"/><text x="${x0 + k * sw + (sw - 3) / 2}" y="${H - h - 4}" font-size="11" text-anchor="middle" fill="#0f1f3d">${x ? nf(x) : ''}</text>`; }).join('') + `<text x="${pd + i * bw + bw / 2}" y="${H + 16}" font-size="11" text-anchor="middle" fill="#475569">${esc(l)}</text>`; }).join('')}</svg><div class="lg">${ser.map(s => `<span><i style="background:${s[1]}"></i>${s[0]}</span>`).join('')}</div>`;
+}
+function pickLoc(id, label, val, all, ex, wh2) {
+  const wv = S.f[id + 'w'] || (val ? L[val] : ''); const ws = Object.keys(WH).filter(w => all || S.u.role !== 'personel' || S.u.wh.includes(w));
+  return `<label>${label}</label><div class="cols"><select aria-label="${label} depo" onchange="S.f['${id}w']=this.value;S.f['${id}']='';render()"><option value="">Depo seçin…</option>${ws.map(w => `<option value="${w}" ${wv === w ? 'selected' : ''}>${WH[w]}</option>`).join('')}</select>
+ <select aria-label="${label} raf" ${wv ? '' : 'disabled'} onchange="S.f['${id}']=this.value;render()"><option value="">Raf seçin…</option>${Object.keys(L).filter(l => L[l] === wv && l !== ex).map(l => `<option ${val === l ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
+}
+const prodSel = (val, fld) => `<label>Ürün</label><select id="ps" onchange="S.f.${fld}=this.value;S.f.unit='';render()"><option value="">Ürün seçin…</option>${Object.entries(P).map(([k, x]) => `<option value="${k}" ${val === k ? 'selected' : ''}>${x.sku} – ${x.name}</option>`).join('')}</select>`;
+const unitSel = p => `<select aria-label="Birim" id="us" onchange="S.f.unit=this.value"><option>${p.u}</option>${Object.entries(p.un).map(([x, k]) => `<option value="${x}" ${S.f.unit === x ? 'selected' : ''}>${x} (=${k} ${p.u})</option>`).join('')}</select>`;
+function stepper(steps, LB, cur, o) {
+  const cancelled = cur === 'iptal', ci = steps.indexOf(cur), evs = {}; o.ev.forEach(e => { if (!evs[e.st]) evs[e.st] = e; });
+  let h = `<div class="st-wrap" role="list" aria-label="İlerleme">`;
+  steps.forEach((s, i) => { const done = !cancelled && i < ci || (!cancelled && cur === steps[steps.length - 1] && i === ci) || (cancelled && evs[s]), now_ = !cancelled && i === ci && cur !== steps[steps.length - 1], e = evs[s];
+    h += `<div class="st ${done ? 'done' : ''} ${now_ ? 'now' : ''}" role="listitem"><div class="dl"><div class="bar"></div><div class="bl">${done ? '✓' : i + 1}</div></div><div class="lb">${LB[s]}</div><div class="mt">${e ? dts(e.at) + '<br>' + esc(e.by) : ''}</div></div>`; });
+  if (cancelled) { const e = o.ev.find(x => x.st === 'iptal'); h += `<div class="st cancel"><div class="dl"><div class="bl">✕</div></div><div class="lb">${LB.iptal}</div><div class="mt">${e ? dts(e.at) + '<br>' + esc(e.by) : ''}</div></div>`; }
+  return h + '</div>';
+}
+const mini = (steps, cur) => { const c = steps.indexOf(cur), x = cur === 'iptal'; return `<div class="mini ${x ? 'cx' : ''}">${steps.map((s, i) => `<i class="${x ? 'on' : i < c || cur === steps[steps.length - 1] ? 'on' : i === c ? 'now' : ''}"></i>`).join('')}</div>`; };
+const trPill = t => `<span class="pill ${t.st === 'iptal' ? 'er' : t.st === 'teslim_alindi' ? 'ok' : trLate(t) ? 'er' : t.st === 'sevkiyatta' ? 'wa' : 'ne'}">${TR_LB[t.st]}${trLate(t) ? ' · 24 sa+' : ''}</span>`;
+const prPill = x => `<span class="pill ${x.st === 'iptal' ? 'er' : x.st === 'tamamlandi' ? 'ok' : ordLate(x) ? 'er' : ['siparis_verildi', 'teslimat_bekleniyor', 'mal_kabul'].includes(x.st) ? 'wa' : 'ne'}">${PR_LB[x.st]}${ordLate(x) ? ' · gecikti' : ''}</span>`;
+const kpi = (k, val, s, cls, to, f) => `<div class="kpi ${cls || ''} ${to ? 'l' : ''}" ${to ? `onclick="${f || `go('${to}')`}" role="button" tabindex="0"` : ''}><div class="k">${k}</div><div class="v">${val}</div><div class="s">${s || ''}</div></div>`;
+
+function view() {
+  const u = S.u, r = u.role, n = S.note ? `<div class="n ${S.note.k}" role="status">${esc(S.note.t)}</div>` : '', f = S.f;
+  const g = NAV.find(x => x[0] === S.tab) || (SUB[S.tab] && [S.tab, '', '', SUB[S.tab][2]]); if (g && !g[3].includes(r)) return `<div class="n er">Bu sayfaya erişim yetkiniz yok. Rolünüz: ${RL[r]}.</div>`;
+  const T = { home, stock, in: io, out: io, transfer: io, count, history, alerts: alertsV, reports, users, transfers, trnew, trdet, purchases, prnew, prdet, suppliers };
+  return (T[S.tab] || home)(u, r, n, f);
+}
+
+function home(u, r, n) {
+  const td = dayIst(now()), tx = mine().filter(t => dayIst(t.at) === td), ti = tx.filter(t => t.type === 'giris').length, to = tx.filter(t => t.type === 'cikis').length;
+  const trs = r === 'personel' ? trVis() : DB.tr, prs = DB.pr;
+  const c = { trp: trs.filter(t => ['talep', 'onaylandi', 'hazirlaniyor'].includes(t.st)).length, trs: trs.filter(t => t.st === 'sevkiyatta').length, trd: trs.filter(t => t.st === 'teslim_alindi').length, prp: prs.filter(x => x.st === 'talep').length, opl: prs.filter(x => ['siparis_olusturuldu', 'siparis_verildi', 'teslimat_bekleniyor'].includes(x.st)).length, ow: prs.filter(x => x.st === 'teslimat_bekleniyor').length, cr: crit().length };
+  const wA = Object.keys(WH).filter(w => myWh().includes(w)).map(w => [WH[w], Object.entries(DB.stock).filter(([k]) => L[k.split('|')[1]] === w && P[k.split('|')[0]].u === 'adet').reduce((a, [, x]) => a + x, 0)]);
+  const days = [...Array(7)].map((_, i) => dayIst(now() - (6 - i) * DAY)), dv = days.map(d => [mine().filter(t => t.type === 'giris' && dayIst(t.at) === d).length, mine().filter(t => t.type === 'cikis' && dayIst(t.at) === d).length]);
+  const tiles = { personel: [['in', 'Stok Girişi', 'in', 1], ['out', 'Stok Çıkışı', 'out', 1], ['trnew', 'Transfer Talebi', 'swap'], ['prnew', 'Satın Alma Talebi', 'cart']], sorumlu: [['transfers', 'Transfer Onayları', 'truck', 1], ['purchases', 'Satın Alma Onayları', 'cart', 1], ['count', 'Sayım ve Düzeltme', 'count'], ['alerts', 'Uyarılar', 'alert']], satin_alma: [['purchases', 'Satın Alma Talepleri', 'cart', 1], ['suppliers', 'Tedarikçiler', 'shop'], ['stock', 'Stok Sorgula', 'search'], ['alerts', 'Uyarılar', 'alert']], yonetici: [['users', 'Kullanıcı Yönetimi', 'users', 1], ['reports', 'Raporlar', 'report'], ['transfers', 'Transferler', 'truck'], ['purchases', 'Satın Alma', 'cart']] }[r];
+  const al = alertList().filter(a => a[1] === 'er').slice(0, 5);
+  return `<h1 class="pt">Hoş geldiniz, ${u.name.split(' ')[0]}</h1><p class="sub">${RL[r]} paneli${r === 'personel' ? ' · yalnızca yetkili olduğunuz depolar' : r === 'yonetici' ? ' · izleme ve kullanıcı yönetimi (stok işlemi yapamazsınız)' : r === 'satin_alma' ? ' · tedarikçi, teklif ve sipariş yönetimi' : ''}</p>${n}
+  <div class="acts">${tiles.map(t => `<button class="t ${t[3] ? 'm' : ''}" onclick="go('${t[0]}')">${I(t[2])}${t[1]}</button>`).join('')}</div>
+  <div class="kpis">${kpi('Bekleyen transfer', c.trp, 'talep · onay · hazırlık', 'a', 'transfers', "S.tf={g:'bekleyen'};go('transfers')")}${kpi('Sevkiyattaki transfer', c.trs, 'yolda', 'a', 'transfers', "S.tf={s:'sevkiyatta'};go('transfers')")}${kpi('Tamamlanan transfer', c.trd, 'teslim alındı', '', 'transfers', "S.tf={s:'teslim_alindi'};go('transfers')")}
+  ${kpi('Onay bekleyen satın alma', c.prp, 'talep aşamasında', 'a', 'purchases', "S.pf={s:'talep'};S.ptab='tum';go('purchases')")}${kpi('Sipariş verilen / açık', c.opl, 'teslim edilmemiş', '', 'purchases', "S.pf={g:'siparis'};S.ptab='tum';go('purchases')")}${kpi('Teslimat bekleyen', c.ow, 'mal kabul bekliyor', 'a', 'purchases', "S.pf={s:'teslimat_bekleniyor'};S.ptab='tum';go('purchases')")}${kpi('Kritik stok', c.cr, 'seviye altı / eşit', 'w', 'alerts')}
+  ${kpi(r === 'personel' ? 'Bugünkü girişlerim' : 'Günlük stok girişi', ti, 'işlem · bugün')}${kpi(r === 'personel' ? 'Bugünkü çıkışlarım' : 'Günlük stok çıkışı', to, 'işlem · bugün')}${kpi('Transitteki stok', transit().length, 'sevkiyattaki transfer', '', 'transfers', "S.tf={s:'sevkiyatta'};go('transfers')")}</div>
+  ${al.length ? `<div class="card"><h2 style="margin-top:0">Dikkat gerektirenler</h2><div class="tw"><table>${al.map(a => `<tr><td><span class="pill er">${a[0]}</span></td><td><b>${a[2]}</b><div class="mu">${a[3]}</div></td><td>${a[4] === 'stock' ? '' : `<button class="b g s" onclick="go('${a[4]}',${a[5]})">Aç</button>`}</td></tr>`).join('')}</table></div></div>` : ''}
+  <div class="two"><div class="card"><h2 style="margin-top:0">Depo bazında stok (adet)</h2>${bar(wA.map(x => x[0]), [['Adet', '#1d4ed8']], wA.map(x => [x[1]]))}</div><div class="card"><h2 style="margin-top:0">Son 7 gün: giriş / çıkış işlemleri</h2>${bar(days.map(d => d.slice(8) + '.' + d.slice(5, 7)), [['Giriş', '#047857'], ['Çıkış', '#b91c1c']], dv, 'Son 7 günde giriş/çıkış işlemi yok.')}</div></div>
+  <div class="card"><h2 style="margin-top:0">${r === 'personel' ? 'Son işlemlerim' : 'Son gerçekleştirilen işlemler'}</h2>${hist(mine().filter(t => t.type !== 'acilis').slice(0, 6), 0)}</div>`;
+}
+
+function stock(u, r) {
+  const q = S.q.toLowerCase(), list = Object.entries(P).filter(([, p]) => !q || p.sku.toLowerCase().includes(q) || p.name.toLowerCase().includes(q)), p = S.sel ? P[S.sel] : null, vis = r === 'personel' ? visL() : Object.keys(L);
+  const t = k => Object.entries(DB.stock).filter(([x]) => x.startsWith(k + '|') && vis.includes(x.split('|')[1])).reduce((a, [, x]) => a + x, 0), tr_ = k => DB.tr.filter(x => x.st === 'sevkiyatta' && x.p === k).reduce((a, x) => a + x.q, 0);
+  return `<h1 class="pt">Ürün ve stok sorgulama</h1><p class="sub">Ürün koduna veya adına göre arayın; ürüne dokunarak depo ve raflardaki stok durumunu görün.</p><div class="card"><label style="margin-top:0" for="sq">Ürün kodu veya adı</label><input id="sq" value="${esc(S.q)}" placeholder="Örn. RLM-6204, rulman, yağ" oninput="S.q=this.value;render(1)"></div>
+  ${list.length ? '' : '<div class="n wa">Bu aramayla ürün bulunamadı.</div>'}<div class="two"><div>${list.map(([k, x]) => `<button class="row ${S.sel === k ? 'sel' : ''}" onclick="S.sel='${k}';render()"><span style="display:flex;justify-content:space-between;gap:8px"><strong>${x.sku} · ${x.name}</strong>${r !== 'personel' && tot(k) <= x.crit ? '<span class="pill er">Kritik</span>' : ''}</span><span class="mu">${x.desc}</span><span class="mu">Toplam: <b>${nf(t(k))} ${x.u}</b>${tr_(k) ? ` · Transitte: <b>${nf(tr_(k))}</b>` : ''} · Kritik seviye: ${x.crit}</span></button>`).join('')}</div>
+  ${p ? `<div class="card" style="align-self:start"><h2 style="margin-top:0">${p.sku} – ${p.name}</h2><p class="mu" style="margin-top:0">${p.desc}</p><div class="tw"><table><tr><th>Depo</th><th>Raf</th><th>Mevcut stok</th></tr>${Object.entries(DB.stock).filter(([x]) => x.startsWith(S.sel + '|') && vis.includes(x.split('|')[1])).map(([x, val]) => `<tr><td>${WH[L[x.split('|')[1]]]}</td><td>${x.split('|')[1]}</td><td><b>${nf(val)}</b> ${p.u}</td></tr>`).join('')}<tr><td colspan="2"><b>Toplam</b></td><td><b>${nf(t(S.sel))}</b> ${p.u}</td></tr>${tr_(S.sel) ? `<tr><td colspan="2">Transferde (yolda)</td><td><b>${nf(tr_(S.sel))}</b> ${p.u}</td></tr>` : ''}</table></div></div>` : ''}</div>`;
+}
+
+function io(u, r, n, f) {
+  const T = { in: ['Stok Girişi', 'Girişi kaydet'], out: ['Stok Çıkışı', 'Çıkışı kaydet'] }[S.tab], p = P[f.p];
+  if (S.step === 'confirm') return `<h1 class="pt">${T[0]}</h1>${n}<div class="card"><b>Kaydetmeden önce kontrol edin</b><div class="tw"><table><tr><td>Depo / raf</td><td><b>${loc(f.l)}</b></td></tr><tr><td>Ürün</td><td>${p.sku} – ${p.name}</td></tr><tr><td>Miktar</td><td><b>${f.q} ${f.unit}</b></td></tr>${f.note ? `<tr><td>Açıklama</td><td>${esc(f.note)}</td></tr>` : ''}</table></div><button class="b" onclick="submit()">${T[1]}</button><button class="b g" onclick="S.step='form';render()">Geri dön ve düzelt</button></div>`;
+  return `<h1 class="pt">${T[0]}</h1>${n}<div class="card">${pickLoc('l', 'Depo ve raf', f.l, 0)}${prodSel(f.p, 'p')}${p ? `<label>Miktar</label><div class="qty"><input inputmode="decimal" placeholder="0" value="${esc(f.q || '')}" oninput="S.f.q=this.value">${unitSel(p)}</div><label>Açıklama ${S.tab === 'out' ? '' : '(isteğe bağlı)'}</label><input value="${esc(f.note || '')}" oninput="S.f.note=this.value">` : ''}<button class="b" onclick="review()">Gözden geçir</button></div>`;
+}
+
+// ---- Transferler ----
+function trActions(t) {
+  const r = r_(), wh = S.u.wh, b = [];
+  if (r === 'sorumlu' && t.st === 'talep') b.push(`<button class="b" onclick="tact('tapprove',${t.id},'Talep onaylandı.')">Talebi onayla</button>`);
+  if (r === 'personel' && t.st === 'onaylandi' && wh.includes(L[t.from])) b.push(`<button class="b" onclick="tact('tprep',${t.id},'Hazırlık başladı.')">Hazırlamaya başla</button>`);
+  if (r === 'personel' && t.st === 'hazirlaniyor' && wh.includes(L[t.from])) b.push(`<button class="b" onclick="tact('tship',${t.id},'Sevkiyata çıkarıldı; ürün kaynak raftan düşüldü, transit stokta.')">Sevkiyata çıkar (stoktan düş)</button>`);
+  if (r === 'personel' && t.st === 'sevkiyatta' && wh.includes(L[t.to])) b.push(`<button class="b" onclick="tact('trecv',${t.id},'Teslim alındı; hedef raf stoğuna eklendi.')">Teslim al (stoğa ekle)</button>`);
+  const x = r === 'sorumlu' && trOpen(t) ? `<div style="flex:1;min-width:240px"><label for="r${t.id}">İptal gerekçesi (zorunlu)</label><input id="r${t.id}"><button class="b d" onclick="tcanc(${t.id})">İptal et${t.st === 'sevkiyatta' ? ' ve kaynak rafa iade et' : ''}</button></div>` : '';
+  return b.length || x ? `<div class="br">${b.join('')}</div>${x}` : '';
+}
+function transfers(u, r, n) {
+  const F = S.tf; let rows = trVis().slice().reverse();
+  const q = (F.q || '').toLowerCase(); rows = rows.filter(t => (!F.g || (F.g === 'bekleyen' && ['talep', 'onaylandi', 'hazirlaniyor'].includes(t.st))) && (!F.s || t.st === F.s) && (!F.p || t.p === F.p) && (!F.w || L[t.from] === F.w || L[t.to] === F.w) && (!F.a || dayIst(t.at) >= F.a) && (!F.b || dayIst(t.at) <= F.b) && (!q || (trn(t.id) + ' ' + P[t.p].sku + ' ' + P[t.p].name + ' ' + t.by).toLowerCase().includes(q)));
+  const tr = transit(), o = (k, l, key) => `<option value="${k}" ${F[key] === k ? 'selected' : ''}>${l}</option>`;
+  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h1 class="pt">Depolar arası transfer</h1>${['personel', 'sorumlu'].includes(r) ? `<button class="b s" onclick="go('trnew')">${I('plus')} Yeni transfer talebi</button>` : ''}</div><p class="sub">Stok yalnızca sevkiyata çıkarıldığında (kaynak) ve teslim alındığında (hedef) değişir.</p>${n}
+  ${tr.length ? `<div class="card"><h2 style="margin-top:0">Transferdeki stok (yolda)</h2><div class="tw"><table><tr><th>Transfer</th><th>Ürün</th><th>Miktar</th><th>Güzergâh</th></tr>${tr.map(t => `<tr><td><a href="#" onclick="go('trdet',${t.id});return false">${trn(t.id)}</a></td><td>${P[t.p].sku}</td><td><b>${nf(t.q)} ${P[t.p].u}</b></td><td>${WH[L[t.from]]} → ${WH[L[t.to]]}</td></tr>`).join('')}</table></div></div>` : ''}
+  <div class="card"><div class="flt"><div><label style="margin-top:0">Ara (no, ürün, talep eden)</label><input id="tq" value="${esc(F.q || '')}" oninput="S.tf.q=this.value;render(1)"></div><div><label style="margin-top:0">Durum</label><select onchange="S.tf.s=this.value;S.tf.g='';render()"><option value="">Tümü</option>${[...TR_STEPS, 'iptal'].map(k => o(k, TR_LB[k], 's')).join('')}</select></div><div><label style="margin-top:0">Ürün</label><select onchange="S.tf.p=this.value;render()"><option value="">Tümü</option>${Object.entries(P).map(([k, x]) => o(k, x.sku, 'p')).join('')}</select></div><div><label style="margin-top:0">Depo</label><select onchange="S.tf.w=this.value;render()"><option value="">Tümü</option>${Object.entries(WH).map(([k, x]) => o(k, x, 'w')).join('')}</select></div><div><label style="margin-top:0">Başlangıç</label><input type="date" value="${F.a || ''}" onchange="S.tf.a=this.value;render()"></div><div><label style="margin-top:0">Bitiş</label><input type="date" value="${F.b || ''}" onchange="S.tf.b=this.value;render()"></div></div><button class="b g s" style="margin-top:12px" onclick="S.tf={};render()">Filtreleri temizle</button></div>
+  ${rows.length ? '' : '<div class="n wa">Bu filtrelere uyan transfer bulunamadı.</div>'}
+  ${rows.map(t => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>${trn(t.id)} · ${P[t.p].sku} – ${P[t.p].name}</strong>${trPill(t)}</div><div style="margin:6px 0"><b>${nf(t.q)} ${P[t.p].u}</b> · ${WH[L[t.from]]} → ${WH[L[t.to]]} · <span class="mu">${TR_REASON[t.reason]} · ${esc(t.by)}</span></div>${mini([...TR_STEPS], t.st)}<div class="br"><button class="b g s" onclick="go('trdet',${t.id})">Detay</button></div></div>`).join('')}`;
+}
+function trnew(u, r, n, f) {
+  const p = P[f.p];
+  return `<h1 class="pt">Yeni transfer talebi</h1><p class="sub">Talep oluşturmak stoğu değiştirmez. Sorumlu onayı ve sevkiyattan sonra stok hareket eder.</p>${n}<div class="card">${pickLoc('l', 'Kaynak depo ve raf', f.l, 1)}${pickLoc('to', 'Hedef depo ve raf', f.to, 1, f.l)}${prodSel(f.p, 'p')}${p ? `<label>Miktar</label><div class="qty"><input id="tq2" inputmode="decimal" value="${esc(f.q || '')}" oninput="S.f.q=this.value">${unitSel(p)}</div>` : ''}
+  <label>Transfer nedeni</label><select id="trr"><option value="">Seçin…</option>${Object.entries(TR_REASON).map(([k, x]) => `<option value="${k}" ${f.reason === k ? 'selected' : ''}>${x}</option>`).join('')}</select><label>Talep tarihi</label><input type="date" id="trd" value="${f.date || dayIst(now())}"><label>Açıklama (isteğe bağlı)</label><input id="trn" value="${esc(f.note || '')}"><button class="b" onclick="treq()">Talebi oluştur</button></div>`;
+}
+function trdet(u, r, n) {
+  const t = DB.tr.find(x => x.id === S.sel); if (!t) return '<div class="n er">Transfer bulunamadı.</div>';
+  return `<h1 class="pt">${trn(t.id)} ${trPill(t)}</h1><p class="sub">${P[t.p].sku} – ${P[t.p].name} · ${nf(t.q)} ${P[t.p].u}</p>${n}<div class="card">${stepper(TR_STEPS, TR_LB, t.st, t)}</div>
+  <div class="card"><div class="g2"><div><div class="mu">Kaynak</div><b>${loc(t.from)}</b></div><div><div class="mu">Hedef</div><b>${loc(t.to)}</b></div><div><div class="mu">Neden</div><b>${TR_REASON[t.reason]}</b></div><div><div class="mu">Talep tarihi</div><b>${dOnly(t.rdate)}</b></div><div><div class="mu">Talep eden</div><b>${esc(t.by)}</b></div><div><div class="mu">Teslim alan / iptal eden</div><b>${esc(t.rcv || '—')}</b></div></div>${t.note ? `<p class="mu">Not: ${esc(t.note)}</p>` : ''}${t.cancel ? `<div class="n er">İptal gerekçesi: ${esc(t.cancel)}</div>` : ''}${trLate(t) ? '<div class="n wa">24 saatten uzun süredir sevkiyatta. Hedef depoyla görüşün.</div>' : ''}${t.st === 'sevkiyatta' ? '<div class="n info">Ürün şu an <b>transit stokta</b>: kaynak raftan düşüldü, hedefe henüz eklenmedi.</div>' : ''}${trActions(t)}</div>
+  <div class="card"><h2 style="margin-top:0">Aşama geçmişi</h2><div class="tw"><table>${t.ev.map(e => `<tr><td>${dtf(e.at)}</td><td><b>${TR_LB[e.st]}</b></td><td>${esc(e.by)}</td><td class="mu">${esc(e.note)}</td></tr>`).join('')}</table></div></div>`;
+}
+
+// ---- Satın alma ----
+function purchases(u, r, n) {
+  const F = S.pf, tb = S.ptab, q = (F.q || '').toLowerCase();
+  let rows = DB.pr.slice().reverse().filter(x => (tb === 'tum' || (tb === 'talepler' && ['talep', 'onaylandi', 'tedarikci_secildi'].includes(x.st)) || (tb === 'siparisler' && x.order && prOpen(x) && !['mal_kabul'].includes(x.st)) || (tb === 'kapali' && !prOpen(x))) && (!F.s || x.st === F.s) && (!F.g || (F.g === 'siparis' && ['siparis_olusturuldu', 'siparis_verildi', 'teslimat_bekleniyor'].includes(x.st))) && (!F.pr || x.prio === F.pr) && (!F.p || x.p === F.p) && (!F.su || (x.sup || 0) === +F.su) && (!F.a || x.rdate >= F.a) && (!F.b || x.rdate <= F.b) && (!q || (san(x.id) + ' ' + P[x.p].sku + ' ' + P[x.p].name + ' ' + x.by).toLowerCase().includes(q)));
+  const o = (k, l, key) => `<option value="${k}" ${F[key] == k ? 'selected' : ''}>${l}</option>`, tab = (k, l) => `<button class="${tb === k ? 'on' : ''}" onclick="S.ptab='${k}';S.pf={};render()">${l}</button>`;
+  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h1 class="pt">Satın alma ve siparişler</h1>${['personel', 'sorumlu'].includes(r) ? `<button class="b s" onclick="go('prnew')">${I('plus')} Yeni satın alma talebi</button>` : ''}</div><p class="sub">Transferlerden bağımsızdır. Stok yalnızca mal kabulde artar.</p>${n}
+  <div class="tabs">${tab('tum', 'Tümü')}${tab('talepler', 'Talepler')}${tab('siparisler', 'Açık siparişler')}${tab('kapali', 'Kapanan')}</div>
+  <div class="card"><div class="flt"><div><label style="margin-top:0">Ara</label><input id="pq" value="${esc(F.q || '')}" oninput="S.pf.q=this.value;render(1)"></div><div><label style="margin-top:0">Aşama</label><select onchange="S.pf.s=this.value;S.pf.g='';render()"><option value="">Tümü</option>${[...PR_STEPS, 'iptal'].map(k => o(k, PR_LB[k], 's')).join('')}</select></div><div><label style="margin-top:0">Öncelik</label><select onchange="S.pf.pr=this.value;render()"><option value="">Tümü</option>${Object.entries(PRIO).map(([k, x]) => o(k, x, 'pr')).join('')}</select></div><div><label style="margin-top:0">Ürün</label><select onchange="S.pf.p=this.value;render()"><option value="">Tümü</option>${Object.entries(P).map(([k, x]) => o(k, x.sku, 'p')).join('')}</select></div><div><label style="margin-top:0">Tedarikçi</label><select onchange="S.pf.su=this.value;render()"><option value="">Tümü</option>${DB.sup.map(s => o(s.id, s.name, 'su')).join('')}</select></div><div><label style="margin-top:0">Başlangıç</label><input type="date" value="${F.a || ''}" onchange="S.pf.a=this.value;render()"></div><div><label style="margin-top:0">Bitiş</label><input type="date" value="${F.b || ''}" onchange="S.pf.b=this.value;render()"></div></div><button class="b g s" style="margin-top:12px" onclick="S.pf={};render()">Filtreleri temizle</button></div>
+  ${rows.length ? '' : '<div class="n wa">Bu filtrelere uyan kayıt bulunamadı.</div>'}
+  ${rows.map(x => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>${san(x.id)} · ${P[x.p].sku} – ${P[x.p].name}</strong>${prPill(x)}</div><div style="margin:6px 0"><b>${nf(x.q)} ${P[x.p].u}</b> · <span class="pill ${PRIO_PILL[x.prio]}">${PRIO[x.prio]}</span> · <span class="mu">${esc(x.by)}${x.sup ? ' · ' + esc(sup(x.sup)) : ''}${x.order ? ' · teslim ' + dOnly(x.order.edate) : ''}</span></div>${mini(PR_STEPS, x.st)}<div class="br"><button class="b g s" onclick="go('prdet',${x.id})">Detay</button></div></div>`).join('')}`;
+}
+
+function prnew(u, r, n, f) {
+  const p = P[f.p], all = f.p ? Object.entries(DB.stock).filter(([k]) => k.startsWith(f.p + '|')) : [];
+  return `<h1 class="pt">Yeni satın alma talebi</h1><p class="sub">Talep stoğu değiştirmez. Onay, teklif, sipariş ve mal kabul sonrasında stok artar.</p>${n}<div class="card">${prodSel(f.p, 'p')}${p ? `<div class="n info"><b>Tüm depolardaki mevcut stok:</b> ${all.map(([k, x]) => `${WH[L[k.split('|')[1]]]} / ${k.split('|')[1]}: <b>${nf(x)}</b>`).join(' · ') || 'stok yok'} · toplam <b>${nf(tot(f.p))} ${p.u}</b> (kritik ${p.crit})</div><label>Talep miktarı</label><div class="qty"><input id="pq1" inputmode="decimal" value="${esc(f.q || '')}" oninput="S.f.q=this.value">${unitSel(p)}</div>
+  <label>Talep nedeni</label><input id="pr1" value="${esc(f.reason || '')}" oninput="S.f.reason=this.value"><div class="g2"><div><label>Öncelik</label><select id="pr2">${Object.entries(PRIO).map(([k, x]) => `<option value="${k}" ${(f.prio || 'normal') === k ? 'selected' : ''}>${x}</option>`).join('')}</select></div><div><label>İhtiyaç duyulan tarih</label><input type="date" id="pr3" value="${f.needed || ''}"></div><div><label>Talep tarihi</label><input type="date" id="pr4" value="${f.date || dayIst(now())}"></div><div><label>Talep eden departman</label><input id="pr5" value="${esc(f.dept ?? u.dept ?? '')}"></div></div><label>Açıklama (isteğe bağlı)</label><input id="pr6" value="${esc(f.desc || '')}"><button class="b" onclick="prcreate()">Talebi oluştur</button>` : ''}</div>`;
+}
+function prdet(u, r, n) {
+  const x = DB.pr.find(y => y.id === S.sel); if (!x) return '<div class="n er">Talep bulunamadı.</div>';
+  const p = P[x.p], qs = DB.qt.filter(q => q.pr === x.id), o = x.order, st = x.st, act = [];
+  const d0 = dayIst(now());
+  if (r === 'sorumlu' && st === 'talep') act.push(`<button class="b" onclick="pact('prapprove',{id:${x.id}},'Talep onaylandı.')">Talebi onayla</button>`);
+  if (r === 'sorumlu' && ['talep', 'onaylandi', 'tedarikci_secildi', 'siparis_olusturuldu'].includes(st)) act.push(`<div style="min-width:240px;flex:1"><label for="pc">İptal gerekçesi (zorunlu)</label><input id="pc"><button class="b d" onclick="pcancel(${x.id})">Talebi iptal et</button></div>`);
+  let quoteUI = '', orderUI = '';
+  if (['onaylandi', 'tedarikci_secildi'].includes(st) && r === 'satin_alma') quoteUI = `<div class="card"><h2 style="margin-top:0">Teklif ekle / güncelle</h2><div class="flt"><div><label style="margin-top:0">Tedarikçi</label><select id="qs"><option value="">Seçin…</option>${DB.sup.filter(s => s.on).map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></div><div><label style="margin-top:0">Birim fiyat (₺)</label><input id="qp" inputmode="decimal"></div><div><label style="margin-top:0">Teslimat süresi (gün)</label><input id="qd" inputmode="numeric"></div><div><label style="margin-top:0">Not</label><input id="qn"></div></div><button class="b s" style="margin-top:12px" onclick="quoteadd(${x.id})">Teklifi kaydet</button></div>`;
+  const qt = qs.length ? `<div class="card"><h2 style="margin-top:0">Teklif karşılaştırma</h2><div class="tw"><table><tr><th>Tedarikçi</th><th>Birim fiyat</th><th>Toplam (${nf(x.q)} ${p.u})</th><th>Teslimat</th><th>Not</th><th></th></tr>${qs.map(q => `<tr><td><b>${esc(sup(q.sup))}</b>${q.sel ? ' <span class="pill ok">Seçildi</span>' : ''}</td><td>${money(q.price)}</td><td>${money(q.price * x.q)}</td><td>${q.days} gün</td><td class="mu">${esc(q.note)}</td><td>${r === 'satin_alma' && ['onaylandi', 'tedarikci_secildi'].includes(st) && !q.sel ? `<button class="b s" onclick="pact('quotesel',{id:${q.id}},'Tedarikçi seçildi.')">Seç</button>` : ''}</td></tr>`).join('')}</table></div></div>` : '';
+  if (st === 'tedarikci_secildi' && r === 'satin_alma') { const q = qs.find(z => z.sel); orderUI = `<div class="card"><h2 style="margin-top:0">Sipariş oluştur · ${esc(sup(x.sup))}</h2><div class="flt"><div><label style="margin-top:0">Miktar (${p.u})</label><input id="oq" value="${x.q}"></div><div><label style="margin-top:0">Birim fiyat (₺)</label><input id="op" value="${q ? q.price : ''}"></div><div><label style="margin-top:0">Sipariş tarihi</label><input type="date" id="od" value="${d0}"></div><div><label style="margin-top:0">Teslimat tarihi</label><input type="date" id="oe" value="${dayIst(now() + (q ? q.days : 7) * DAY)}"></div><div><label style="margin-top:0">Açıklama</label><input id="ox"></div></div><button class="b" onclick="ordcreate(${x.id})">Siparişi oluştur</button></div>`; }
+  if (o && ['siparis_olusturuldu', 'siparis_verildi', 'teslimat_bekleniyor'].includes(st) && r === 'satin_alma') orderUI = `<div class="card"><h2 style="margin-top:0">Sipariş bilgileri (düzenle)</h2><div class="flt"><div><label style="margin-top:0">Tedarikçi</label><select id="us2">${DB.sup.filter(s => s.on || s.id === o.sup).map(s => `<option value="${s.id}" ${s.id === o.sup ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div><div><label style="margin-top:0">Miktar</label><input id="oq" value="${o.q}"></div><div><label style="margin-top:0">Birim fiyat (₺)</label><input id="op" value="${o.price}"></div><div><label style="margin-top:0">Teslimat tarihi</label><input type="date" id="oe" value="${o.edate}"></div><div><label style="margin-top:0">Açıklama</label><input id="ox" value="${esc(o.desc)}"></div></div><div class="br"><button class="b g" onclick="ordupd(${x.id})">Bilgileri güncelle</button>${st === 'siparis_olusturuldu' ? `<button class="b" onclick="pact('orddv',{id:${x.id},to:'siparis_verildi'},'Sipariş tedarikçiye verildi.')">Siparişi tedarikçiye ver</button>` : ''}${st === 'siparis_verildi' ? `<button class="b" onclick="pact('orddv',{id:${x.id},to:'teslimat_bekleniyor'},'Teslimat bekleniyor.')">Teslimat bekleniyor olarak işaretle</button>` : ''}</div></div>`;
+  let rcUI = '';
+  if (st === 'teslimat_bekleniyor' && r === 'personel') rcUI = `<div class="card"><h2 style="margin-top:0">Mal kabul</h2><p class="mu">Sipariş edilen: <b>${nf(o.q)} ${p.u}</b>. Kabul edilen miktar (teslim alınan − hasarlı) seçilen rafa stok olarak eklenir.</p><div class="flt"><div><label style="margin-top:0">Teslim alınan</label><input id="gr" inputmode="decimal" value="${o.q}"></div><div><label style="margin-top:0">Hasarlı / hatalı</label><input id="gd" inputmode="decimal" value="0"></div><div><label style="margin-top:0">Teslim tarihi</label><input type="date" id="gt" value="${d0}"></div><div><label style="margin-top:0">Not</label><input id="gn"></div></div>${pickLoc('gl', 'Stoğa girecek depo ve raf', f_().gl, 0)}<button class="b" onclick="grecv(${x.id})">Mal kabulü kaydet</button></div>`;
+  const rc = x.rcpt, rcView = rc ? `<div class="card"><h2 style="margin-top:0">Mal kabul kaydı</h2><div class="g2"><div><div class="mu">Sipariş / teslim alınan</div><b>${nf(rc.ordered)} / ${nf(rc.recv)} ${p.u}</b></div><div><div class="mu">Hasarlı</div><b>${nf(rc.dmg)}</b></div><div><div class="mu">Stoğa eklenen</div><b class="pos">+${nf(rc.acc)} ${p.u}</b></div><div><div class="mu">Raf</div><b>${loc(rc.loc)}</b></div><div><div class="mu">Teslim tarihi</div><b>${dOnly(rc.date)}</b></div><div><div class="mu">Kaydeden / onaylayan</div><b>${esc(rc.by)} / ${esc(rc.appr || 'bekliyor')}</b></div></div>${rc.recv < rc.ordered ? `<div class="n wa">Eksik teslimat: ${nf(rc.ordered - rc.recv)} ${p.u}</div>` : ''}${rc.note ? `<p class="mu">${esc(rc.note)}</p>` : ''}${st === 'mal_kabul' && r === 'sorumlu' ? `<button class="b" onclick="pact('rcptappr',{id:${x.id}},'Mal kabul onaylandı; talep tamamlandı.')">Mal kabulü onayla</button>` : ''}</div>` : '';
+  return `<h1 class="pt">${san(x.id)} ${prPill(x)}</h1><p class="sub">${p.sku} – ${p.name} · ${nf(x.q)} ${p.u}</p>${n}<div class="card">${stepper(PR_STEPS, PR_LB, st, x)}</div>
+  <div class="card"><div class="g2"><div><div class="mu">Öncelik</div><span class="pill ${PRIO_PILL[x.prio]}">${PRIO[x.prio]}</span></div><div><div class="mu">Talep eden</div><b>${esc(x.by)}</b> <span class="mu">${esc(x.dept)}</span></div><div><div class="mu">Talep tarihi / ihtiyaç tarihi</div><b>${dOnly(x.rdate)} / ${dOnly(x.needed)}</b></div><div><div class="mu">Seçilen tedarikçi</div><b>${x.sup ? esc(sup(x.sup)) : '—'}</b></div></div><p><span class="mu">Neden:</span> ${esc(x.reason)}</p>${x.desc ? `<p class="mu">${esc(x.desc)}</p>` : ''}${x.cancel ? `<div class="n er">İptal gerekçesi: ${esc(x.cancel)}</div>` : ''}
+  ${o ? `<div class="tw"><table><tr><td class="mu">Sipariş no</td><td><b>${spn(o.no)}</b></td><td class="mu">Miktar</td><td>${nf(o.q)} ${p.u}</td></tr><tr><td class="mu">Birim fiyat</td><td>${money(o.price)}</td><td class="mu">Toplam</td><td><b>${money(o.price * o.q)}</b></td></tr><tr><td class="mu">Sipariş tarihi</td><td>${dOnly(o.odate)}</td><td class="mu">Teslimat tarihi</td><td>${dOnly(o.edate)}${ordLate(x) ? ' <span class="pill er">gecikti</span>' : ''}</td></tr></table></div>` : ''}${act.length ? `<div class="br">${act.join('')}</div>` : ''}</div>
+  ${qt}${quoteUI}${orderUI}${rcUI}${rcView}<div class="card"><h2 style="margin-top:0">Aşama geçmişi</h2><div class="tw"><table>${x.ev.map(e => `<tr><td>${dtf(e.at)}</td><td><b>${PR_LB[e.st]}</b></td><td>${esc(e.by)}</td><td class="mu">${esc(e.note)}</td></tr>`).join('')}</table></div></div>`;
+}
+const f_ = () => S.f;
+function suppliers(u, r, n) {
+  const can = r === 'satin_alma', e = S.sel && DB.sup.find(s => s.id === S.sel), f = e || {};
+  return `<h1 class="pt">Tedarikçiler</h1><p class="sub">${can ? 'Tedarikçi ekleyin ve düzenleyin.' : 'Tedarikçiler yalnızca görüntülenir.'}</p>${n}
+  ${can ? `<div class="card"><h2 style="margin-top:0">${e ? 'Tedarikçiyi düzenle' : 'Yeni tedarikçi'}</h2><div class="flt"><div><label style="margin-top:0">Ad</label><input id="sn" value="${esc(f.name)}"></div><div><label style="margin-top:0">İlgili kişi</label><input id="sc" value="${esc(f.contact)}"></div><div><label style="margin-top:0">Telefon</label><input id="sp" value="${esc(f.phone)}"></div><div><label style="margin-top:0">E-posta</label><input id="se" value="${esc(f.email)}"></div><div><label style="margin-top:0">Adres</label><input id="sa" value="${esc(f.address)}"></div><div><label style="margin-top:0">Durum</label><select id="so"><option value="1" ${f.on !== false ? 'selected' : ''}>Aktif</option><option value="0" ${f.on === false ? 'selected' : ''}>Pasif</option></select></div></div><div class="br"><button class="b" onclick="supsave()">${e ? 'Güncelle' : 'Ekle'}</button>${e ? `<button class="b g" onclick="S.sel=null;render()">Vazgeç</button>` : ''}</div></div>` : ''}
+  <div class="card tw" style="padding:0"><table><tr><th>Tedarikçi</th><th>İlgili kişi</th><th>İletişim</th><th>Durum</th><th></th></tr>${DB.sup.map(s => `<tr><td><b>${esc(s.name)}</b><div class="mu">${esc(s.address)}</div></td><td>${esc(s.contact)}</td><td>${esc(s.phone)}<div class="mu">${esc(s.email)}</div></td><td><span class="pill ${s.on ? 'ok' : 'er'}">${s.on ? 'Aktif' : 'Pasif'}</span></td><td>${can ? `<button class="b g s" onclick="S.sel=${s.id};render();scrollTo(0,0)">Düzenle</button>` : ''}</td></tr>`).join('')}</table></div>`;
+}
+function count(u, r, n, f) {
+  const sy = f.p && f.l ? DB.stock[f.p + '|' + f.l] || 0 : null, d = sy !== null && f.q !== undefined && f.q !== '' ? fmt(num(f.q) - sy) : null, p = P[f.p];
+  return `<h1 class="pt">Stok sayımı ve fark düzeltme</h1><p class="sub">Fiziksel sayım sonucunu girin; fark gerekçeyle “Sayım düzeltme” olarak kaydedilir.</p>${n}<div class="card">${pickLoc('l', 'Depo ve raf', f.l, 1)}${prodSel(f.p, 'p')}${sy !== null ? `<p>Sistem stoğu (${loc(f.l)}): <b>${nf(sy)} ${p.u}</b></p><label>Fiziksel sayım sonucu (${p.u})</label><input id="cq" inputmode="decimal" value="${esc(f.q || '')}" oninput="S.f.q=this.value;render(1)">${d ? `<div class="n wa">Fark: <b>${d > 0 ? '+' : ''}${nf(d)} ${p.u}</b> — gerekçe zorunludur.</div>` : d === 0 ? '<div class="n ok">Sayım sistemle uyumlu.</div>' : ''}<label>Gerekçe ${d ? '(zorunlu)' : ''}</label><input value="${esc(f.reason || '')}" oninput="S.f.reason=this.value"><button class="b" onclick="cnt()">Sayımı onayla ve kaydet</button>` : ''}</div><h2>Son sayım düzeltmeleri</h2><div class="card tw" style="padding:0">${hist(DB.tx.filter(t => t.type === 'sayim_duzeltme').slice(0, 6), 1)}</div>`;
+}
+function history(u, r) {
+  const h = S.h, over = r !== 'personel'; const rows = mine().filter(t => (!h.u || t.uid === h.u) && (!h.p || t.p === h.p) && (!h.w || L[t.l] === h.w) && (!h.t || t.type === h.t) && (!h.a || dayIst(t.at) >= h.a) && (!h.b || dayIst(t.at) <= h.b) && (!h.r || (t.ref || '').toLowerCase().includes(h.r.toLowerCase())));
+  const o = (k, vv, l) => `<option value="${k}" ${h[vv] === k ? 'selected' : ''}>${l}</option>`;
+  return `<h1 class="pt">${over ? 'Tüm stok hareketleri' : 'Hareket geçmişim'}</h1><p class="sub">${over ? 'Her hareketin kim tarafından ve ne zaman yapıldığı gösterilir.' : 'Yalnızca sizin gerçekleştirdiğiniz hareketler listelenir.'}</p>
+  <div class="card"><div class="flt"><div><label style="margin-top:0">Başlangıç</label><input type="date" value="${h.a || ''}" onchange="S.h.a=this.value;render()"></div><div><label style="margin-top:0">Bitiş</label><input type="date" value="${h.b || ''}" onchange="S.h.b=this.value;render()"></div>${over ? `<div><label style="margin-top:0">Kullanıcı</label><select onchange="S.h.u=this.value;render()"><option value="">Tümü</option>${Object.values(DB.users).map(x => o(x.id, 'u', x.name)).join('')}</select></div>` : ''}<div><label style="margin-top:0">Ürün</label><select onchange="S.h.p=this.value;render()"><option value="">Tümü</option>${Object.entries(P).map(([k, x]) => o(k, 'p', x.sku)).join('')}</select></div><div><label style="margin-top:0">Depo</label><select onchange="S.h.w=this.value;render()"><option value="">Tümü</option>${Object.entries(WH).map(([k, x]) => o(k, 'w', x)).join('')}</select></div><div><label style="margin-top:0">İşlem türü</label><select onchange="S.h.t=this.value;render()"><option value="">Tümü</option>${Object.entries(TX).map(([k, x]) => o(k, 't', x)).join('')}</select></div><div><label style="margin-top:0">Referans (TR-/SA-)</label><input id="hr" value="${esc(h.r || '')}" oninput="S.h.r=this.value;render(1)"></div></div><button class="b g s" style="margin-top:12px" onclick="S.h={};render()">Filtreleri temizle</button></div>
+  ${rows.length ? '' : '<div class="n wa">Bu filtrelere uyan kayıt bulunamadı.</div>'}<div class="card tw" style="padding:0">${hist(rows.slice(0, 200), 1)}</div>`;
+}
+function alertsV() {
+  const a = alertList(), groups = [...new Set(a.map(x => x[0]))];
+  return `<h1 class="pt">Uyarılar ve bildirimler</h1><p class="sub">Uyarılar, stok, transfer ve sipariş kayıtlarından anlık üretilir.</p>${a.length ? '' : '<div class="n ok">Şu an uyarı yok.</div>'}${groups.map(g => `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">${g}</h2><span class="pill ${a.find(x => x[0] === g)[1]}">${a.filter(x => x[0] === g).length}</span></div><div class="tw"><table>${a.filter(x => x[0] === g).map(x => `<tr><td><b>${x[2]}</b><div class="mu">${x[3]}</div></td><td>${x[4] === 'stock' ? '' : `<button class="b g s" onclick="go('${x[4]}',${x[5]})">Aç</button>`}</td></tr>`).join('')}</table></div></div>`).join('')}`;
+}
+function reports() {
+  const un = {}, wu = []; Object.entries(DB.stock).forEach(([k, x]) => { const [p, l] = k.split('|'), b = P[p].u; un[b] = (un[b] || 0) + x; const w = WH[L[l]], e = wu.find(a => a[0] === w && a[1] === b); e ? e[2] += x : wu.push([w, b, x]); });
+  const ad = wu.filter(a => a[1] === 'adet'), us = [...new Set(DB.tx.filter(t => t.uid).map(t => t.user))], ty = ['giris', 'cikis', 'transfer_cikis', 'transfer_giris', 'transfer_iade', 'mal_kabul', 'sayim_duzeltme'];
+  const pc = {}; DB.pr.forEach(x => pc[x.st] = (pc[x.st] || 0) + 1);
+  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h1 class="pt">Yönetici raporları</h1><button class="b s" onclick="print()">Yazdır / PDF</button></div><p class="sub">Stok, transfer ve satın alma özetleri.</p>
+  <div class="two"><div class="card"><h2 style="margin-top:0">Birim bazında toplam stok</h2><div class="tw"><table><tr><th>Birim</th><th>Toplam</th></tr>${Object.entries(un).map(([k, x]) => `<tr><td>${k}</td><td><b>${nf(x)}</b></td></tr>`).join('')}</table></div></div><div class="card"><h2 style="margin-top:0">Depo bazında stok (adet)</h2>${bar(ad.map(a => a[0]), [['Adet', '#1d4ed8']], ad.map(a => [a[2]]))}</div></div>
+  <div class="two"><div class="card"><h2 style="margin-top:0">Transfer durumları</h2><div class="tw"><table>${[...TR_STEPS, 'iptal'].map(k => `<tr><td>${TR_LB[k]}</td><td><b>${DB.tr.filter(t => t.st === k).length}</b></td></tr>`).join('')}</table></div></div><div class="card"><h2 style="margin-top:0">Satın alma durumları</h2><div class="tw"><table>${[...PR_STEPS, 'iptal'].map(k => `<tr><td>${PR_LB[k]}</td><td><b>${pc[k] || 0}</b></td></tr>`).join('')}</table></div></div></div>
+  <div class="card"><h2 style="margin-top:0">Siparişler</h2><div class="tw"><table><tr><th>No</th><th>Ürün</th><th>Tedarikçi</th><th>Miktar</th><th>Toplam</th><th>Teslimat</th><th>Aşama</th></tr>${DB.pr.filter(x => x.order).map(x => `<tr><td>${spn(x.order.no)} / ${san(x.id)}</td><td>${P[x.p].sku}</td><td>${esc(sup(x.order.sup))}</td><td>${nf(x.order.q)}</td><td>${money(x.order.q * x.order.price)}</td><td>${dOnly(x.order.edate)}</td><td>${prPill(x)}</td></tr>`).join('')}</table></div></div>
+  <div class="card"><h2 style="margin-top:0">Kullanıcı bazında işlem sayıları</h2><div class="tw"><table><tr><th>Kullanıcı</th>${ty.map(t => `<th>${TX[t]}</th>`).join('')}</tr>${us.map(x => `<tr><td><b>${x}</b></td>${ty.map(t => `<td>${DB.tx.filter(a => a.user === x && a.type === t).length || '—'}</td>`).join('')}</tr>`).join('')}</table></div></div>`;
+}
+function users(u, r, n) {
+  const f = S.f, nr = f.nr || 'personel';
+  const whBox = (cls, sel) => Object.entries(WH).map(([k, x]) => `<label style="display:flex;gap:8px;align-items:center;min-height:40px;font-weight:400"><input type="checkbox" style="width:20px;height:20px" class="${cls}" value="${k}" ${sel.includes(k) ? 'checked' : ''}> ${x}</label>`).join('');
+  const roleSel = (cur, oc) => `<select onchange="${oc}">${Object.entries(RL).map(([k, x]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
+  return `<h1 class="pt">Kullanıcı yönetimi</h1><p class="sub">Hesap oluştururken rolü seçin. Şifreyi sistem kaydetmez; yalnızca yönetici hesap açabilir.</p>${n}
+  <div class="card"><h2 style="margin-top:0">Yeni kullanıcı hesabı</h2><div class="flt"><div><label style="margin-top:0">Ad soyad</label><input id="nn"></div><div><label style="margin-top:0">Kullanıcı adı</label><input id="nu"></div><div><label style="margin-top:0">E-posta</label><input id="ne" placeholder="(isteğe bağlı)"></div><div><label style="margin-top:0">Geçici şifre</label><input id="np" type="password" autocomplete="new-password"></div><div><label style="margin-top:0">Rol</label>${roleSel(nr, "S.f.nr=this.value;render()")}</div><div><label style="margin-top:0">Departman</label><input id="nd"></div><div><label style="margin-top:0">Durum</label><select id="na"><option value="1">Aktif</option><option value="0">Pasif</option></select></div></div>${nr === 'personel' ? `<label>Yetkili depolar</label>${whBox('nw', [])}` : ''}<button class="b" onclick="uadd()">Hesabı oluştur</button></div>
+  ${Object.values(DB.users).map(x => { const me = x.id === u.id, cr = f['r' + x.id] || x.role; return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><strong>${esc(x.name)}</strong><div class="mu">${x.id}@swiftstock.test · ${esc(x.dept || '—')}</div></div><span class="pill ${x.on ? 'ok' : 'er'}">${x.on ? 'Aktif' : 'Pasif'} · ${RL[x.role]}</span></div>${me ? '<div class="n wa">Kendi hesabınızın rolünü veya durumunu değiştiremezsiniz.</div>' : `<div class="flt"><div><label>Rol</label>${roleSel(cr, `S.f['r${x.id}']=this.value;render()`)}</div><div><label>Departman</label><input id="d${x.id}" value="${esc(x.dept)}"></div><div><label>Durum</label><label style="display:flex;gap:8px;align-items:center;min-height:48px"><input type="checkbox" style="width:22px;height:22px" id="a${x.id}" ${x.on ? 'checked' : ''}> Hesap aktif</label></div></div>${cr === 'personel' ? `<label>Yetkili depolar</label>${whBox('w' + x.id, x.wh)}` : ''}<button class="b s" style="margin-top:12px" onclick="usave('${x.id}')">Kaydet</button>`}</div>`; }).join('')}`;
+}
+function hist(rows, full) {
+  if (!rows.length) return '<p class="mu" style="padding:16px">Henüz işlem yok.</p>';
+  return `<div class="tw"><table><thead><tr><th>Tarih / saat</th><th>İşlem</th><th>Ref.</th><th>Ürün</th><th>Depo / raf</th><th>Miktar</th>${full ? '<th>Bakiye</th>' : ''}<th>Kullanıcı</th>${full ? '<th>Açıklama</th>' : ''}</tr></thead><tbody>${rows.map(t => `<tr><td>${dtf(t.at)}</td><td><span class="pill ${t.d > 0 ? 'ok' : t.d < 0 ? 'er' : 'nu'}">${TX[t.type]}</span></td><td>${t.ref || '—'}</td><td><b>${P[t.p].sku}</b>${full ? `<div class="mu">${P[t.p].name}</div>` : ''}</td><td>${WH[L[t.l]]} / ${t.l}</td><td class="${t.d >= 0 ? 'pos' : 'neg'}">${t.d > 0 ? '+' : ''}${nf(t.d)} ${P[t.p].u}</td>${full ? `<td>${nf(t.bal)}</td>` : ''}<td><b>${t.user}</b></td>${full ? `<td class="mu">${esc(t.note)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+}
+function render(keep) {
+  const act = document.activeElement, id = act && act.id, pos = act && act.selectionStart;
+  if (!S.u) {
+    $('#app').innerHTML = `<div class="dm">DEMO – tarayıcıda çalışan simülasyon; gerçek sistem Supabase kullanır</div><div class="login"><form class="box" onsubmit="login(event)"><div class="brand"><span class="logo" style="color:#fff">${I('box')}</span>SwiftStock</div><p class="sub">Mobil Depo ve Stok Takip Sistemi</p>
+    ${S.err ? `<div class="n er" role="alert">${esc(S.err)}</div>` : ''}<label for="lu">Kullanıcı adı</label><input id="lu" autocomplete="username" autocapitalize="none" required><label for="lp">Şifre</label><input id="lp" type="password" autocomplete="current-password" required><button class="b">Giriş yap</button>
+    <p class="mu" style="margin-top:14px">Rolünüz hesabınıza göre otomatik belirlenir. Demo hesap bilgileri ekip tarafından ayrıca paylaşılır.</p></form></div>`; return;
+  }
+  const u = S.u, items = NAV.filter(x => x[3].includes(u.role)), act2 = (SUB[S.tab] || [])[1] || S.tab;
+  $('#app').innerHTML = `<aside class="side ${S.menu ? 'open' : ''}"><div class="brand"><span class="logo">${I('box')}</span>SwiftStock</div><nav class="nav">${items.map(x => `<button class="${act2 === x[0] ? 'on' : ''}" onclick="S.stack=[];S.tab='';go('${x[0]}')">${I(x[2])}${x[1]}${x[0] === 'alerts' && alerts() ? `<span class="bd">${alerts()}</span>` : ''}</button>`).join('')}</nav><div class="sf">${esc(u.name)}<br>${RL[u.role]}</div></aside><div class="scrim ${S.menu ? 'open' : ''}" onclick="S.menu=0;render()"></div>
+ <div class="main"><div class="dm">DEMO – tarayıcıda çalışan simülasyon; gerçek sistem Supabase kullanır</div><header class="top"><button class="ib mb" onclick="S.menu=1;render()" aria-label="Menüyü aç">${I('menu')}</button>${S.tab !== 'home' ? `<button class="ib" onclick="back()" aria-label="Geri">${I('back')}Geri</button>` : ''}<h1>${TITLE[S.tab] || ''}</h1>
+ <button class="ib" onclick="go('${u.role === 'personel' ? 'transfers' : 'alerts'}')" aria-label="Bildirimler">${I('bell')}${alerts() ? `<span class="dot">${alerts()}</span>` : ''}</button><div class="chip"><b>${esc(u.name)}</b><small>${RL[u.role]}</small></div><button class="ib" onclick="logout()" aria-label="Çıkış yap">${I('logout')}</button></header>
+ <main class="pg">${view()}${S.tab === 'home' ? `<h2>Demo araçları</h2><div class="card"><label style="display:flex;gap:8px;align-items:center;font-weight:400;margin:0"><input type="checkbox" style="width:24px;height:24px" ${S.net ? 'checked' : ''} onchange="S.net=this.checked;render()"> Bağlantı kopması simüle et (işlem sunucuda yapılır, yanıt gelmez)</label><div class="br"><button class="b g s" onclick="SKEW+=25;save();note('wa','Zaman 25 saat ileri sarıldı (geciken transfer/sipariş uyarıları için).');render()">Zamanı 25 sa ileri sar</button><button class="b g s" onclick="resetDemo()">Demo verisini sıfırla</button></div><p class="mu">Veriler bu tarayıcıda saklanır; sayfa yenilense de korunur.</p></div>` : ''}</main></div>`;
+  if (keep && id) { const e = document.getElementById(id); if (e) { e.focus(); try { e.setSelectionRange(pos, pos); } catch (_) { } } }
+}
+// ---- işleyiciler ----
+function login(e) {
+  e.preventDefault(); const un = v('lu').trim().toLowerCase(), pw = v('lp'), x = DB.users[un] || DB.users[Object.keys(DB.users).find(k => k.split('.')[0] === un)];
+  if (!x || x.pw !== pw || !x.on) { S.err = !x || x.pw !== pw ? 'Kullanıcı adı veya şifre hatalı.' : 'Hesabınız pasif. Yönetici ile görüşün.'; return render(); }
+  S.err = ''; S.u = { id: x.id, name: x.name, role: x.role, wh: x.wh, dept: x.dept }; S.tab = 'home'; S.stack = []; S.note = null; render();
+}
+function logout() { S.u = null; S.tab = 'home'; S.stack = []; S.f = {}; render(); }
+function resetDemo() { seed(); save(null); S.u = null; S.err = ''; render(); }
+const cur = () => { const x = DB.users[S.u.id]; S.u = { id: x.id, name: x.name, role: x.role, wh: x.wh, dept: x.dept }; };
+function review() {
+  const f = S.f; f.unit = f.unit || (P[f.p] || {}).u;
+  if (!f.l) return note('er', 'Önce depo ve rafı seçin.'), render(); if (!f.p) return note('er', 'Ürünü seçin.'), render();
+  const q = num(f.q); if (!f.q || !(q > 0)) return note('er', 'Miktar sıfırdan büyük bir sayı olmalı.'), render(); f.q = q; S.note = null; S.step = 'confirm'; render();
+}
+function submit() {
+  const f = S.f, r = call(S.tab, { l: f.l, p: f.p, q: f.q, unit: f.unit, note: f.note, key: S.key });
+  if (S.net && r.ok && !r.dup) { S.net = false; note('wa', 'Bağlantı kesildi veya sunucu yanıt vermedi. İşlemin kaydedilip kaydedilmediği belirsiz. Aynı işlemi tekrar göndermek güvenlidir; çift kayıt oluşmaz.'); return render(); }
+  if (r.ok) { note('ok', r.dup ? `Bu işlem daha önce kaydedilmişti; tekrar işlenmedi. Güncel bakiye: ${nf(r.bal)}` : `Kaydedildi. Rafın yeni stok miktarı: ${nf(r.bal)}`); S.f = {}; S.step = 'form'; S.key = crypto.randomUUID(); } else { note('er', r.msg); S.step = 'form'; } render();
+}
+function treq() {
+  const f = S.f, r = call('treq', { l: f.l, to: f.to, p: f.p, q: num(f.q), unit: f.unit, reason: v('trr'), date: v('trd'), note: v('trn'), key: S.key });
+  if (r.ok) { S.key = crypto.randomUUID(); S.stack.pop(); S.tab = 'trdet'; S.sel = r.tr; S.f = {}; note('ok', r.dup ? 'Bu talep daha önce oluşturulmuştu; yeniden oluşturulmadı.' : 'Talep oluşturuldu. Stok değişmedi; sorumlu onayı bekleniyor.'); } else { f.reason = v('trr'); f.note = v('trn'); note('er', r.msg); } render();
+}
+function tact(fn, id, ok) { const r = call(fn, { id }); note(r.ok ? 'ok' : 'er', r.ok ? (r.dup ? 'Bu işlem zaten yapılmıştı; tekrar işlenmedi.' : ok) : r.msg); render(); }
+function tcanc(id) { const r = call('tcancel', { id, reason: v('r' + id) }); note(r.ok ? 'ok' : 'er', r.ok ? 'Transfer iptal edildi.' : r.msg); render(); }
+function prcreate() {
+  const f = S.f, r = call('prcreate', { p: f.p, q: num(v('pq1')), unit: f.unit, reason: v('pr1'), prio: v('pr2'), needed: v('pr3'), date: v('pr4'), dept: v('pr5'), desc: v('pr6'), key: S.key });
+  if (r.ok) { S.key = crypto.randomUUID(); S.stack.pop(); S.tab = 'prdet'; S.sel = r.pr; S.f = {}; note('ok', 'Satın alma talebi oluşturuldu. Stok değişmedi.'); } else { Object.assign(f, { q: v('pq1'), reason: v('pr1'), prio: v('pr2'), needed: v('pr3'), date: v('pr4'), dept: v('pr5'), desc: v('pr6') }); note('er', r.msg); } render();
+}
+function pact(fn, a, ok) { const r = call(fn, a); note(r.ok ? 'ok' : 'er', r.ok ? (r.dup ? 'Bu işlem zaten yapılmıştı; tekrar işlenmedi.' : ok) : r.msg); render(); }
+function pcancel(id) { const r = call('prcancel', { id, reason: v('pc') }); note(r.ok ? 'ok' : 'er', r.ok ? 'Talep iptal edildi.' : r.msg); render(); }
+function quoteadd(id) { const r = call('quoteadd', { id, sup: v('qs'), price: num(v('qp')), days: num(v('qd')), note: v('qn') }); note(r.ok ? 'ok' : 'er', r.ok ? 'Teklif kaydedildi.' : (r.msg)); render(); }
+function ordcreate(id) { const r = call('ordcreate', { id, q: num(v('oq')), price: num(v('op')), odate: v('od'), edate: v('oe'), desc: v('ox') }); note(r.ok ? 'ok' : 'er', r.ok ? 'Sipariş oluşturuldu.' : r.msg); render(); }
+function ordupd(id) { const r = call('ordupd', { id, sup: v('us2'), q: num(v('oq')), price: num(v('op')), edate: v('oe'), desc: v('ox') }); note(r.ok ? 'ok' : 'er', r.ok ? 'Sipariş bilgileri güncellendi.' : r.msg); render(); }
+function grecv(id) { const l = S.f.gl; if (!l) { note('er', 'Stoğa girecek depo ve rafı seçin.'); return render(); } const r = call('grecv', { id, l, recv: num(v('gr')), dmg: num(v('gd')), date: v('gt'), note: v('gn') }); note(r.ok ? 'ok' : 'er', r.ok ? (r.dup ? 'Mal kabul zaten kaydedilmişti; stok tekrar artırılmadı.' : 'Mal kabul kaydedildi; kabul edilen miktar stoğa eklendi. Sorumlu onayı bekleniyor.') : r.msg); render(); }
+function supsave() { const r = call('supsave', { id: S.sel, name: v('sn'), contact: v('sc'), phone: v('sp'), email: v('se'), address: v('sa'), on: v('so') === '1' }); if (r.ok) { S.sel = null; note('ok', 'Tedarikçi kaydedildi.'); } else note('er', r.msg); render(); }
+function cnt() { const f = S.f, r = call('count', { l: f.l, p: f.p, q: num(f.q), reason: f.reason, key: S.key }); if (r.ok) { note('ok', `Sayım kaydedildi. Eski: ${nf(r.old)} · Yeni: ${nf(r.nw)} · Fark: ${nf(r.diff)}`); S.f = {}; S.key = crypto.randomUUID(); } else note('er', r.msg); render(); }
+function usave(id) { const r = call('uset', { id, role: S.f['r' + id] || DB.users[id].role, on: $('#a' + id).checked, dept: v('d' + id), wh: [...document.querySelectorAll('.w' + id)].filter(x => x.checked).map(x => x.value) }); note(r.ok ? 'ok' : 'er', r.ok ? 'Kullanıcı bilgileri kaydedildi.' : r.msg); S.f = {}; render(); }
+function uadd() { const r = call('uadd', { name: v('nn'), user: v('nu'), pw: v('np'), role: S.f.nr || 'personel', dept: v('nd'), on: v('na') === '1', wh: [...document.querySelectorAll('.nw')].filter(x => x.checked).map(x => x.value) }); note(r.ok ? 'ok' : 'er', r.ok ? 'Hesap oluşturuldu.' : r.msg); if (r.ok) S.f = {}; render(); }
+if (!load()) { seed(); save(null); }
 render();
+
 </script></body></html>

@@ -7,7 +7,9 @@ yani tarayicidan supabase-js ile yapilan cagriyla ayni yetki modeli test edilir.
 Cikti: tests/results.json ve tests/results.md  (beklenen / gerceklesen sonuc tablosu)
 """
 import json, os, re, sys, threading, time, uuid, collections
-import psycopg2
+import psycopg2, subprocess
+subprocess.run([os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "db", "reset_local.sh")], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)   # temiz veritabani
+
 
 DSN = dict(host="localhost", dbname="depo", user="postgres", password="localtest")
 RESULTS = []
@@ -88,7 +90,7 @@ P_ANA2 = mk_user("p_ana2@t.test", "Personel ANA-2")
 P_NEW = mk_user("yeni_kayit@t.test", "Kendi kendine kayit olan")
 q("update public.profiles set is_active=true where id in (%s,%s,%s,%s)", tuple(str(x) for x in (SOR, P_ANA, P_MAM, P_ANA2)))
 q("update public.profiles set role='sorumlu' where id=%s", (str(SOR),))
-ana = one("select id from warehouses where code='ANA'"); mam = one("select id from warehouses where code='MAM'")
+ana = one("select id from warehouses where code='ANA'"); mam = one("select id from warehouses where code='BOA'")
 for u, w in [(P_ANA, ana), (P_MAM, mam), (P_ANA2, ana)]:
     q("insert into user_warehouses values (%s,%s)", (str(u), str(w)))
 
@@ -101,6 +103,14 @@ def stock(sku, loc): return float(one("select coalesce((select quantity from sto
 def ntx(**kw):
     return one("select count(*) from stock_transactions where tx_type<>'acilis'")
 def key(): return "k-" + uuid.uuid4().hex[:12]
+def tr_req(u, sku, frm, to, qty, unit="adet", reason="bakim_ihtiyaci", note=None):
+    st, r = call(u, "rpc_transfer_request", PID[sku], LOC[frm], LOC[to], qty, unit, reason, note, None, key())
+    return (r["transfer_id"] if st == "ok" else None), (st, r)
+def tr_status(tid): return one("select status from transfers where id=%s", (tid,))
+def tr_to_ship(src_user, tid):
+    """onay (sorumlu) -> hazirlama -> sevkiyat (kaynak depo personeli)"""
+    a = call(SOR, "rpc_transfer_approve", tid); b = call(src_user, "rpc_transfer_prepare", tid); c = call(src_user, "rpc_transfer_ship", tid)
+    return a, b, c
 
 # ======================= TESTLER =======================
 
@@ -173,18 +183,24 @@ record("TC-07", "SEN-05", "40 es zamanli islem (20 giris/20 cikis) sonrasi stok 
        f"stok = {b0:.0f} + 3*girisler - 3*cikislar", f"giris={ins}, cikis={outs}, stok={stock('CIV-M10','B-01-01'):.0f}, beklenen={expected:.0f}",
        stock("CIV-M10", "B-01-01") == expected)
 
-# TC-08 SEN-08 Transfer: baslat -> yolda -> teslim al ; toplam korunur
+# TC-08 SEN-08 Transfer: talep -> onay -> hazirlik -> sevkiyat -> teslim ; stok yalniz sevkiyatta ve teslimde degisir
 tot0 = stock("CIV-M10", "A-01-01") + stock("CIV-M10", "B-01-01")
-st, r = call(P_ANA, "rpc_transfer_start", PID["CIV-M10"], LOC["A-01-01"], LOC["B-01-01"], 2, "koli", key(), "Mamul hattina")
-tid = r["transfer_id"] if st == "ok" else None
+src0 = stock("CIV-M10", "A-01-01"); dst0 = stock("CIV-M10", "B-01-01")
+tid, rq = tr_req(P_ANA, "CIV-M10", "A-01-01", "B-01-01", 2, "koli", note="Bakim hattina")
+s_req = (stock("CIV-M10", "A-01-01"), stock("CIV-M10", "B-01-01"))
+st_a = call(SOR, "rpc_transfer_approve", tid); s_app = (stock("CIV-M10", "A-01-01"), stock("CIV-M10", "B-01-01"))
+st_p = call(P_ANA, "rpc_transfer_prepare", tid); s_prep = (stock("CIV-M10", "A-01-01"), stock("CIV-M10", "B-01-01"))
+st_s = call(P_ANA, "rpc_transfer_ship", tid)
 mid = stock("CIV-M10", "A-01-01") + stock("CIV-M10", "B-01-01")
-in_transit = float(one("select coalesce(sum(quantity),0) from transfers where status='yolda' and product_id=%s", (str(PID["CIV-M10"]),)))
+in_transit = float(one("select coalesce(sum(qty),0) from v_transit_stock where sku='CIV-M10'") or 0)
 st2, r2 = call(P_MAM, "rpc_transfer_receive", tid)
 tot1 = stock("CIV-M10", "A-01-01") + stock("CIV-M10", "B-01-01")
-record("TC-08", "SEN-08, SEN-10", "Transfer (2 koli=200 adet): yolda iken kaynaktan duser, teslimde hedefe eklenir",
-       "yolda: raflardaki toplam 200 eksik, yolda=200; teslim sonrasi toplam eski degerine doner",
-       f"yolda iken fark={tot0-mid:.0f}, yolda={in_transit:.0f}, teslim sonrasi fark={tot0-tot1:.0f}",
-       st == "ok" and st2 == "ok" and tot0 - mid == 200 and in_transit == 200 and tot0 == tot1)
+unchanged = s_req == s_app == s_prep == (src0, dst0)
+record("TC-08", "SEN-08, SEN-10", "Transfer (2 koli=200 adet) 5 asama: talep/onay/hazirlik stogu degistirmez; sevkiyatta kaynaktan duser; teslimde hedefe eklenir",
+       "ilk 3 asamada stok sabit; sevkiyatta kaynak -200, transferdeki stok=200; teslim sonrasi toplam eski degerine doner (cift sayim yok)",
+       f"sabit={unchanged}; sevkiyatta fark={tot0-mid:.0f}, transferdeki={in_transit:.0f}; teslim sonrasi fark={tot0-tot1:.0f}, durum={tr_status(tid)}",
+       rq[0] == "ok" and unchanged and st_s[0] == "ok" and tot0 - mid == 200 and in_transit == 200 and st2 == "ok" and tot0 == tot1
+       and tr_status(tid) == "teslim_alindi" and stock("CIV-M10", "A-01-01") == src0 - 200 and stock("CIV-M10", "B-01-01") == dst0 + 200)
 
 # TC-09 SEN-08 Teslim alma iki kez
 b0 = stock("CIV-M10", "B-01-01")
@@ -194,14 +210,14 @@ record("TC-09", "SEN-03, SEN-08", "Ayni transfer ikinci kez teslim alinirsa stok
        st == "ok" and r["duplicate"] is True and stock("CIV-M10", "B-01-01") == b0)
 
 # TC-10 SEN-06 Hedef depo yetkisi olmayan kullanici teslim alamaz
-st, r = call(P_ANA, "rpc_transfer_start", PID["RLM-6204"], LOC["A-01-02"], LOC["B-01-02"], 3, "adet", key(), None)
-tid2 = r["transfer_id"]
+tid2, rq2 = tr_req(P_ANA, "RLM-6204", "A-01-02", "B-01-02", 3)
+tr_to_ship(P_ANA, tid2)
 st2, r2 = call(P_ANA2, "rpc_transfer_receive", tid2)
 record("TC-10", "SEN-06, SEN-08", "Hedef depoda yetkisi olmayan personel transferi teslim alamaz",
-       "E_FORBIDDEN_WAREHOUSE; transfer 'yolda' kalir", f"{r2}, durum={one('select status from transfers where id=%s',(tid2,))}",
-       (st2, r2) == ("err", "E_FORBIDDEN_WAREHOUSE") and one("select status from transfers where id=%s", (tid2,)) == "yolda")
+       "E_FORBIDDEN_WAREHOUSE; transfer 'sevkiyatta' kalir", f"{r2}, durum={tr_status(tid2)}",
+       (st2, r2) == ("err", "E_FORBIDDEN_WAREHOUSE") and tr_status(tid2) == "sevkiyatta")
 
-# TC-11 SEN-08 Iptal: personel yapamaz, sorumlu yapar ve stok kaynaga doner
+# TC-11 SEN-08 Iptal: personel yapamaz, sorumlu yapar ve sevkiyattaki stok kaynaga doner
 b0 = stock("RLM-6204", "A-01-02")
 s1 = call(P_ANA, "rpc_transfer_cancel", tid2, "Yanlis raf")
 s2 = call(SOR, "rpc_transfer_cancel", tid2, "")
@@ -239,14 +255,14 @@ record("TC-15", "SEN-06", "Atanmamis depoda islem yapilamaz", "E_FORBIDDEN_WAREH
 # TC-16 SEN-06 Pasif raf
 q("update locations set is_active=false where code='B-01-02'")
 st, r = call(P_MAM, "rpc_stock_in", PID["CIV-M10"], LOC["B-01-02"], 1, "adet", key(), None)
-st_b, r_b = call(P_ANA, "rpc_transfer_start", PID["RLM-6204"], LOC["A-01-02"], LOC["B-01-02"], 1, "adet", key(), None)
+_, (st_b, r_b) = tr_req(P_ANA, "RLM-6204", "A-01-02", "B-01-02", 1)
 q("update locations set is_active=true where code='B-01-02'")
 record("TC-16", "SEN-06", "Pasif rafa giris / pasif rafa transfer reddedilir", "2 x E_LOCATION_INACTIVE", f"{r}; {r_b}",
        (st, r) == ("err", "E_LOCATION_INACTIVE") and (st_b, r_b) == ("err", "E_LOCATION_INACTIVE"))
 
-# TC-17 SEN-14 Kaynak = hedef
-st, r = call(P_ANA, "rpc_transfer_start", PID["RLM-6204"], LOC["A-01-02"], LOC["A-01-02"], 1, "adet", key(), None)
-record("TC-17", "SEN-14", "Kaynak ve hedef ayni konum ise transfer reddedilir", "E_SAME_LOCATION", r, (st, r) == ("err", "E_SAME_LOCATION"))
+# TC-17 SEN-14 Kaynak ve hedef ayni depo
+_, (st, r) = tr_req(P_ANA, "RLM-6204", "A-01-02", "A-01-01", 1)
+record("TC-17", "SEN-14", "Kaynak ve hedef ayni depo ise transfer talebi reddedilir", "E_SAME_WAREHOUSE", r, (st, r) == ("err", "E_SAME_WAREHOUSE"))
 
 # TC-18 SEN-07 Sayim farki
 sysq = stock("YAG-HID46", "A-02-01")

@@ -13,7 +13,7 @@ def snap():
     cur.execute("select count(*) from transfers"); t = cur.fetchone()[0]; cur.execute("select count(*) from profiles"); p = cur.fetchone()[0]; c.close()
     return hashlib.sha256(a.encode()).hexdigest()[:16], int(b[0]), float(b[1]), t, p
 c = conn(); c.autocommit = True; cur = c.cursor()
-for e in ("ahmet.yilmaz", "elif.demir", "mehmet.kaya", "ayse.celik"): cur.execute("insert into auth.users(id,email) values (%s,%s)", (str(uuid.uuid4()), e + "@swiftstock.test"))
+for e in ("ahmet.yilmaz", "elif.demir", "mehmet.kaya", "can.aksoy", "ayse.celik"): cur.execute("insert into auth.users(id,email) values (%s,%s)", (str(uuid.uuid4()), e + "@swiftstock.test"))
 cur.execute(open(os.path.join(DB, "03_demo_users.sql"), encoding="utf-8").read()); c.close()
 before = snap()
 subprocess.run(["service", "postgresql", "restart"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

@@ -2,13 +2,13 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { supabase } from "./supabase";
 
-export type Role = "personel" | "sorumlu" | "yonetici";
-export type Profile = { id: string; full_name: string; email: string | null; role: Role; is_active: boolean; warehouseIds: string[] };
+export type Role = "personel" | "sorumlu" | "satin_alma" | "yonetici";
+export type Profile = { id: string; full_name: string; email: string | null; role: Role; is_active: boolean; department: string | null; warehouseIds: string[] };
 type Ctx = { loading: boolean; signedIn: boolean; profile: Profile | null; inactive: boolean; signOut: () => Promise<void>; clearInactive: () => void };
 const AuthCtx = createContext<Ctx>({ loading: true, signedIn: false, profile: null, inactive: false, signOut: async () => {}, clearInactive: () => {} });
 export const useAuth = () => useContext(AuthCtx);
 
-export const ROLE_LABEL: Record<Role, string> = { personel: "Depo Personeli", sorumlu: "Depo Sorumlusu", yonetici: "Yönetici" };
+export const ROLE_LABEL: Record<Role, string> = { personel: "Depo Personeli", sorumlu: "Depo Sorumlusu", satin_alma: "Satın Alma Personeli", yonetici: "Yönetici" };
 // Kullanıcı adı girilirse e-postaya çevrilir (Supabase Auth e-posta ile çalışır)
 export const LOGIN_DOMAIN = process.env.NEXT_PUBLIC_LOGIN_DOMAIN ?? "swiftstock.test";
 export const toEmail = (v: string) => (v.includes("@") ? v.trim() : `${v.trim().toLowerCase()}@${LOGIN_DOMAIN}`);
@@ -22,7 +22,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function load(userId: string | null) {
     if (!userId) { setSignedIn(false); setProfile(null); setLoading(false); return; }
     const [{ data: p }, { data: uw }] = await Promise.all([
-      supabase.from("profiles").select("id, full_name, email, role, is_active").eq("id", userId).maybeSingle(),
+      supabase.from("profiles").select("id, full_name, email, role, is_active, department").eq("id", userId).maybeSingle(),
       supabase.from("user_warehouses").select("warehouse_id").eq("user_id", userId),
     ]);
     // Pasif hesap giriş yapamaz: oturum hemen kapatılır (gerçek engel zaten RLS/RPC düzeyindedir)

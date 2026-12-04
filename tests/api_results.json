@@ -64,9 +64,9 @@
   },
   {
     "id": "API-10",
-    "name": "Transfer: hedef depo gorur, yetkisiz alamaz, 24 sa+ gecikme isaretlenir, teslimden sonra listeden duser (SEN-08)",
-    "expected": "gorur=1; yetkisiz=E_FORBIDDEN_WAREHOUSE; is_overdue=true; teslim ok; liste=0",
-    "actual": "1; E_FORBIDDEN_WAREHOUSE; true; true; 0",
+    "name": "Transfer 5 asama (HTTP): onaysiz sevkiyat ve personel onayi reddedilir; stok yalniz sevkiyat/teslimde degisir; yetkisiz teslim alamaz; 24 sa+ gecikme; cift tiklama stogu tekrar artirmaz (SEN-08)",
+    "expected": "E_BAD_STATE; E_FORBIDDEN_ROLE; talep/onay/hazirlik stok sabit; sevkiyatta kaynak -100, transferdeki 100; E_FORBIDDEN_WAREHOUSE; is_overdue; teslim ok, tekrar duplicate; liste 0; 5 olay",
+    "actual": "E_BAD_STATE; E_FORBIDDEN_ROLE; sabit=true; sevk=100/100; E_FORBIDDEN_WAREHOUSE; true; true/true; 0; talep>onaylandi>hazirlaniyor>sevkiyatta>teslim_alindi",
     "passed": true
   },
   {
@@ -94,7 +94,7 @@
     "id": "API-15",
     "name": "Yonetici: tum depolari ve hareketleri okur, kritik stogu gorur; stok girisi/cikisi/transfer/sayim yapamaz (E_FORBIDDEN_ROLE)",
     "expected": "4 x E_FORBIDDEN_ROLE; ANA+MAM gorunur; kritik >= 1",
-    "actual": "E_FORBIDDEN_ROLE, E_FORBIDDEN_ROLE, E_FORBIDDEN_ROLE, E_FORBIDDEN_ROLE; depolar=ANA,MAM; kritik=3",
+    "actual": "E_FORBIDDEN_ROLE, E_FORBIDDEN_ROLE, E_FORBIDDEN_ROLE, E_FORBIDDEN_ROLE; depolar=ANA,BOA; kritik=3",
     "passed": true
   },
   {
@@ -108,7 +108,14 @@
     "id": "API-17",
     "name": "Hareket gecmisi: personel yalniz kendi kullanicisini, sorumlu birden cok kullaniciyi (adlariyla) gorur",
     "expected": "personel: 1 kullanici (kendisi); sorumlu: >= 3",
-    "actual": "personel=1 (true); sorumlu=3",
+    "actual": "personel=1 (true); sorumlu=4",
+    "passed": true
+  },
+  {
+    "id": "API-18",
+    "name": "Satin alma 8 asama (HTTP, 4 rol): satin alma onaylayamaz/mal kabul yapamaz; siparis stogu artirmaz; mal kabul +48 (50-2 hasarli), cift tiklama tekrar eklemez; sorumlu onayiyla tamamlanir; personel tedarikciyi goremez; satin alma tum stogu okur ama yazamaz",
+    "expected": "E_FORBIDDEN_ROLE x2; siparis oncesi=sonrasi stok; mal kabul +48; duplicate; tamamlandi; personel 0 tedarikci; satin alma 2 depo, yazma engelli",
+    "actual": "E_FORBIDDEN_ROLE; stok 81->81->129; E_FORBIDDEN_ROLE; dup=true; tamamlandi; tedarikci(personel)=0; depo(satin)=2; yazma=42501",
     "passed": true
   },
   {

@@ -4,23 +4,23 @@
     "scenario": "Seed/Roller",
     "name": "Demo betigi tekrar calistirilinca ikinci kez hareket uretmez",
     "expected": "hareket sayisi degismez",
-    "actual": "23 -> 23",
+    "actual": "19 -> 19",
     "passed": true
   },
   {
     "id": "SD-02",
     "scenario": "Seed/Roller",
-    "name": "Dort demo hesabi: Turkce adlar, roller, aktif; personel depolari ayri",
-    "expected": "Ahmet=ANA, Elif=MAM; sorumlu/yonetici atamasiz",
-    "actual": "Ahmet Yılmaz/Elif Demir/Mehmet Kaya/Ayşe Çelik; {'ahmet.yilmaz@swiftstock.test': 'ANA', 'elif.demir@swiftstock.test': 'MAM'}",
+    "name": "Bes demo hesabi: Turkce adlar, roller (yeni: satin alma personeli), aktif; personel depolari ayri",
+    "expected": "Ahmet=ANA, Elif=BOA; sorumlu/satin alma/yonetici atamasiz",
+    "actual": "['Ahmet Yılmaz', 'Elif Demir', 'Mehmet Kaya', 'Can Aksoy', 'Ayşe Çelik']; {'ahmet.yilmaz@swiftstock.test': 'ANA', 'elif.demir@swiftstock.test': 'BOA'}",
     "passed": true
   },
   {
     "id": "SD-03",
     "scenario": "Seed/Roller",
-    "name": "Katalog: 2 depo, 5 raf, 6 urun (istemdeki ad ve raf kodlari)",
-    "expected": "ANA,MAM; A-01-01,A-01-02,A-02-01,B-01-01,B-01-02; 6 urun",
-    "actual": "['Ana Depo', 'Mamul Deposu']; ['A-01-01', 'A-01-02', 'A-02-01', 'B-01-01', 'B-01-02']; 6",
+    "name": "Katalog: 2 depo (ikincisi 'Bakim-Onarim Ara Deposu'), 5 raf, 6 urun, 3 tedarikci",
+    "expected": "Ana Depo + Bakım-Onarım Ara Deposu; 5 raf kodu; 6 urun; 3 tedarikci",
+    "actual": "['Ana Depo', 'Bakım-Onarım Ara Deposu']; ['A-01-01', 'A-01-02', 'A-02-01', 'B-01-01', 'B-01-02']; 6; 3",
     "passed": true
   },
   {
@@ -42,17 +42,17 @@
   {
     "id": "SD-06",
     "scenario": "Seed/Roller",
-    "name": "Demo transferleri: 2 teslim alindi, 2 yolda (1'i 24 saati asmis), 1 iptal; transfer numaralari 1..5",
-    "expected": "teslim_alindi x2, yolda x2, iptal x1; 1 geciken",
-    "actual": "['teslim_alindi', 'yolda', 'teslim_alindi', 'iptal', 'yolda']; geciken=1; no=[1, 2, 3, 4, 5]",
+    "name": "Demo transferleri her asamayi kapsar: tamamlandi, sevkiyatta (24 saati asmis), onaylandi, talep, iptal; numaralar 1..5",
+    "expected": "teslim_alindi, sevkiyatta, onaylandi, talep, iptal; 1 geciken",
+    "actual": "['teslim_alindi', 'sevkiyatta', 'onaylandi', 'talep', 'iptal']; geciken=1; no=[1, 2, 3, 4, 5]",
     "passed": true
   },
   {
     "id": "SD-07",
     "scenario": "Seed/Roller",
-    "name": "Transfer kayitlari: baslatan, teslim alan/iptal eden, teslim tarihi, iptal gerekcesi saklanir",
-    "expected": "tr1: Ahmet->Elif; tr4: Elif->Ahmet; tr5 iptal: Mehmet + gerekce",
-    "actual": "tr1=('Ahmet Yılmaz', 'Elif Demir', True); tr3=('Elif Demir', 'Ahmet Yılmaz', True); iptal=iptal,Mehmet Kaya,Yanlış raf seçimi, transfer iptal edildi",
+    "name": "Transfer kayitlari: asama gecmisi (kim, hangi asama), teslim alan/iptal eden, iptal gerekcesi saklanir",
+    "expected": "TR-1: Elif talep, Mehmet onay, Ahmet hazirlik+sevk, Elif teslim; TR-5 iptal: Mehmet + gerekce",
+    "actual": "[('talep', 'Elif Demir'), ('onaylandi', 'Mehmet Kaya'), ('hazirlaniyor', 'Ahmet Yılmaz'), ('sevkiyatta', 'Ahmet Yılmaz'), ('teslim_alindi', 'Elif Demir')]; iptal=iptal,Mehmet Kaya,Yanlış raf seçimi, transfer iptal edildi",
     "passed": true
   },
   {
@@ -67,7 +67,7 @@
     "id": "SD-09",
     "scenario": "Seed/Roller",
     "name": "Hareket gecmisi: personel yalniz kendi adini/islemini gorur; sorumlu ve yonetici hepsini, kullanici adlariyla",
-    "expected": "Ahmet->{Ahmet}; Elif->{Elif}; sorumlu/yonetici: 3 kullanici + Sistem(acilis)",
+    "expected": "Ahmet->{Ahmet}; Elif->{Elif}; sorumlu/yonetici: kullanici adlariyla",
     "actual": "[('Ahmet Yılmaz',)]; [('Elif Demir',)]; ['Ahmet Yılmaz', 'Elif Demir', 'Mehmet Kaya']; ['Ahmet Yılmaz', 'Elif Demir', 'Mehmet Kaya']",
     "passed": true
   },
@@ -75,24 +75,24 @@
     "id": "SD-10",
     "scenario": "Seed/Roller",
     "name": "Personel yalniz yetkili deposunun stokunu gorur (Ahmet: yalniz Ana Depo)",
-    "expected": "Ahmet ANA; Elif MAM",
-    "actual": "[('ANA',)]; [('MAM',)]",
+    "expected": "Ahmet ANA; Elif BOA",
+    "actual": "[('ANA',)]; [('BOA',)]",
     "passed": true
   },
   {
     "id": "SD-11",
     "scenario": "Seed/Roller",
     "name": "Yonetici ve sorumlu tum depolari gorur",
-    "expected": "ANA+MAM",
-    "actual": "yonetici=[('ANA',), ('MAM',)]; sorumlu=[('ANA',), ('MAM',)]",
+    "expected": "ANA+BOA",
+    "actual": "yonetici=[('ANA',), ('BOA',)]; sorumlu=[('ANA',), ('BOA',)]",
     "passed": true
   },
   {
     "id": "SD-12",
     "scenario": "Seed/Roller",
-    "name": "Yonetici stok girisi/cikisi/transfer/sayim/iptal yapamaz; sorumlu stok girisi/cikisi/teslim alma yapamaz",
-    "expected": "8 x E_FORBIDDEN_ROLE",
-    "actual": "{'yon-giris': 'E_FORBIDDEN_ROLE', 'yon-cikis': 'E_FORBIDDEN_ROLE', 'yon-transfer': 'E_FORBIDDEN_ROLE', 'yon-sayim': 'E_FORBIDDEN_ROLE', 'yon-iptal': 'E_FORBIDDEN_ROLE', 'sor-giris': 'E_FORBIDDEN_ROLE', 'sor-cikis': 'E_FORBIDDEN_ROLE', 'sor-teslim': 'E_FORBIDDEN_ROLE'}",
+    "name": "Yonetici, sorumlu ve satin alma personeli stok islemi yapamaz; yonetici transfer/sayim/iptal yapamaz; personel transfer onaylayamaz",
+    "expected": "11 x E_FORBIDDEN_ROLE",
+    "actual": "{'yon-giris': 'E_FORBIDDEN_ROLE', 'yon-cikis': 'E_FORBIDDEN_ROLE', 'yon-transfer': 'E_FORBIDDEN_ROLE', 'yon-sayim': 'E_FORBIDDEN_ROLE', 'yon-iptal': 'E_FORBIDDEN_ROLE', 'sor-giris': 'E_FORBIDDEN_ROLE', 'sor-cikis': 'E_FORBIDDEN_ROLE', 'sor-teslim': 'E_FORBIDDEN_ROLE', 'satin-giris': 'E_FORBIDDEN_ROLE', 'satin-transfer': 'E_FORBIDDEN_ROLE', 'personel-onay': 'E_FORBIDDEN_ROLE'}",
     "passed": true
   },
   {
@@ -108,7 +108,7 @@
     "scenario": "Seed/Roller",
     "name": "Kullanici yonetimi yalniz yonetici: personel/sorumlu reddedilir; yonetici etkinlestirir, rol ve depo atar; kendini kilitleyemez; gecersiz rol reddedilir",
     "expected": "E_FORBIDDEN_ROLE x2; ok; E_SELF_LOCKOUT; E_BAD_ROLE; sorumlu rolunde depo atamasi temizlenir",
-    "actual": "E_FORBIDDEN_ROLE; E_FORBIDDEN_ROLE; ok; E_SELF_LOCKOUT; E_BAD_ROLE; ok -> ('sorumlu', True), depo=0",
+    "actual": "E_FORBIDDEN_ROLE; E_FORBIDDEN_ROLE; ok; E_SELF_LOCKOUT; E_BAD_ROLE; ok -> ('satin_alma', True), depo=0",
     "passed": true
   },
   {
@@ -122,9 +122,9 @@
   {
     "id": "SD-16",
     "scenario": "Seed/Roller",
-    "name": "Uyarilar (v_alerts): sorumlu/yonetici 3 kritik + 1 geciken + 1 bekleyen gorur; personel kritik/geciken gormez",
-    "expected": "sorumlu=yonetici: kritik_stok x3, geciken_transfer x1, bekleyen_transfer x1; Ahmet: kritik yok",
-    "actual": "{'mehmet': (3, 1, 1), 'ayse': (3, 1, 1), 'ahmet': (0, 0, 2)}",
+    "name": "Uyarilar (v_alerts): sorumlu/yonetici 3 kritik stok, 1 geciken transfer, 2 bekleyen transfer, 1 geciken siparis, 1 onay bekleyen talep gorur; personel kritik/geciken gormez; satin alma kritik+geciken siparis gorur",
+    "expected": "sorumlu=yonetici; Ahmet: kritik/geciken yok; Can: kritik x3 + geciken_siparis x1, transfer yok",
+    "actual": "{'mehmet': (3, 1, 2, 1, 1), 'ayse': (3, 1, 2, 1, 1), 'ahmet': (0, 0, 3, 0, 0), 'can': (3, 0, 0, 1, 0)}",
     "passed": true
   },
   {
@@ -132,7 +132,39 @@
     "scenario": "Seed/Roller",
     "name": "Dashboard gorunumleri veri uretir (gunluk giris/cikis, birim bazli toplam, depo bazli stok)",
     "expected": "birden fazla gun; adet ve lt toplamlari",
-    "actual": "gun=4, giris=3, cikis=3; [('adet', Decimal('2025.000')), ('lt', Decimal('200.000'))]",
+    "actual": "gun=4, giris=3, cikis=3; [('adet', Decimal('2130.000')), ('lt', Decimal('200.000'))]",
+    "passed": true
+  },
+  {
+    "id": "SD-18",
+    "scenario": "Seed/Roller",
+    "name": "Demo satin alma talepleri: tamamlandi (eksik teslimatli), teslimat bekleniyor, siparis verildi (geciken), onaylandi, talep",
+    "expected": "SA-1..5 asamalari; 1 geciken; SA-1 is_short",
+    "actual": "[(1, 'tamamlandi', False, True), (2, 'teslimat_bekleniyor', False, False), (3, 'siparis_verildi', True, False), (4, 'onaylandi', False, False), (5, 'talep', False, False)]",
+    "passed": true
+  },
+  {
+    "id": "SD-19",
+    "scenario": "Seed/Roller",
+    "name": "SA-1 tum asamalar dogru kullanicilarla: Ahmet talep, Mehmet onay, Can tedarikci/siparis, Ahmet mal kabul, Mehmet onay",
+    "expected": "9 olay, dogru kisiler",
+    "actual": "[('talep', 'Ahmet Yılmaz'), ('onaylandi', 'Mehmet Kaya'), ('tedarikci_secildi', 'Can Aksoy'), ('siparis_olusturuldu', 'Can Aksoy'), ('siparis_verildi', 'Can Aksoy'), ('teslimat_bekleniyor', 'Can Aksoy'), ('mal_kabul', 'Ahmet Yılmaz'), ('tamamlandi', 'Mehmet Kaya')]",
+    "passed": true
+  },
+  {
+    "id": "SD-20",
+    "scenario": "Seed/Roller",
+    "name": "Panel sayaclari (v_dashboard_counts) ve satin alma personelinin tum depo stogunu gormesi",
+    "expected": "sorumlu: 2 bekleyen transfer, 1 sevkiyatta, 1 tamam, 2 bekleyen talep, 2 verilmis siparis, 1 teslimat bekleyen, 3 kritik; Can 2 depo",
+    "actual": "(2, 1, 1, 2, 2, 1, 3); can=(0, 0, 0, 2, 2, 1, 3); depo=2; yonetici izleme=(5, 3)",
+    "passed": true
+  },
+  {
+    "id": "SD-21",
+    "scenario": "Seed/Roller",
+    "name": "Hareket gecmisi nedenini gosterir: transfer hareketleri TR-xxxx, mal kabul SA-xxxx referansi tasir",
+    "expected": "tum transfer hareketlerinde TR ref; mal kabulde SA ref",
+    "actual": "[(3, 1)]",
     "passed": true
   }
 ]

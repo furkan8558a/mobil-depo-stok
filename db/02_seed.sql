@@ -1,10 +1,10 @@
--- SwiftStock sentetik ornek veri: katalog + acilis bakiyeleri (kullanici gerektirmez)
-insert into public.warehouses(code, name) values ('ANA', 'Ana Depo'), ('MAM', 'Mamul Deposu');
+-- SwiftStock sentetik ornek veri: katalog, tedarikciler + acilis bakiyeleri (kullanici gerektirmez)
+insert into public.warehouses(code, name) values ('ANA', 'Ana Depo'), ('BOA', 'Bakım-Onarım Ara Deposu');
 
 insert into public.locations(warehouse_id, code, description)
 select w.id, v.code, v.d from public.warehouses w
 join (values ('ANA','A-01-01','Baglanti elemanlari rafi'),('ANA','A-01-02','Rulman rafi'),('ANA','A-02-01','Sivi ve sarf malzeme rafi'),
-             ('MAM','B-01-01','Mamul rafi 1'),('MAM','B-01-02','Mamul rafi 2')) v(wc, code, d) on w.code = v.wc;
+             ('BOA','B-01-01','Bakim-onarim rafi 1'),('BOA','B-01-02','Bakim-onarim rafi 2')) v(wc, code, d) on w.code = v.wc;
 
 insert into public.products(sku, name, description, base_unit, allow_decimal, critical_level, barcode) values
   ('RLM-6204',  'Rulman 6204',        'Derin oluklu bilyali rulman, 20x47x14 mm, 2RS contali',       'adet', false, 40,  '8690000000011'),
@@ -32,3 +32,9 @@ insert into public.stock_transactions(tx_type, product_id, location_id, delta, e
 select 'acilis', p.id, l.id, o.qty, o.qty, p.base_unit, o.qty, 'Acilis bakiyesi (sentetik veri)'
   from _open o join public.products p on p.sku=o.sku join public.locations l on l.code=o.loc;
 drop table _open;
+
+-- Ornek tedarikciler (satin alma modulu icin; sentetik)
+insert into public.suppliers(name, contact_person, phone, email, address) values
+  ('Anadolu Rulman A.Ş.',      'Selim Arslan',  '0212 555 01 01', 'satis@anadolurulman.example',  'İstanbul / Tuzla OSB'),
+  ('Delta Endüstriyel Yağ',    'Gül Tekin',     '0232 555 02 02', 'siparis@deltayag.example',      'İzmir / Kemalpaşa'),
+  ('Marmara Bağlantı Elemanları', 'Okan Yurt',  '0262 555 03 03', 'info@marmarabaglanti.example',  'Kocaeli / Gebze');

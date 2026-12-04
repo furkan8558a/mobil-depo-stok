@@ -118,3 +118,11 @@ Ayrıntılı, tıklama düzeyinde anlatım **`DEPLOY.md`** dosyasındadır. Öze
 - **Demo HTML dosyası gerçek sistem değildir;** aynı kuralların tarayıcıda simülasyonudur.
 - **Performans ölçümü yereldir;** ağ gecikmesi içermez.
 - Savunmada her kararın gerekçesini sizin anlatabilmeniz gerekir; ödev bunu ölçer.
+
+
+## Güncelleme (son durum)
+
+- **Tamamlandı:** 5 aşamalı transfer, 8 aşamalı satın alma ve sipariş, Satın Alma Personeli rolü, tedarikçi/teklif/mal kabul, genişletilmiş kullanıcı yönetimi, demo HTML (tek giriş formu: kullanıcı adı + şifre; rol hesaptan gelir).
+- **Testler:** veritabanı 31/31, iş akışı 23/23, seed 21/21, kalıcılık 1/1, HTTP uçtan uca 18/18, demo 53/53; `tsc` temiz, `next build` 16 sayfa.
+- **Yapılmadı (ekip):** gerçek Supabase Auth girişi, gerçek tarayıcı/telefon testi, GitHub'a gönderme, Vercel yayını. Kapsam dışı: Realtime, çevrimdışı mod, kamera ile barkod.
+- **Sıradaki adımlar:** Git kurulumu → Supabase (5 kullanıcı, SQL 01→02→03) → GitHub (herkese açık depo) → Vercel (Root Directory = `app`, 2 ortam değişkeni) → canlı test → rapordaki köşeli alanları doldurma. Ayrıntı: `docs/DEPLOY.md`.

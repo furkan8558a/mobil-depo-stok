@@ -26,12 +26,12 @@ Kontrol: ayarlar kaydedildi.
 Kontrol: `select count(*) from products;` → 6.
 
 **1-4. Dört demo hesabı oluşturun** (*Authentication → Users → Add user → Create new user*; **Auto Confirm User** kutusunu işaretleyin). E-posta ve şifreleri `Demo_Hesaplari.txt` dosyasından alın:
-`ahmet.yilmaz@swiftstock.test`, `elif.demir@swiftstock.test`, `mehmet.kaya@swiftstock.test`, `ayse.celik@swiftstock.test`.
-Kontrol: Users listesinde 4 satır.
+`ahmet.yilmaz@swiftstock.test`, `elif.demir@swiftstock.test`, `mehmet.kaya@swiftstock.test`, `can.aksoy@swiftstock.test`, `ayse.celik@swiftstock.test`.
+Kontrol: Users listesinde 5 satır.
 
 **1-5. Rolleri ve demo hareketlerini yükleyin:** SQL Editor'de `db/03_demo_users.sql` dosyasını çalıştırın. Bu betik hesapları etkinleştirir, rol/depo yetkisi verir ve **gerçek iş kuralı fonksiyonlarıyla** demo hareketleri üretir.
-Kontrol: `select full_name, role, is_active from profiles;` → 4 satır, hepsi aktif; `select count(*) from stock_transactions;` → 10'dan fazla; `select count(*) from transfers;` → 5.
-> Hata "Önce Authentication > Users…" derse 1-4 eksiktir.
+Kontrol: `select full_name, role, is_active from profiles;` → 5 satır, hepsi aktif; `select count(*) from stock_transactions;` → 10'dan fazla; `select count(*) from transfers;` → 5.
+> Hata "Önce Authentication > Users…" derse 1-5 eksiktir.
 
 **1-6. API anahtarlarını alın** (*Project Settings → API Keys*):
 - **Project URL**
@@ -75,14 +75,14 @@ Tarayıcıda canlı adrese gidin; ikinci cihazda (telefon) aynısını yapın. S
 
 | # | Senaryo | Nasıl denenir? | Beklenen |
 |---|---|---|---|
-| 1–3 | Üç rolle giriş | `ahmet.yilmaz`, `mehmet.kaya`, `ayse.celik` + şifreler | Her biri kendi paneline girer; menüler role göre farklı |
-| 4 | Yetkili depo | Ahmet ile Stok Girişi → depo listesinde yalnız **Ana Depo** | Mamul Deposu seçilemez |
+| 1–4 | Dört rolle giriş | `ahmet.yilmaz`, `mehmet.kaya`, `can.aksoy`, `ayse.celik` + şifreler | Her biri kendi paneline girer; menüler role göre farklı (rol hesaptan gelir, giriş formu tek) |
+| 4 | Yetkili depo | Ahmet ile Stok Girişi → depo listesinde yalnız **Ana Depo** | Bakım-Onarım Ara Deposu seçilemez |
 | 5 | Ürün arama | Stok Sorgula → "rulman", "RLM-6204", olmayan "XYZ99" | 2 sonuç, 1 sonuç, "ürün bulunamadı" uyarısı |
 | 6–7 | Giriş / çıkış | Ahmet: Ana Depo, A-01-02, Rulman 6204 → **10 adet çıkış** | Stok **60 → 50**; yeni stok gösterilir; geçmişte "Ahmet Yılmaz" |
 | 8 | Yetersiz stok | Aynı rafta 9999 çıkış | Hata, stok değişmez |
 | 9 | Geçersiz miktar | 0, -5, boş | Reddedilir |
 | 10 | Çift gönderim | Telefonda uçak modu → Kaydet → "belirsiz" uyarısı → bağlantıyı açıp **aynı ekrandan** tekrar gönder | Stok yalnız bir kez değişir |
-| 11–12 | Transfer | Ahmet: Ana→Mamul transfer başlat (stok düşer, "Yolda"); **Elif** ile giriş → Transferler → Teslim al | Hedef stok artar; "Teslim alındı" |
+| 11–12 | Transfer (5 aşama) | Elif: yeni talep (Ana→Bakım-Onarım) → Mehmet **onayla** → Ahmet **hazırla**, **sevkiyata çıkar** (kaynak düşer, transit stok) → Elif **teslim al** | Her aşamada stepper ilerler; stok yalnız sevkiyat ve teslimde değişir |
 | 13 | İptal | Mehmet: yoldaki transferi gerekçeyle iptal | Kaynak rafa iade |
 | 14–15 | Sayım | Ahmet'te Sayım menüsü yok; Mehmet: sayım + gerekçesiz deneme + gerekçeli düzeltme | Gerekçesiz reddedilir |
 | 16 | Yönetici işlem | Ayşe: menüde giriş/çıkış/sayım yok | Yalnız izleme |
@@ -92,7 +92,10 @@ Tarayıcıda canlı adrese gidin; ikinci cihazda (telefon) aynısını yapın. S
 | 21 | Mobil | Telefonda temel işlemler + menü + Geri tuşu | Sorunsuz |
 | 22 | Yetkisiz erişim | Tarayıcı konsolundan (F12) rol/stok güncelleme isteği | Reddedilir |
 
-Kullanıcı yönetimi: Ayşe → Kullanıcı Yönetimi → yeni hesap oluştur (pasif) → rol ve depo ata → aktif yap → o hesapla giriş dene.
+| 23 | Satın alma (8 aşama) | Ahmet: yeni talep → Mehmet **onayla** → Can: 2 teklif ekle, birini seç, sipariş oluştur, **siparişi ver**, teslimat bekleniyor → Ahmet: **mal kabul** (hasarlı gir) → Mehmet **onayla** | Stok yalnız mal kabulde artar (teslim − hasarlı); SA kaydı tamamlandı |
+| 24 | Rol kısıtı | Ahmet teklif/tedarikçi ekrana giremez; Can talebi onaylayamaz, mal kabul yapamaz | Reddedilir |
+
+Kullanıcı yönetimi: Ayşe → Kullanıcı Yönetimi → yeni hesap (rol ve departman oluştururken seçilir; Auth hesabı otomatik açılır) → depo yetkisi ata → aktif yap → o hesapla giriş dene.
 
 ## Faz 6 — Raporu tamamlayın (30 dk)
 1. `docs/Proje_Raporu.docx`: kapaktaki **ekip bilgileri, canlı URL, GitHub bağlantısı, şifreler** alanlarını doldurun.

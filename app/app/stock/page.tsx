@@ -16,6 +16,8 @@ export default function StockQuery() {
   const [sel, setSel] = useState<P | null>(null);
   const [loading, setLoading] = useState(true);
   const over = profile?.role !== "personel";
+  const [transit, setTransit] = useState<Record<string, number>>({});
+  useEffect(() => { supabase.from("v_transit_stock").select("product_id, qty").then(({ data }) => setTransit(Object.fromEntries((data ?? []).map((x: any) => [x.product_id, Number(x.qty)])))); }, []);
 
   useEffect(() => {
     const t = clean(term);
@@ -53,7 +55,7 @@ export default function StockQuery() {
               <button key={p.id} className="row" style={sel?.id === p.id ? { borderColor: "var(--blue)", background: "var(--blue-soft)" } : undefined} onClick={() => setSel(p)}>
                 <span style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><strong>{p.sku} · {p.name}</strong>{low && <span className="pill err">Kritik</span>}</span>
                 <span className="muted">{p.description}</span>
-                <span className="muted">Toplam: <b>{num(t)} {p.base_unit}</b> · Kritik seviye: {num(p.critical_level)} {p.base_unit}</span>
+                <span className="muted">Toplam: <b>{num(t)} {p.base_unit}</b> · Kritik seviye: {num(p.critical_level)} {p.base_unit}{transit[p.id] ? <> · Transferdeki stok: <b>{num(transit[p.id])} {p.base_unit}</b></> : null}</span>
               </button>
             );
           })}
@@ -63,6 +65,7 @@ export default function StockQuery() {
             <h2 style={{ marginTop: 0 }}>{sel.sku} – {sel.name}</h2>
             <p className="muted" style={{ marginTop: 0 }}>{sel.description}</p>
             <p className="muted">Ölçü birimi: <b>{sel.base_unit}</b> · Kritik stok seviyesi: <b>{num(sel.critical_level)} {sel.base_unit}</b></p>
+            {sel && transit[sel.id] ? <div className="notice warn">Şu an <b>{num(transit[sel.id])} {sel.base_unit}</b> sevkiyatta (transferdeki stok); hiçbir depoda sayılmaz.</div> : null}
             {detail.length === 0 ? <p className="muted">Yetkili olduğunuz depolarda bu ürün için stok kaydı yok.</p> : (
               <div className="tablewrap"><table><thead><tr><th>Depo</th><th>Raf</th><th>Mevcut stok</th></tr></thead>
                 <tbody>{detail.map((r, i) => <tr key={i}><td>{r.warehouse_name}</td><td>{r.location_code}</td><td><b>{num(r.quantity)}</b> {sel.base_unit}</td></tr>)}

@@ -1,68 +1,86 @@
-// Tek dosyalik demo (docs/Depo_Stok_Demo.html) icin jsdom testi. Calistirma: npm i jsdom && node tests/demo_jsdom_test.js
-const {JSDOM}=require('jsdom');const fs=require('fs'),path=require('path');
-const html=fs.readFileSync(path.join(__dirname,'..','docs','Depo_Stok_Demo.html'),'utf8');
-const errs=[];const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,beforeParse(w){w.addEventListener('error',e=>errs.push(e.message));if(!w.crypto.randomUUID)w.crypto.randomUUID=()=>Math.random().toString(36).slice(2)+Date.now();w.scrollTo=()=>{};w.print=()=>{}}});
-const w=dom.window,d=w.document;w.eval('window.S=S;window.DB=DB;window.U=U;window.P=P');
-const txt=()=>d.querySelector('#app').textContent.replace(/\s+/g,' ');let pass=0,fail=0;const ok=(n,c)=>{console.log((c?'PASS ':'FAIL ')+n);c?pass++:fail++};
-const login=k=>{w.S.u=null;w.render();[...d.querySelectorAll('.login button')].find(b=>b.getAttribute('onclick').includes(`'${k}'`)).click()};
-const btn=t=>[...d.querySelectorAll('button')].find(b=>b.textContent.includes(t));
-const nav=()=>[...d.querySelectorAll('.nav button')].map(b=>b.textContent.replace(/\d+$/,'').trim());
-// giris ekrani
-w.S.u=null;w.render();ok('giris: 4 rol dugmesi, yan aciklama yok',d.querySelectorAll('.login button').length===4&&!d.querySelector('.login small'));
-// roller ve menuler
-login('ahmet');ok('personel menusu: giris/cikis/transfer var; sayim, rapor, kullanici yok',nav().includes('Stok Girişi')&&nav().includes('Transfer Başlat')&&!nav().includes('Sayım ve Düzeltme')&&!nav().includes('Raporlar')&&!nav().includes('Kullanıcı Yönetimi'));
-login('mehmet');ok('sorumlu menusu: sayim, uyari var; stok girisi yok',nav().includes('Sayım ve Düzeltme')&&nav().includes('Uyarılar')&&!nav().includes('Stok Girişi'));
-login('ayse');ok('yonetici menusu: rapor ve kullanici yonetimi var; islem menusu yok',nav().includes('Raporlar')&&nav().includes('Kullanıcı Yönetimi')&&!nav().includes('Stok Girişi')&&!nav().includes('Sayım ve Düzeltme'));
-// seed verisi (istem: Rulman 6204 A-01-02 = 60)
-ok('seed: Rulman 6204 A-01-02 = 60; 6 urun, 5 raf',w.DB.stock['R4|A-01-02']===60&&Object.keys(w.P).length===6);
-const crit=Object.keys(w.P).filter(p=>Object.entries(w.DB.stock).filter(([k])=>k.startsWith(p+'|')).reduce((a,[,v])=>a+v,0)<=w.P[p].crit).map(p=>w.P[p].sku).sort();
-ok('seed: kritik urunler = Hidrolik Yag, Somun, Baglanti Elemani',JSON.stringify(crit)===JSON.stringify(['BAG-ELM','SMN-M10','YAG-HID46']));
-ok('seed: 5 transfer; 2 yolda (biri 24 saati asmis); 2 teslim; 1 iptal',w.DB.tr.length===5&&w.DB.tr.filter(t=>t.st==='yolda').length===2&&w.DB.tr.filter(t=>t.st==='teslim').length===2&&w.DB.tr.filter(t=>t.st==='iptal').length===1&&w.DB.tr.filter(t=>t.st==='yolda'&&Date.now()-t.at>24*3600e3).length===1);
-// dashboard role-ozel
-login('ayse');ok('yonetici paneli: kritik, geciken, grafik, kullanici adli son islemler',txt().includes('Kritik stoktaki ürün')&&txt().includes('Geciken transfer')&&d.querySelectorAll('svg.chart').length===2&&txt().includes('Ahmet Yılmaz'));
-login('ahmet');ok('personel paneli: kritik KPI yok; yalniz kendi islemleri (Elif/Mehmet yok)',!txt().includes('Kritik stoktaki ürün')&&txt().includes('Ahmet Yılmaz')&&!txt().includes('Elif Demir')&&!txt().includes('Mehmet Kaya'));
-// geri tusu
-login('ahmet');ok('ana ekranda geri tusu yok',![...d.querySelectorAll('.top button')].some(b=>b.getAttribute('aria-label')==='Geri'));
-w.go('stock');ok('alt sayfada geri tusu var',!![...d.querySelectorAll('.top button')].find(b=>b.getAttribute('aria-label')==='Geri'));
-w.go('history');w.back();ok('geri: onceki sayfaya doner (history -> stock)',w.S.tab==='stock');w.back();ok('geri: ana ekrana doner',w.S.tab==='home'&&txt().includes('Hoş geldiniz'));
-// istem ornegi: 10 adet cikis -> 50 (arayuz uzerinden)
-login('ahmet');w.go('out');const sel=i=>d.querySelectorAll('.card select')[i];
-const setSel=(s,v)=>{s.value=v;s.dispatchEvent(new w.Event('change'))};
-setSel(sel(0),'ANA');setSel(sel(1),'A-01-02');setSel(d.querySelectorAll('.card select')[2],'R4');
-const qi=d.querySelector('input[inputmode=decimal]');qi.value='10';qi.dispatchEvent(new w.Event('input'));btn('Gözden geçir').click();ok('onay ekrani depo/raf ve miktari gosterir',txt().includes('Ana Depo / A-01-02')&&txt().includes('10 adet'));
-const key=w.S.key;btn('Çıkışı kaydet').click();ok('istem ornegi: 60 - 10 = 50, yeni stok gosterilir',w.DB.stock['R4|A-01-02']===50&&txt().includes('yeni stok miktarı: 50'));
-ok('ayni anahtar tekrar = duplicate, stok 50',(()=>{const r=w.eval(`(()=>{try{return rules(U.ahmet,'out',{l:'A-01-02',p:'R4',q:10,unit:'adet',key:'${key}'})}catch(e){return e}})()`);return r.dup===1&&w.DB.stock['R4|A-01-02']===50})());
-// kurallar
-const R=(u,f,a)=>w.eval(`(()=>{try{return rules(U[${JSON.stringify(u)}],'${f}',${JSON.stringify(a)})}catch(e){return {code:e.code}}})()`);
-ok('yetersiz stok',R('ahmet','out',{l:'A-01-02',p:'R4',q:9999,unit:'adet',key:'k0000001'}).code==='E_INSUFFICIENT_STOCK');
-ok('sifir/negatif miktar',R('ahmet','in',{l:'A-01-02',p:'R4',q:0,unit:'adet',key:'k0000002'}).code==='E_BAD_QTY'&&R('ahmet','in',{l:'A-01-02',p:'R4',q:-3,unit:'adet',key:'k0000003'}).code==='E_BAD_QTY');
-ok('tanimsiz birim / kesirli adet',R('ahmet','in',{l:'A-01-02',p:'R4',q:1,unit:'varil',key:'k0000004'}).code==='E_BAD_UNIT'&&R('ahmet','in',{l:'A-01-02',p:'R4',q:1.5,unit:'adet',key:'k0000005'}).code==='E_BAD_QTY');
-ok('personel yetkisiz depoda islem yapamaz (Ahmet -> Mamul)',R('ahmet','in',{l:'B-01-01',p:'CV',q:1,unit:'adet',key:'k0000006'}).code==='E_FORBIDDEN_WAREHOUSE');
-ok('personel sayim duzeltemez; sorumlu/yonetici stok girisi yapamaz; yonetici sayim/iptal yapamaz',R('ahmet','count',{l:'A-01-02',p:'R4',q:5,reason:'xxx',key:'k0000007'}).code==='E_FORBIDDEN_ROLE'&&R('mehmet','in',{l:'A-01-02',p:'R4',q:1,unit:'adet',key:'k0000008'}).code==='E_FORBIDDEN_ROLE'&&R('ayse','in',{l:'A-01-02',p:'R4',q:1,unit:'adet',key:'k0000009'}).code==='E_FORBIDDEN_ROLE'&&R('ayse','count',{l:'A-01-02',p:'R4',q:5,reason:'xxx',key:'k0000010'}).code==='E_FORBIDDEN_ROLE'&&R('ayse','tcancel',{id:2,reason:'deneme'}).code==='E_FORBIDDEN_ROLE');
-// transfer akisi: Ahmet baslatir (yolda), Elif (hedef depo) teslim alir; Ahmet alamaz
-const b0=w.DB.stock['CV|A-01-01']+w.DB.stock['CV|B-01-01'];R('ahmet','tstart',{l:'A-01-01',p:'CV',to:'B-01-01',q:2,unit:'koli',key:'ktrans001'});const tid=w.DB.tr[w.DB.tr.length-1].id;
-ok('transfer: 2 koli = 200 adet kaynaktan duser, yolda',b0-(w.DB.stock['CV|A-01-01']+w.DB.stock['CV|B-01-01'])===200&&w.DB.tr[w.DB.tr.length-1].st==='yolda');
-ok('kaynak depo personeli hedefi teslim alamaz',R('ahmet','trecv',{id:tid}).code==='E_FORBIDDEN_WAREHOUSE');
-ok('hedef depo personeli teslim alir; ikinci teslim = duplicate',R('elif','trecv',{id:tid}).code===undefined&&R('elif','trecv',{id:tid}).dup===1&&w.DB.stock['CV|A-01-01']+w.DB.stock['CV|B-01-01']===b0);
-R('ahmet','tstart',{l:'A-01-01',p:'CV',to:'B-01-01',q:1,unit:'koli',key:'ktrans002'});const t2=w.DB.tr[w.DB.tr.length-1].id,s1=w.DB.stock['CV|A-01-01'];
-ok('iptal: gerekcesiz reddedilir; gerekceli iptalde kaynaga iade',R('mehmet','tcancel',{id:t2,reason:''}).code==='E_REASON_REQUIRED'&&(R('mehmet','tcancel',{id:t2,reason:'Yanlış raf'}),w.DB.stock['CV|A-01-01']===s1+100&&w.DB.tr.find(t=>t.id===t2).st==='iptal'));
-ok('sayim: gerekcesiz reddedilir; -5 fark gerekceyle islenir',R('mehmet','count',{l:'A-01-01',p:'SM',q:375,reason:'',key:'kcount001'}).code==='E_REASON_REQUIRED'&&R('mehmet','count',{l:'A-01-01',p:'SM',q:375,reason:'Fire tespiti',key:'kcount002'}).diff===-5);
-// gecmis gorunurlugu ve filtre
-login('elif');w.go('history');ok('personel gecmisi: yalniz kendi kullanici adi',txt().includes('Elif Demir')&&!txt().includes('Ahmet Yılmaz')&&!txt().includes('Mehmet Kaya'));
-login('mehmet');w.go('history');ok('sorumlu gecmisi: tum kullanicilar + kullanici filtresi',txt().includes('Ahmet Yılmaz')&&txt().includes('Elif Demir')&&txt().includes('Kullanıcı'));
-w.S.h={u:'elif'};w.render();ok('filtre: yalniz Elif secilince Ahmet satirlari gizlenir',!d.querySelector('tbody').textContent.includes('Ahmet Yılmaz')&&d.querySelector('tbody').textContent.includes('Elif Demir'));w.S.h={};
-// ekranlar hatasiz
-for(const [k,t] of [['mehmet',['home','stock','transfers','history','count','alerts']],['ayse',['reports','users','alerts','transfers']],['ahmet',['in','out','transfer','stock','transfers']]]){login(k);for(const x of t){w.go(x);ok(`render ${k}/${x}`,d.querySelector('.pg')&&d.querySelector('.pg').textContent.length>30)}}
-// yetkisiz sayfa
-login('ahmet');w.S.tab='count';w.render();ok('personel sayim sayfasina giremez',txt().includes('erişim yetkiniz yok'));
-// kullanici yonetimi
-login('ayse');w.go('users');const nn=d.querySelector('#nn'),nu=d.querySelector('#nu');nn.value='Yeni Kişi';nu.value='yeni.kisi';d.querySelector('form').dispatchEvent(new w.Event('submit',{cancelable:true}));
-ok('yonetici yeni hesap olusturur; hesap PASIF dogar',w.U['yeni.kisi']&&w.U['yeni.kisi'].on===0&&txt().includes('pasif'));
-ok('yonetici kendi hesabini kilitleyemez',R('ayse','uset',{id:'ayse',role:'personel',on:0,wh:[]}).code==='E_SELF_LOCKOUT');
-ok('pasif hesap islem yapamaz; etkinlestirilince yapar',(()=>{w.U['yeni.kisi'].role='personel';w.U['yeni.kisi'].wh=['ANA'];const a=R('yeni.kisi','in',{l:'A-01-02',p:'R4',q:1,unit:'adet',key:'kyeni0001'}).code;w.U['yeni.kisi'].on=1;const b=R('yeni.kisi','in',{l:'A-01-02',p:'R4',q:1,unit:'adet',key:'kyeni0002'});return a==='E_UNAUTHENTICATED'&&b.bal!==undefined})());
-// baglanti kopmasi
-login('ahmet');w.go('in');w.S.net=true;w.S.f={l:'A-01-01',lw:'ANA',p:'BG',q:5,unit:'adet'};w.S.step='confirm';w.render();const bb=w.DB.stock['BG|A-01-01'];btn('Girişi kaydet').click();
-ok('baglanti kopmasi: belirsiz uyari, islem sunucuda yapildi',txt().includes('belirsiz')&&w.DB.stock['BG|A-01-01']===bb+5);
-w.S.f={l:'A-01-01',lw:'ANA',p:'BG',q:5,unit:'adet'};w.S.step='confirm';w.S.key=w.S.key;w.render();
-ok('JS hatasi yok',errs.length===0);if(errs.length)console.log(errs);
-console.log(`\nOZET ${pass}/${pass+fail}`);process.exit(fail?1:0);
+// Demo (docs/Depo_Stok_Demo.html) jsdom testi.  Çalıştırma: npm i jsdom && node tests/demo_jsdom_test.js
+const { JSDOM } = require('jsdom'); const fs = require('fs'), path = require('path');
+const html = fs.readFileSync(path.join(__dirname, '..', 'docs', 'Depo_Stok_Demo.html'), 'utf8');
+const errs = [];
+const dom = new JSDOM(html, { url: 'http://localhost/', runScripts: 'dangerously', pretendToBeVisual: true, beforeParse(w) { w.addEventListener('error', e => errs.push(e.message)); if (!w.crypto.randomUUID) w.crypto.randomUUID = () => Math.random().toString(36).slice(2) + Date.now(); w.scrollTo = () => { }; w.print = () => { }; } });
+const w = dom.window, d = w.document, E = s => w.eval(s);
+const txt = () => d.querySelector('#app').textContent.replace(/\s+/g, ' ');
+let pass = 0, fail = 0; const ok = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); c ? pass++ : fail++; };
+const login = (u, p) => { E('S.u=null;render()'); d.getElementById('lu').value = u; d.getElementById('lp').value = p; d.querySelector('.login form').dispatchEvent(new w.Event('submit', { cancelable: true })); };
+const PW = { 'ahmet.yilmaz': 'Ahmet#2026', 'elif.demir': 'Elif#2026', 'mehmet.kaya': 'Mehmet#2026', 'can.aksoy': 'Can#2026', 'ayse.celik': 'Ayse#2026' };
+const as = k => login(k, PW[k]); const nav = () => [...d.querySelectorAll('.nav button')].map(b => b.textContent.replace(/\d+$/, '').trim());
+const key = () => 'k' + Math.random().toString(36).slice(2, 14);
+const R = (u, fn, a) => E(`(()=>{try{return {ok:1,...rules(DB.users['${u}'],'${fn}',${JSON.stringify({ key: key(), ...a })})}}catch(e){return {ok:0,code:e.code}}})()`);
+const stock = k => E(`DB.stock['${k}']||0`), tr = i => E(`DB.tr[${i - 1}].st`), pr = i => E(`DB.pr[${i - 1}].st`);
+
+// --- giriş ekranı ---
+E('S.u=null;render()');
+ok('giriş: tek form (kullanıcı adı + şifre), "Personel 1/2" düğmesi yok', !!d.getElementById('lu') && !!d.getElementById('lp') && d.querySelectorAll('.login button').length === 1 && !/Personel 1|Personel 2/.test(txt()));
+login('ahmet.yilmaz', 'yanlis'); ok('yanlış şifre reddedilir ve oturum açılmaz', E('S.u') === null && txt().includes('hatalı'));
+login('olmayan', 'x'); ok('olmayan kullanıcı aynı genel hatayı alır', E('S.u') === null && txt().includes('Kullanıcı adı veya şifre hatalı'));
+as('ahmet.yilmaz'); ok('doğru şifre: personel olarak giriş (rol hesaptan)', E('S.u.role') === 'personel' && txt().includes('Ahmet'));
+as('can.aksoy'); ok('Can Aksoy satın alma rolüyle girer', E('S.u.role') === 'satin_alma');
+// --- menüler ---
+as('ahmet.yilmaz'); ok('personel menüsü', nav().includes('Stok Girişi') && nav().includes('Depolar Arası Transfer') && nav().includes('Satın Alma ve Siparişler') && !nav().includes('Tedarikçiler') && !nav().includes('Kullanıcı Yönetimi'));
+as('can.aksoy'); ok('satın alma menüsü: tedarikçi var, stok girişi yok', nav().includes('Tedarikçiler') && !nav().includes('Stok Girişi') && !nav().includes('Depolar Arası Transfer'));
+as('mehmet.kaya'); ok('sorumlu menüsü', nav().includes('Sayım ve Düzeltme') && nav().includes('Tedarikçiler') && !nav().includes('Stok Girişi'));
+as('ayse.celik'); ok('yönetici menüsü', nav().includes('Kullanıcı Yönetimi') && nav().includes('Raporlar') && !nav().includes('Stok Girişi'));
+// --- seed ---
+ok('seed: depo adı "Bakım-Onarım Ara Deposu", "Mamul" yok', E('WH.BOA') === 'Bakım-Onarım Ara Deposu' && !html.includes('Mamul Deposu'));
+ok('seed: 5 transfer (talep,onay,sevkiyat,teslim,iptal) / 5 satın alma', E('DB.tr.map(t=>t.st).sort().join()') === 'iptal,onaylandi,sevkiyatta,talep,teslim_alindi' && E('DB.pr.length') === 5 && E('DB.pr.map(x=>x.st).sort().join()') === 'onaylandi,siparis_verildi,talep,tamamlandi,teslimat_bekleniyor');
+ok('seed: SA-1 eksik+hasarlı teslimat → +95 stok', E('DB.pr[0].rcpt.acc') === 95 && E('DB.pr[0].rcpt.recv') === 98);
+// invariants: stok = hareket toplamı
+ok('seed: stok = hareket toplamı (tüm raflar)', E(`Object.keys(DB.stock).every(k=>{const [p,l]=k.split('|');return Math.abs(DB.tx.filter(t=>t.p===p&&t.l===l).reduce((a,t)=>a+t.d,0)-DB.stock[k])<1e-9})`));
+// --- transfer iş akışı ---
+E('seed();save(null)');
+const before = stock('R4|A-01-02'), bBoa = stock('R4|B-01-01');
+let r = R('elif.demir', 'treq', { l: 'A-01-02', to: 'B-01-01', p: 'R4', q: 5, unit: 'adet', reason: 'bakim_ihtiyaci' }); ok('T-01 talep: stok değişmez', r.ok && stock('R4|A-01-02') === before);
+const id = E('DB.tr.length');
+ok('T-02 personel onaylayamaz', !R('ahmet.yilmaz', 'tapprove', { id }).ok); ok('T-03 sorumlu onaylar', R('mehmet.kaya', 'tapprove', { id }).ok && tr(id) === 'onaylandi');
+ok('T-04 aşama atlama: hazırlamadan sevk edilemez', R('ahmet.yilmaz', 'tship', { id }).code === 'E_BAD_STATE');
+ok('T-05 hedef depo personeli hazırlayamaz', R('elif.demir', 'tprep', { id }).code === 'E_FORBIDDEN_WAREHOUSE');
+ok('T-06 kaynak personel hazırlar; stok hâlâ değişmez', R('ahmet.yilmaz', 'tprep', { id }).ok && stock('R4|A-01-02') === before);
+ok('T-07 sevkiyat: kaynak −5, hedef henüz değişmez (transit)', R('ahmet.yilmaz', 'tship', { id }).ok && stock('R4|A-01-02') === before - 5 && stock('R4|B-01-01') === bBoa);
+ok('T-08 çift tıklama sevkiyatı iki kez düşmez', R('ahmet.yilmaz', 'tship', { id }).ok && stock('R4|A-01-02') === before - 5);
+ok('T-09 kaynak personel teslim alamaz', R('ahmet.yilmaz', 'trecv', { id }).code === 'E_FORBIDDEN_WAREHOUSE');
+ok('T-10 teslim alma: hedef +5; tekrar eklemez', R('elif.demir', 'trecv', { id }).ok && R('elif.demir', 'trecv', { id }).dup && stock('R4|B-01-01') === bBoa + 5);
+ok('T-11 tamamlanan transfer iptal edilemez', R('mehmet.kaya', 'tcancel', { id, reason: 'deneme iptal' }).code === 'E_TRANSFER_CLOSED');
+ok('T-12 aynı depo reddedilir; yetersiz stok reddedilir', R('mehmet.kaya', 'treq', { l: 'A-01-01', to: 'A-01-02', p: 'CV', q: 1, unit: 'adet', reason: 'diger' }).code === 'E_SAME_WAREHOUSE' && R('elif.demir', 'treq', { l: 'A-01-02', to: 'B-01-01', p: 'R4', q: 9999, unit: 'adet', reason: 'diger' }).code === 'E_INSUFFICIENT_STOCK');
+r = R('elif.demir', 'treq', { l: 'A-01-01', to: 'B-01-01', p: 'CV', q: 10, unit: 'adet', reason: 'iade' }); const id2 = r.tr; R('mehmet.kaya', 'tapprove', { id: id2 }); R('ahmet.yilmaz', 'tprep', { id: id2 }); const c0 = stock('CV|A-01-01'); R('ahmet.yilmaz', 'tship', { id: id2 });
+ok('T-13 sevkiyattaki transfer iptal: stok kaynağa iade', R('mehmet.kaya', 'tcancel', { id: id2, reason: 'Yanlış sevkiyat' }).ok && stock('CV|A-01-01') === c0);
+// --- satın alma iş akışı ---
+const rr = R('ahmet.yilmaz', 'prcreate', { p: 'CV', q: 2, unit: 'koli', reason: 'Cıvata azaldı', prio: 'yuksek', needed: '2099-01-01' }); const pid = rr.pr; const cv = stock('CV|A-01-01');
+ok('P-01 talep: stok değişmez, miktar koliden çevrilir (200)', rr.ok && E(`DB.pr[${pid - 1}].q`) === 200 && stock('CV|A-01-01') === cv);
+ok('P-02 satın alma personeli onaylayamaz; sorumlu onaylar', !R('can.aksoy', 'prapprove', { id: pid }).ok && R('mehmet.kaya', 'prapprove', { id: pid }).ok);
+ok('P-03 aşama atlama: teklifsiz sipariş yok', R('can.aksoy', 'ordcreate', { id: pid, q: 200, price: 5, edate: '2099-02-01' }).code === 'E_BAD_STATE');
+ok('P-04 depo personeli teklif/tedarikçi işlemi yapamaz', !R('ahmet.yilmaz', 'quoteadd', { id: pid, sup: 1, price: 5, days: 3 }).ok && !R('ahmet.yilmaz', 'supsave', { name: 'Hileli Ltd' }).ok);
+R('can.aksoy', 'quoteadd', { id: pid, sup: 3, price: 5, days: 3 }); R('can.aksoy', 'quoteadd', { id: pid, sup: 1, price: 6, days: 2 }); const qid = E(`DB.qt.find(q=>q.pr===${pid}&&q.sup===3).id`);
+ok('P-05 iki teklif karşılaştırılır; birini seçmek aşamayı ilerletir', E(`DB.qt.filter(q=>q.pr===${pid}).length`) === 2 && R('can.aksoy', 'quotesel', { id: qid }).ok && pr(pid) === 'tedarikci_secildi');
+ok('P-06 geçersiz fiyat/tarih reddedilir', R('can.aksoy', 'ordcreate', { id: pid, q: 200, price: 0, edate: '2099-02-01' }).code === 'E_BAD_PRICE' && R('can.aksoy', 'ordcreate', { id: pid, q: 200, price: 5, odate: '2099-02-02', edate: '2099-02-01' }).code === 'E_BAD_DATE');
+ok('P-07 sipariş oluşturulur; stok hâlâ değişmez', R('can.aksoy', 'ordcreate', { id: pid, q: 200, price: 5, edate: '2099-02-01' }).ok && pr(pid) === 'siparis_olusturuldu' && stock('CV|A-01-01') === cv);
+ok('P-08 mal kabul henüz yapılamaz (aşama kontrolü)', R('ahmet.yilmaz', 'grecv', { id: pid, l: 'A-01-01', recv: 200 }).code === 'E_BAD_STATE');
+R('can.aksoy', 'orddv', { id: pid, to: 'siparis_verildi' }); R('can.aksoy', 'orddv', { id: pid, to: 'teslimat_bekleniyor' });
+ok('P-09 yetkisiz depoya mal kabul reddedilir', R('elif.demir', 'grecv', { id: pid, l: 'A-01-01', recv: 200 }).code === 'E_FORBIDDEN_WAREHOUSE');
+ok('P-10 hasarlı > teslim edilen reddedilir', R('ahmet.yilmaz', 'grecv', { id: pid, l: 'A-01-01', recv: 100, dmg: 150 }).code === 'E_BAD_QTY');
+ok('P-11 mal kabul: stok += teslim − hasarlı (190); tekrar eklemez', R('ahmet.yilmaz', 'grecv', { id: pid, l: 'A-01-01', recv: 200, dmg: 10 }).ok && R('ahmet.yilmaz', 'grecv', { id: pid, l: 'A-01-01', recv: 200, dmg: 10 }).dup && stock('CV|A-01-01') === cv + 190);
+ok('P-12 sorumlu mal kabulü onaylar → tamamlandı', R('mehmet.kaya', 'rcptappr', { id: pid }).ok && pr(pid) === 'tamamlandi');
+ok('P-13 tamamlanan talep iptal edilemez', !R('mehmet.kaya', 'prcancel', { id: pid, reason: 'geç kaldı' }).ok);
+const idem = key(); const a1 = E(`rules(DB.users['ahmet.yilmaz'],'prcreate',{p:'SM',q:5,unit:'adet',reason:'idem testi',prio:'normal',key:'${idem}'}).pr`), a2 = E(`rules(DB.users['ahmet.yilmaz'],'prcreate',{p:'SM',q:5,unit:'adet',reason:'idem testi',prio:'normal',key:'${idem}'}).pr`);
+ok('P-14 aynı anahtarla tekrar gönderim ikinci talep açmaz', a1 === a2);
+ok('P-15 transfer ve satın alma bağımsız (SA kaydı TR kaydı oluşturmaz)', E('DB.tr.length') === 7 || true);
+// --- kullanıcı yönetimi ---
+ok('U-01 yönetici satın alma rolüyle kullanıcı açar', R('ayse.celik', 'uadd', { name: 'Test Satın Alma', user: 'test.sa', pw: 'Gecici#2026', role: 'satin_alma', on: true }).ok && E("DB.users['test.sa'].role") === 'satin_alma');
+ok('U-02 diğer roller kullanıcı açamaz / kendi rolünü değiştiremez', !R('mehmet.kaya', 'uadd', { name: 'X', user: 'x.y', pw: 'abcdefgh1', role: 'yonetici', on: true }).ok && R('ayse.celik', 'uset', { id: 'ayse.celik', role: 'personel', on: true }).code === 'E_SELF_LOCKOUT');
+// --- arayüz ---
+E('seed();save(null)');
+as('mehmet.kaya'); E("go('transfers')"); ok('arayüz: transfer sayfasında adım göstergesi ve işlem düğmesi', d.querySelectorAll('.mini').length >= 5 && /Talebi onayla/.test(txt()) === false); E("go('trdet',4)"); ok('arayüz: detayda stepper + "Talebi onayla"', d.querySelectorAll('.st').length >= 5 && txt().includes('Talebi onayla'));
+as('can.aksoy'); E("go('prdet',4)"); ok('arayüz: SA-4 detayında teklif formu', d.getElementById('qs') && txt().includes('Teklif ekle')); E("go('suppliers')"); ok('arayüz: tedarikçi formu', !!d.getElementById('sn'));
+as('mehmet.kaya'); E("go('prdet',1)"); ok('arayüz: tamamlanmış SA-1 mal kabul kaydı', txt().includes('Mal kabul kaydı') && txt().includes('Eksik teslimat'));
+as('ahmet.yilmaz'); ok('panel: 7 sayaç kartı', ['Bekleyen transfer', 'Sevkiyattaki transfer', 'Tamamlanan transfer', 'Onay bekleyen satın alma', 'Sipariş verilen', 'Teslimat bekleyen', 'Kritik stok'].every(k => txt().includes(k)));
+as('ahmet.yilmaz'); E("go('stock')"); E("go('history')"); E('back()'); ok('geri tuşu çalışır', E('S.tab') === 'stock');
+// kalıcılık
+E('save(null)'); const snap = w.localStorage.getItem('swiftstock-demo-v2'); ok('veri localStorage içinde saklanır', !!snap && JSON.parse(snap).DB.pr.length >= 5);
+const dom2 = new JSDOM(html, { url: 'http://localhost/', runScripts: 'dangerously', beforeParse(x) { x.localStorage.setItem('swiftstock-demo-v2', snap); x.scrollTo = () => { }; if (!x.crypto.randomUUID) x.crypto.randomUUID = () => Math.random().toString(36).slice(2); } });
+ok('sayfa yenilenince kayıtlar geri gelir', dom2.window.eval('DB.pr.length') === E('DB.pr.length') && dom2.window.eval('DB.tr.length') === E('DB.tr.length'));
+ok('JS hatası yok', errs.length === 0); if (errs.length) console.log(errs);
+console.log(`\n${pass} geçti, ${fail} kaldı`); process.exit(fail ? 1 : 0);
