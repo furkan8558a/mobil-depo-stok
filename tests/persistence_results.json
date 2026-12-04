@@ -1,0 +1,10 @@
+[
+  {
+    "id": "PT-01",
+    "scenario": "Kalicilik",
+    "name": "PostgreSQL sunucusu yeniden baslatildiktan sonra stok, hareket, transfer ve kullanici verisi korunur",
+    "expected": "oncesi = sonrasi (stok ozeti, hareket sayisi/toplami, transfer, profil)",
+    "actual": "oncesi=('2be43c9e00d50377', 23, 2225.0, 5, 4); sonrasi=('2be43c9e00d50377', 23, 2225.0, 5, 4)",
+    "passed": true
+  }
+]

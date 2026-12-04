@@ -2,29 +2,29 @@
   {
     "id": "API-01",
     "name": "Urun arama: kod, ad, barkod ile bulunur; olmayan kod bos doner (SEN-01)",
-    "expected": "1,1,1,0 sonuc; birim listesi gelir",
-    "actual": "1,1,1,0; birimler=[{\"unit\":\"koli\",\"factor\":20}]",
+    "expected": "1, 2 (6204+6205), 1, 0 sonuc; birim listesi gelir",
+    "actual": "1,2,1,0; birimler=[{\"unit\":\"koli\",\"factor\":20}]",
     "passed": true
   },
   {
     "id": "API-02",
     "name": "callRpc ile stok girisi (2 koli = 40 adet)",
     "expected": "ok, stok +40",
-    "actual": "ok, stok 60->100",
+    "actual": "ok, stok 40->80",
     "passed": true
   },
   {
     "id": "API-03",
     "name": "Yetersiz stok hatasi HTTP uzerinden gelir ve Turkce mesaja cevrilir (SEN-02)",
     "expected": "code=E_INSUFFICIENT_STOCK, mesaj 'Yetersiz stok' icerir",
-    "actual": "E_INSUFFICIENT_STOCK: Yetersiz stok, işlem yapılmadı. Miktarı düşürün veya sayım yapın. Mevcut: 100, istenen: 99999.",
+    "actual": "E_INSUFFICIENT_STOCK: Yetersiz stok, işlem yapılmadı. Miktarı düşürün veya sayım yapın. Mevcut: 80, istenen: 99999.",
     "passed": true
   },
   {
     "id": "API-04",
     "name": "Yanit kaybi sonrasi ayni anahtarla yeniden gonderim stogu bir kez dusurur (SEN-03/04)",
     "expected": "ilk: belirsiz(NETWORK); tekrar: ok+duplicate; stok yalniz -10",
-    "actual": "ilk=NETWORKtrue, tekrar=duplicate=true, stok 1200->1190",
+    "actual": "ilk=NETWORKtrue, tekrar=duplicate=true, stok 1350->1340",
     "passed": true
   },
   {
@@ -38,7 +38,7 @@
     "id": "API-06",
     "name": "Personel HTTP uzerinden stok/hareket/rol tablolarina yazamaz (SEN-13)",
     "expected": "4/4 engellenir; rol=personel; stok 99999 degil",
-    "actual": "engellenen=4/4, rol=personel, stok=101",
+    "actual": "engellenen=4/4, rol=personel, stok=81",
     "passed": true
   },
   {
@@ -59,7 +59,7 @@
     "id": "API-09",
     "name": "Gorunurluk (RLS): depo kapsami, kritik uyari yalniz sorumluda, personel yalniz kendi gecmisini gorur",
     "expected": "MAM->ANA=0; sorumlu>0; kritik personel=0; sorumlu>0; personel baska kullanici hareketi=0 (acilis haric)",
-    "actual": "0; 6; 0; 1; 0",
+    "actual": "0; 6; 0; 3; 0",
     "passed": true
   },
   {
@@ -73,21 +73,42 @@
     "id": "API-11",
     "name": "Sayim duzeltme: personel yetkisiz (Turkce mesaj), sorumlu basarili (SEN-07/09)",
     "expected": "E_FORBIDDEN_ROLE; ok diff=-2.5",
-    "actual": "E_FORBIDDEN_ROLE | Bu işlem yalnızca depo sorumlusu tarafından yapılabilir.; ok diff=-2.5",
+    "actual": "E_FORBIDDEN_ROLE | Bu işlemi yapma yetkiniz yok. Rolünüz bu işleme izin vermiyor.; ok diff=-2.5",
     "passed": true
   },
   {
     "id": "API-12",
-    "name": "Urun karti: sorumlu ekler; mukerrer kod (23505), yetkisiz personel (42501) ve gecersiz kod bicimi (23514) reddedilir",
-    "expected": "ok; 23505; 42501; 23514",
-    "actual": "ok; 23505; 42501; 23514",
+    "name": "Urun tanimi tarayicidan yazilamaz: sorumlu, personel ve yonetici icin 42501; guncelleme de yok",
+    "expected": "3 x 42501; guncelleme engellenir",
+    "actual": "42501; 42501; 42501; guncelleme=42501",
     "passed": true
   },
   {
     "id": "API-13",
-    "name": "HTTP uzerinden es zamanli iki cikis (stok 10, 8'er) (SEN-05)",
+    "name": "HTTP uzerinden es zamanli iki personel cikisi (stok 10, 8'er) (SEN-05)",
     "expected": "[E_INSUFFICIENT_STOCK, ok]; son stok 2",
     "actual": "[\"E_INSUFFICIENT_STOCK\",\"ok\"]; stok=2",
+    "passed": true
+  },
+  {
+    "id": "API-15",
+    "name": "Yonetici: tum depolari ve hareketleri okur, kritik stogu gorur; stok girisi/cikisi/transfer/sayim yapamaz (E_FORBIDDEN_ROLE)",
+    "expected": "4 x E_FORBIDDEN_ROLE; ANA+MAM gorunur; kritik >= 1",
+    "actual": "E_FORBIDDEN_ROLE, E_FORBIDDEN_ROLE, E_FORBIDDEN_ROLE, E_FORBIDDEN_ROLE; depolar=ANA,MAM; kritik=3",
+    "passed": true
+  },
+  {
+    "id": "API-16",
+    "name": "Kullanici yonetimi: sorumlu ve personel reddedilir; yonetici etkinlestirip rol/depo atar; kendini kilitleyemez",
+    "expected": "E_FORBIDDEN_ROLE x2; ok; E_SELF_LOCKOUT; personel, aktif, 1 depo",
+    "actual": "E_FORBIDDEN_ROLE, E_FORBIDDEN_ROLE, ok, E_SELF_LOCKOUT; personel, true, 1",
+    "passed": true
+  },
+  {
+    "id": "API-17",
+    "name": "Hareket gecmisi: personel yalniz kendi kullanicisini, sorumlu birden cok kullaniciyi (adlariyla) gorur",
+    "expected": "personel: 1 kullanici (kendisi); sorumlu: >= 3",
+    "actual": "personel=1 (true); sorumlu=3",
     "passed": true
   },
   {

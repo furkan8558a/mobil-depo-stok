@@ -8,8 +8,8 @@ def jwt(sub):
     h = b64(json.dumps({"alg": "HS256", "typ": "JWT"}).encode()); p = b64(json.dumps({"sub": sub, "role": "authenticated", "exp": int(time.time()) + 3600}).encode())
     return f"{h}.{p}.{b64(hmac.new(SECRET, f'{h}.{p}'.encode(), hashlib.sha256).digest())}"
 db = psycopg2.connect(host="localhost", dbname="depo", user="postgres", password="localtest"); db.autocommit = True; c = db.cursor()
-uid = str(uuid.uuid4()); c.execute("insert into auth.users(id,email) values (%s,'bench@t.test')", (uid,)); c.execute("update profiles set is_active=true, role='sorumlu' where id=%s", (uid,))
-c.execute("select id from products where sku='KOL-40X60'"); pid = c.fetchone()[0]; c.execute("select id from locations where code='M-01-01'"); lid = c.fetchone()[0]
+uid = str(uuid.uuid4()); c.execute("insert into auth.users(id,email) values (%s,'bench@t.test')", (uid,)); c.execute("update profiles set is_active=true, role='personel' where id=%s", (uid,)); c.execute("insert into user_warehouses select %s, id from warehouses where code='MAM'", (uid,))
+c.execute("select id from products where sku='CIV-M10'"); pid = c.fetchone()[0]; c.execute("select id from locations where code='B-01-01'"); lid = c.fetchone()[0]
 H = {"Authorization": "Bearer " + jwt(uid), "Content-Type": "application/json"}
 def rpc(conn): 
     t = time.perf_counter(); conn.request("POST", "/rpc/rpc_stock_in", json.dumps({"p_product": str(pid), "p_location": str(lid), "p_qty": 1, "p_unit": "adet", "p_key": uuid.uuid4().hex, "p_note": None}), H)

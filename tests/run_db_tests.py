@@ -126,75 +126,75 @@ record("TC-03", "SEN-02", "Mevcut stoktan buyuk cikis engellenir", "E_INSUFFICIE
        (st, r) == ("err", "E_INSUFFICIENT_STOCK") and stock("RLM-6204", "A-01-02") == b0 and ntx() == n0)
 
 # TC-04 SEN-03/04 Ayni anahtarla ardisik tekrar (cift tiklama / baglanti kopup yeniden gonderim)
-k = key(); b0 = stock("CIV-M8-30", "A-01-01"); n0 = ntx()
-r1 = call(P_ANA, "rpc_stock_out", PID["CIV-M8-30"], LOC["A-01-01"], 100, "adet", k, None)
-r2 = call(P_ANA, "rpc_stock_out", PID["CIV-M8-30"], LOC["A-01-01"], 100, "adet", k, None)
+k = key(); b0 = stock("CIV-M10", "A-01-01"); n0 = ntx()
+r1 = call(P_ANA, "rpc_stock_out", PID["CIV-M10"], LOC["A-01-01"], 100, "adet", k, None)
+r2 = call(P_ANA, "rpc_stock_out", PID["CIV-M10"], LOC["A-01-01"], 100, "adet", k, None)
 record("TC-04", "SEN-03, SEN-04", "Ayni islem anahtariyla ikinci gonderim stogu tekrar dusmez",
        "ikinci cagri duplicate=true; stok yalniz 1 kez -100; tek hareket kaydi",
-       f"duplicate={r2[1].get('duplicate') if r2[0]=='ok' else r2}, stok {b0:.0f}->{stock('CIV-M8-30','A-01-01'):.0f}, hareket={ntx()-n0}",
-       r1[0] == "ok" and r2[0] == "ok" and r2[1]["duplicate"] is True and stock("CIV-M8-30", "A-01-01") == b0 - 100 and ntx() - n0 == 1
+       f"duplicate={r2[1].get('duplicate') if r2[0]=='ok' else r2}, stok {b0:.0f}->{stock('CIV-M10','A-01-01'):.0f}, hareket={ntx()-n0}",
+       r1[0] == "ok" and r2[0] == "ok" and r2[1]["duplicate"] is True and stock("CIV-M10", "A-01-01") == b0 - 100 and ntx() - n0 == 1
        and r1[1]["transaction_id"] == r2[1]["transaction_id"])
 
 # TC-05 SEN-03 Esanli ayni anahtar (10 es zamanli istek)
-k = key(); b0 = stock("SMN-M8", "A-01-01"); n0 = ntx(); out = []
+k = key(); b0 = stock("SMN-M10", "A-01-01"); n0 = ntx(); out = []
 def w1():
-    out.append(call(P_ANA, "rpc_stock_out", PID["SMN-M8"], LOC["A-01-01"], 50, "adet", k, None))
+    out.append(call(P_ANA, "rpc_stock_out", PID["SMN-M10"], LOC["A-01-01"], 50, "adet", k, None))
 ths = [threading.Thread(target=w1) for _ in range(10)]
 [t.start() for t in ths]; [t.join() for t in ths]
 okc = sum(1 for s, r in out if s == "ok"); newc = sum(1 for s, r in out if s == "ok" and not r["duplicate"])
 record("TC-05", "SEN-03, SEN-04", "10 es zamanli ayni anahtarli istek: yalniz biri islenir",
        "10 cagri basarili, 1 yeni islem, stok -50, 1 hareket",
-       f"basarili={okc}, yeni={newc}, stok {b0:.0f}->{stock('SMN-M8','A-01-01'):.0f}, hareket={ntx()-n0}",
-       okc == 10 and newc == 1 and stock("SMN-M8", "A-01-01") == b0 - 50 and ntx() - n0 == 1)
+       f"basarili={okc}, yeni={newc}, stok {b0:.0f}->{stock('SMN-M10','A-01-01'):.0f}, hareket={ntx()-n0}",
+       okc == 10 and newc == 1 and stock("SMN-M10", "A-01-01") == b0 - 50 and ntx() - n0 == 1)
 
 # TC-06 SEN-05 Son stok icin iki kullanici ayni anda
-call(SOR, "rpc_count_adjust", PID["ELD-NIT-L"], LOC["A-02-01"], 10, "Test hazirligi: sayim ile stok 10'a esitlendi", key())   # defteri bozmadan yasal yoldan
+call(SOR, "rpc_count_adjust", PID["RLM-6205"], LOC["A-01-02"], 10, "Test hazirligi: sayim ile stok 10'a esitlendi", key())   # defteri bozmadan yasal yoldan
 out = []
-def w2(u): out.append(call(u, "rpc_stock_out", PID["ELD-NIT-L"], LOC["A-02-01"], 8, "adet", key(), None))
+def w2(u): out.append(call(u, "rpc_stock_out", PID["RLM-6205"], LOC["A-01-02"], 8, "adet", key(), None))
 ths = [threading.Thread(target=w2, args=(u,)) for u in (P_ANA, P_ANA2)]
 [t.start() for t in ths]; [t.join() for t in ths]
 codes = sorted(r if s == "err" else "ok" for s, r in out)
 record("TC-06", "SEN-05", "Iki kullanici ayni anda stoktan 8'er adet cikarir (stok 10)",
        "biri basarili, digeri E_INSUFFICIENT_STOCK; son stok 2; negatif yok",
-       f"{codes}, son stok={stock('ELD-NIT-L','A-02-01'):.0f}",
-       codes == ["E_INSUFFICIENT_STOCK", "ok"] and stock("ELD-NIT-L", "A-02-01") == 2)
+       f"{codes}, son stok={stock('RLM-6205','A-01-02'):.0f}",
+       codes == ["E_INSUFFICIENT_STOCK", "ok"] and stock("RLM-6205", "A-01-02") == 2)
 
 # TC-07 SEN-05 Yuk testi: 40 es zamanli giris/cikis; defter (ledger) mutabakati
-b0 = stock("KOL-40X60", "M-01-01"); out = []
+b0 = stock("CIV-M10", "B-01-01"); out = []
 def w3(i):
     u = P_MAM
     fn = "rpc_stock_in" if i % 2 == 0 else "rpc_stock_out"
-    out.append((fn, call(u, fn, PID["KOL-40X60"], LOC["M-01-01"], 3, "adet", key(), None)))
+    out.append((fn, call(u, fn, PID["CIV-M10"], LOC["B-01-01"], 3, "adet", key(), None)))
 ths = [threading.Thread(target=w3, args=(i,)) for i in range(40)]
 [t.start() for t in ths]; [t.join() for t in ths]
 ins = sum(1 for f, (s, r) in out if f == "rpc_stock_in" and s == "ok"); outs = sum(1 for f, (s, r) in out if f == "rpc_stock_out" and s == "ok")
 expected = b0 + 3 * ins - 3 * outs
 record("TC-07", "SEN-05", "40 es zamanli islem (20 giris/20 cikis) sonrasi stok = baslangic + toplam hareket",
-       f"stok = {b0:.0f} + 3*girisler - 3*cikislar", f"giris={ins}, cikis={outs}, stok={stock('KOL-40X60','M-01-01'):.0f}, beklenen={expected:.0f}",
-       stock("KOL-40X60", "M-01-01") == expected)
+       f"stok = {b0:.0f} + 3*girisler - 3*cikislar", f"giris={ins}, cikis={outs}, stok={stock('CIV-M10','B-01-01'):.0f}, beklenen={expected:.0f}",
+       stock("CIV-M10", "B-01-01") == expected)
 
 # TC-08 SEN-08 Transfer: baslat -> yolda -> teslim al ; toplam korunur
-tot0 = stock("CIV-M8-30", "A-01-01") + stock("CIV-M8-30", "M-01-01")
-st, r = call(P_ANA, "rpc_transfer_start", PID["CIV-M8-30"], LOC["A-01-01"], LOC["M-01-01"], 2, "koli", key(), "Mamul hattina")
+tot0 = stock("CIV-M10", "A-01-01") + stock("CIV-M10", "B-01-01")
+st, r = call(P_ANA, "rpc_transfer_start", PID["CIV-M10"], LOC["A-01-01"], LOC["B-01-01"], 2, "koli", key(), "Mamul hattina")
 tid = r["transfer_id"] if st == "ok" else None
-mid = stock("CIV-M8-30", "A-01-01") + stock("CIV-M8-30", "M-01-01")
-in_transit = float(one("select coalesce(sum(quantity),0) from transfers where status='yolda' and product_id=%s", (str(PID["CIV-M8-30"]),)))
+mid = stock("CIV-M10", "A-01-01") + stock("CIV-M10", "B-01-01")
+in_transit = float(one("select coalesce(sum(quantity),0) from transfers where status='yolda' and product_id=%s", (str(PID["CIV-M10"]),)))
 st2, r2 = call(P_MAM, "rpc_transfer_receive", tid)
-tot1 = stock("CIV-M8-30", "A-01-01") + stock("CIV-M8-30", "M-01-01")
+tot1 = stock("CIV-M10", "A-01-01") + stock("CIV-M10", "B-01-01")
 record("TC-08", "SEN-08, SEN-10", "Transfer (2 koli=200 adet): yolda iken kaynaktan duser, teslimde hedefe eklenir",
        "yolda: raflardaki toplam 200 eksik, yolda=200; teslim sonrasi toplam eski degerine doner",
        f"yolda iken fark={tot0-mid:.0f}, yolda={in_transit:.0f}, teslim sonrasi fark={tot0-tot1:.0f}",
        st == "ok" and st2 == "ok" and tot0 - mid == 200 and in_transit == 200 and tot0 == tot1)
 
 # TC-09 SEN-08 Teslim alma iki kez
-b0 = stock("CIV-M8-30", "M-01-01")
+b0 = stock("CIV-M10", "B-01-01")
 st, r = call(P_MAM, "rpc_transfer_receive", tid)
 record("TC-09", "SEN-03, SEN-08", "Ayni transfer ikinci kez teslim alinirsa stok tekrar eklenmez",
-       "duplicate=true; hedef stok degismez", f"{'duplicate=' + str(r.get('duplicate')) if st=='ok' else r}, hedef stok {b0:.0f}->{stock('CIV-M8-30','M-01-01'):.0f}",
-       st == "ok" and r["duplicate"] is True and stock("CIV-M8-30", "M-01-01") == b0)
+       "duplicate=true; hedef stok degismez", f"{'duplicate=' + str(r.get('duplicate')) if st=='ok' else r}, hedef stok {b0:.0f}->{stock('CIV-M10','B-01-01'):.0f}",
+       st == "ok" and r["duplicate"] is True and stock("CIV-M10", "B-01-01") == b0)
 
 # TC-10 SEN-06 Hedef depo yetkisi olmayan kullanici teslim alamaz
-st, r = call(P_ANA, "rpc_transfer_start", PID["RLM-6204"], LOC["A-01-02"], LOC["M-01-02"], 3, "adet", key(), None)
+st, r = call(P_ANA, "rpc_transfer_start", PID["RLM-6204"], LOC["A-01-02"], LOC["B-01-02"], 3, "adet", key(), None)
 tid2 = r["transfer_id"]
 st2, r2 = call(P_ANA2, "rpc_transfer_receive", tid2)
 record("TC-10", "SEN-06, SEN-08", "Hedef depoda yetkisi olmayan personel transferi teslim alamaz",
@@ -237,10 +237,10 @@ record("TC-15", "SEN-06", "Atanmamis depoda islem yapilamaz", "E_FORBIDDEN_WAREH
        (st, r) == ("err", "E_FORBIDDEN_WAREHOUSE") and stock("RLM-6204", "A-01-02") == b0)
 
 # TC-16 SEN-06 Pasif raf
-q("update locations set is_active=false where code='M-01-02'")
-st, r = call(P_MAM, "rpc_stock_in", PID["KOL-40X60"], LOC["M-01-02"], 1, "adet", key(), None)
-st_b, r_b = call(P_ANA, "rpc_transfer_start", PID["RLM-6204"], LOC["A-01-02"], LOC["M-01-02"], 1, "adet", key(), None)
-q("update locations set is_active=true where code='M-01-02'")
+q("update locations set is_active=false where code='B-01-02'")
+st, r = call(P_MAM, "rpc_stock_in", PID["CIV-M10"], LOC["B-01-02"], 1, "adet", key(), None)
+st_b, r_b = call(P_ANA, "rpc_transfer_start", PID["RLM-6204"], LOC["A-01-02"], LOC["B-01-02"], 1, "adet", key(), None)
+q("update locations set is_active=true where code='B-01-02'")
 record("TC-16", "SEN-06", "Pasif rafa giris / pasif rafa transfer reddedilir", "2 x E_LOCATION_INACTIVE", f"{r}; {r_b}",
        (st, r) == ("err", "E_LOCATION_INACTIVE") and (st_b, r_b) == ("err", "E_LOCATION_INACTIVE"))
 
@@ -272,7 +272,7 @@ record("TC-19", "SEN-12", "Oturumsuz veya pasife alinmis kullanici islem yapamaz
 pid = str(PID["RLM-6204"]); loc = str(LOC["A-01-02"])
 atk = {
  "stock UPDATE":        as_user(P_ANA, "update stock set quantity=99999 where product_id=%s", (pid,)),
- "stock INSERT":        as_user(P_ANA, "insert into stock(product_id,location_id,quantity) values (%s,%s,5)", (pid, str(LOC['M-01-01']))),
+ "stock INSERT":        as_user(P_ANA, "insert into stock(product_id,location_id,quantity) values (%s,%s,5)", (pid, str(LOC['B-01-01']))),
  "tx INSERT":           as_user(P_ANA, "insert into stock_transactions(tx_type,product_id,location_id,delta,balance_after,user_id) values ('giris',%s,%s,5,5,%s)", (pid, loc, str(P_ANA))),
  "profiles role UPDATE": as_user(P_ANA, "update profiles set role='sorumlu' where id=%s", (str(P_ANA),)),
  "user_warehouses INSERT": as_user(P_ANA, "insert into user_warehouses values (%s,%s)", (str(P_ANA), str(mam))),
@@ -349,35 +349,37 @@ record("TC-28", "SEN-03", "Ayni islem anahtariyla FARKLI icerik reddedilir; ayni
 # TC-29 DETERMINISTIK kilit testi: bir oturum satiri kilitleyip stoku 10 -> 3 degistirirken (commit oncesi) B islemi baslar.
 #   Kilit VARSA: B bekler, commit sonrasi GUNCEL stogu (3) gorur -> E_INSUFFICIENT_STOCK.
 #   Kilit YOKSA: B eski stogu (10) okur, 8 dusurup 2 yazar -> A'nin degisikligi ezilir (kayip guncelleme) -> ok + defter uyumsuz.
-call(SOR, "rpc_count_adjust", PID["ELD-NIT-L"], LOC["A-02-01"], 10, "Test hazirligi (TC-29): stok 10", key())
+call(SOR, "rpc_count_adjust", PID["RLM-6205"], LOC["A-01-02"], 10, "Test hazirligi (TC-29): stok 10", key())
 cA = connect(); cu = cA.cursor()
-cu.execute("select quantity from stock where product_id=%s and location_id=%s for update", (str(PID["ELD-NIT-L"]), str(LOC["A-02-01"])))   # kilit
+cu.execute("select quantity from stock where product_id=%s and location_id=%s for update", (str(PID["RLM-6205"]), str(LOC["A-01-02"])))   # kilit
 res = {}
 def wb():
-    t0 = time.time(); res["r"] = call(P_ANA2, "rpc_stock_out", PID["ELD-NIT-L"], LOC["A-02-01"], 8, "adet", key(), None); res["dt"] = time.time() - t0
+    t0 = time.time(); res["r"] = call(P_ANA2, "rpc_stock_out", PID["RLM-6205"], LOC["A-01-02"], 8, "adet", key(), None); res["dt"] = time.time() - t0
 th = threading.Thread(target=wb); th.start(); time.sleep(1.5)
-cu.execute("update stock set quantity=3, updated_at=now() where product_id=%s and location_id=%s", (str(PID["ELD-NIT-L"]), str(LOC["A-02-01"])))
+cu.execute("update stock set quantity=3, updated_at=now() where product_id=%s and location_id=%s", (str(PID["RLM-6205"]), str(LOC["A-01-02"])))
 cu.execute("insert into stock_transactions(tx_type,product_id,location_id,delta,balance_after,user_id,note) values ('cikis',%s,%s,-7,3,%s,'TC-29 harici degisiklik')",
-           (str(PID["ELD-NIT-L"]), str(LOC["A-02-01"]), str(P_ANA)))
+           (str(PID["RLM-6205"]), str(LOC["A-01-02"]), str(P_ANA)))
 cA.commit(); cA.close(); th.join()
 record("TC-29", "SEN-05", "Deterministik kilit testi: harici islem satiri kilitleyip stoku 10->3 yaparken B (8 cikis) beklemeli ve GUNCEL stogu gormeli",
        "B >= 1.3 sn bekler; E_INSUFFICIENT_STOCK (Mevcut: 3); stok 3 kalir (A'nin degisikligi ezilmez)",
-       f"bekleme={res['dt']:.2f} sn; {res['r'][1]}; stok={stock('ELD-NIT-L','A-02-01'):.0f}",
-       res["dt"] >= 1.3 and res["r"] == ("err", "E_INSUFFICIENT_STOCK") and stock("ELD-NIT-L", "A-02-01") == 3)
+       f"bekleme={res['dt']:.2f} sn; {res['r'][1]}; stok={stock('RLM-6205','A-01-02'):.0f}",
+       res["dt"] >= 1.3 and res["r"] == ("err", "E_INSUFFICIENT_STOCK") and stock("RLM-6205", "A-01-02") == 3)
 
-# TC-31 Kullanici yonetimi: personel yapamaz; sorumlu etkinlestirir + depo atar; kendini kilitleyemez; rol degistirilemez
+# TC-31 Kullanici yonetimi: YALNIZ yonetici; personel ve sorumlu yapamaz; kendini kilitleyemez; rol uygulamadan (personel tarafindan) degistirilemez
+YON = mk_user("yonetici@t.test", "Yonetici"); q("update public.profiles set is_active=true, role='yonetici' where id=%s", (str(YON),))
 q("update public.profiles set is_active=false where id=%s", (str(P_NEW),)); q("delete from user_warehouses where user_id=%s", (str(P_NEW),))
-a = call(P_ANA, "rpc_user_set_access", str(P_NEW), True, [str(ana)])
-b = call(SOR, "rpc_user_set_access", str(SOR), False, [])
+a = call(P_ANA, "rpc_user_set_access", str(P_NEW), True, "personel", [str(ana)])
+a2 = call(SOR, "rpc_user_set_access", str(P_NEW), True, "personel", [str(ana)])
+b = call(YON, "rpc_user_set_access", str(YON), False, "yonetici", [])
 before = call(P_NEW, "rpc_stock_in", PID["RLM-6204"], LOC["A-01-02"], 1, "adet", key(), None)
-c = call(SOR, "rpc_user_set_access", str(P_NEW), True, [str(ana)])
+c = call(YON, "rpc_user_set_access", str(P_NEW), True, "personel", [str(ana)])
 after = call(P_NEW, "rpc_stock_in", PID["RLM-6204"], LOC["A-01-02"], 1, "adet", key(), None)
 role_p = as_user(P_NEW, "update profiles set role='sorumlu' where id=%s", (str(P_NEW),))
-d = call(SOR, "rpc_user_set_access", str(uuid.uuid4()), True, [])
-record("TC-31", "SEN-13", "Kullanici yonetimi: personel yetkisiz; sorumlu hesabi etkinlestirip depo atar; kendini kilitleyemez; rol uygulamadan degistirilemez",
-       "E_FORBIDDEN_ROLE; E_SELF_LOCKOUT; etkinlestirme oncesi E_UNAUTHENTICATED, sonrasi ok; rol degisikligi engellenir; bilinmeyen kullanici E_USER_NOT_FOUND",
-       f"{a[1]}; {b[1]}; once={before[1] if before[0]=='err' else 'ok'}, sonra={after[0]}; rol_engel={role_p[0]=='err' or role_p[1]==0}; {d[1]}",
-       a == ("err", "E_FORBIDDEN_ROLE") and b == ("err", "E_SELF_LOCKOUT") and before == ("err", "E_UNAUTHENTICATED") and c[0] == "ok" and after[0] == "ok"
+d = call(YON, "rpc_user_set_access", str(uuid.uuid4()), True, "personel", [])
+record("TC-31", "SEN-13", "Kullanici yonetimi yalniz yonetici: personel/sorumlu reddedilir; yonetici etkinlestirip depo atar; kendini kilitleyemez; rol istemciden degistirilemez",
+       "E_FORBIDDEN_ROLE x2; E_SELF_LOCKOUT; etkinlestirme oncesi E_UNAUTHENTICATED, sonrasi ok; rol degisikligi engellenir; bilinmeyen kullanici E_USER_NOT_FOUND",
+       f"{a[1]}; {a2[1]}; {b[1]}; once={before[1] if before[0]=='err' else 'ok'}, sonra={after[0]}; rol_engel={role_p[0]=='err' or role_p[1]==0}; {d[1]}",
+       a == ("err", "E_FORBIDDEN_ROLE") and a2 == ("err", "E_FORBIDDEN_ROLE") and b == ("err", "E_SELF_LOCKOUT") and before == ("err", "E_UNAUTHENTICATED") and c[0] == "ok" and after[0] == "ok"
        and (role_p[0] == "err" or role_p[1] == 0) and d == ("err", "E_USER_NOT_FOUND"))
 q("update profiles set is_active=false where id=%s", (str(P_NEW),))
 

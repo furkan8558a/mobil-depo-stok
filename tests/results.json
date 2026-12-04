@@ -4,7 +4,7 @@
     "scenario": "Ana akis",
     "name": "Personel stok girisi yapar; stok artar, hareket kullaniciyla kaydedilir",
     "expected": "stok 60 -> 70, hareket kaydi user_id=personel",
-    "actual": "stok 60 -> 70, user_ok=True",
+    "actual": "stok 40 -> 50, user_ok=True",
     "passed": true
   },
   {
@@ -12,7 +12,7 @@
     "scenario": "Ana akis",
     "name": "Personel stok cikisi yapar; stok azalir",
     "expected": "stok 70 -> 65",
-    "actual": "stok 70 -> 65",
+    "actual": "stok 50 -> 45",
     "passed": true
   },
   {
@@ -20,7 +20,7 @@
     "scenario": "SEN-02",
     "name": "Mevcut stoktan buyuk cikis engellenir",
     "expected": "E_INSUFFICIENT_STOCK, stok ve hareket sayisi degismez",
-    "actual": "E_INSUFFICIENT_STOCK, stok=65, yeni hareket=0",
+    "actual": "E_INSUFFICIENT_STOCK, stok=45, yeni hareket=0",
     "passed": true
   },
   {
@@ -28,7 +28,7 @@
     "scenario": "SEN-03, SEN-04",
     "name": "Ayni islem anahtariyla ikinci gonderim stogu tekrar dusmez",
     "expected": "ikinci cagri duplicate=true; stok yalniz 1 kez -100; tek hareket kaydi",
-    "actual": "duplicate=True, stok 1200->1100, hareket=1",
+    "actual": "duplicate=True, stok 1350->1250, hareket=1",
     "passed": true
   },
   {
@@ -36,7 +36,7 @@
     "scenario": "SEN-03, SEN-04",
     "name": "10 es zamanli ayni anahtarli istek: yalniz biri islenir",
     "expected": "10 cagri basarili, 1 yeni islem, stok -50, 1 hareket",
-    "actual": "basarili=10, yeni=1, stok 1500->1450, hareket=1",
+    "actual": "basarili=10, yeni=1, stok 400->350, hareket=1",
     "passed": true
   },
   {
@@ -51,8 +51,8 @@
     "id": "TC-07",
     "scenario": "SEN-05",
     "name": "40 es zamanli islem (20 giris/20 cikis) sonrasi stok = baslangic + toplam hareket",
-    "expected": "stok = 400 + 3*girisler - 3*cikislar",
-    "actual": "giris=20, cikis=20, stok=400, beklenen=400",
+    "expected": "stok = 100 + 3*girisler - 3*cikislar",
+    "actual": "giris=20, cikis=20, stok=100, beklenen=100",
     "passed": true
   },
   {
@@ -68,7 +68,7 @@
     "scenario": "SEN-03, SEN-08",
     "name": "Ayni transfer ikinci kez teslim alinirsa stok tekrar eklenmez",
     "expected": "duplicate=true; hedef stok degismez",
-    "actual": "duplicate=True, hedef stok 200->200",
+    "actual": "duplicate=True, hedef stok 300->300",
     "passed": true
   },
   {
@@ -84,7 +84,7 @@
     "scenario": "SEN-08, SEN-09",
     "name": "Transfer iptali: personel reddedilir, gerekcesiz reddedilir, sorumlu iptal edince stok kaynaga doner",
     "expected": "E_FORBIDDEN_ROLE; E_REASON_REQUIRED; ok ve stok +3",
-    "actual": "E_FORBIDDEN_ROLE; E_REASON_REQUIRED; ok, stok 62->65",
+    "actual": "E_FORBIDDEN_ROLE; E_REASON_REQUIRED; ok, stok 42->45",
     "passed": true
   },
   {
@@ -116,7 +116,7 @@
     "scenario": "SEN-06",
     "name": "Atanmamis depoda islem yapilamaz",
     "expected": "E_FORBIDDEN_WAREHOUSE, stok degismez",
-    "actual": "E_FORBIDDEN_WAREHOUSE, stok 95->95",
+    "actual": "E_FORBIDDEN_WAREHOUSE, stok 75->75",
     "passed": true
   },
   {
@@ -140,7 +140,7 @@
     "scenario": "SEN-07, SEN-09",
     "name": "Sayim duzeltme: personel reddedilir, gerekcesiz reddedilir, sorumlu ile fark -12.5 lt islenir",
     "expected": "E_FORBIDDEN_ROLE; E_REASON_REQUIRED; ok, sayim kaydi diff=-12.5, stok guncellenir",
-    "actual": "E_FORBIDDEN_ROLE; E_REASON_REQUIRED; ok, diff=-12.500, stok=237.5",
+    "actual": "E_FORBIDDEN_ROLE; E_REASON_REQUIRED; ok, diff=-12.500, stok=87.5",
     "passed": true
   },
   {
@@ -156,7 +156,7 @@
     "scenario": "SEN-13",
     "name": "Personel tarayicidan tablolara dogrudan yazmayi dener (RLS/GRANT)",
     "expected": "6 deneme de engellenir; rol 'personel' kalir, stok 99999 olmaz",
-    "actual": "engellenen=6/6, rol=personel, stok=95",
+    "actual": "engellenen=6/6, rol=personel, stok=75",
     "passed": true
   },
   {
@@ -180,7 +180,7 @@
     "scenario": "Rol yetkisi",
     "name": "Gorunurluk: MAM personeli ANA stokunu goremez; personel yalniz kendi hareketlerini gorur; kritik uyari yalniz sorumluda",
     "expected": "MAM->ANA=0; sorumlu>0; personel gecmisinde 1 kullanici; kritik personel=0, sorumlu>0",
-    "actual": "MAM->ANA=0; sorumlu=6; kullanici=1; kritik p=0 s=1",
+    "actual": "MAM->ANA=0; sorumlu=6; kullanici=1; kritik p=0 s=4",
     "passed": true
   },
   {
@@ -220,7 +220,7 @@
     "scenario": "SEN-03",
     "name": "Ayni islem anahtariyla FARKLI icerik reddedilir; ayni icerik duplicate doner",
     "expected": "ilk ok; farkli icerik E_KEY_REUSED; ayni icerik duplicate=true; stok yalniz +3",
-    "actual": "ok; E_KEY_REUSED; duplicate=True; stok 95->98",
+    "actual": "ok; E_KEY_REUSED; duplicate=True; stok 75->78",
     "passed": true
   },
   {
@@ -234,9 +234,9 @@
   {
     "id": "TC-31",
     "scenario": "SEN-13",
-    "name": "Kullanici yonetimi: personel yetkisiz; sorumlu hesabi etkinlestirip depo atar; kendini kilitleyemez; rol uygulamadan degistirilemez",
-    "expected": "E_FORBIDDEN_ROLE; E_SELF_LOCKOUT; etkinlestirme oncesi E_UNAUTHENTICATED, sonrasi ok; rol degisikligi engellenir; bilinmeyen kullanici E_USER_NOT_FOUND",
-    "actual": "E_FORBIDDEN_ROLE; E_SELF_LOCKOUT; once=E_UNAUTHENTICATED, sonra=ok; rol_engel=True; E_USER_NOT_FOUND",
+    "name": "Kullanici yonetimi yalniz yonetici: personel/sorumlu reddedilir; yonetici etkinlestirip depo atar; kendini kilitleyemez; rol istemciden degistirilemez",
+    "expected": "E_FORBIDDEN_ROLE x2; E_SELF_LOCKOUT; etkinlestirme oncesi E_UNAUTHENTICATED, sonrasi ok; rol degisikligi engellenir; bilinmeyen kullanici E_USER_NOT_FOUND",
+    "actual": "E_FORBIDDEN_ROLE; E_FORBIDDEN_ROLE; E_SELF_LOCKOUT; once=E_UNAUTHENTICATED, sonra=ok; rol_engel=True; E_USER_NOT_FOUND",
     "passed": true
   },
   {

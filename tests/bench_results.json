@@ -1,26 +1,26 @@
 {
   "stok_girisi_RPC_ardisik": {
     "n": 300,
-    "p50_ms": 1.8,
-    "p95_ms": 2.4,
-    "p99_ms": 4.8,
-    "max_ms": 6.3
+    "p50_ms": 2.4,
+    "p95_ms": 2.7,
+    "p99_ms": 2.8,
+    "max_ms": 4.4
   },
   "urun_arama_ardisik": {
     "n": 200,
-    "p50_ms": 1.1,
+    "p50_ms": 1.2,
     "p95_ms": 1.3,
-    "p99_ms": 1.5,
+    "p99_ms": 1.4,
     "max_ms": 2.1
   },
   "stok_girisi_RPC_10_es_zamanli_istemci": {
     "n": 500,
-    "p50_ms": 19.2,
-    "p95_ms": 61.4,
-    "p99_ms": 176.1,
-    "max_ms": 193.8,
-    "toplam_sure_sn": 1.35,
-    "islem_sn": 370.8
+    "p50_ms": 16.7,
+    "p95_ms": 56.0,
+    "p99_ms": 173.0,
+    "max_ms": 203.1,
+    "toplam_sure_sn": 1.25,
+    "islem_sn": 401.0
   },
   "olcum_sonrasi_defter_uyumsuz_satir": 0
 }

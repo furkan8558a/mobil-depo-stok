@@ -45,23 +45,25 @@ async function main() {
     return id;
   };
   const SOR = await mk("e_sor@t.test", "E2E Sorumlu"), PA = await mk("e_pa@t.test", "E2E Personel ANA"), PM = await mk("e_pm@t.test", "E2E Personel MAM");
+  const PM2 = await mk("e_pm2@t.test", "E2E Personel MAM-2"), YON = await mk("e_yon@t.test", "E2E Yonetici");
   await q("update profiles set role='sorumlu' where id=$1", [SOR]);
+  await q("update profiles set role='yonetici' where id=$1", [YON]);
   await q("insert into user_warehouses select $1, id from warehouses where code='ANA'", [PA]);
   await q("insert into user_warehouses select $1, id from warehouses where code='MAM'", [PM]);
+  await q("insert into user_warehouses select $1, id from warehouses where code='MAM'", [PM2]);
   const cSor = client(jwt(SOR, "authenticated")), cPA = client(jwt(PA, "authenticated")), cPM = client(jwt(PM, "authenticated"));
+  const cPM2 = client(jwt(PM2, "authenticated")), cYon = client(jwt(YON, "authenticated"));
   const id = async (sql: string) => (await q(sql))[0].id as string;
-  const prod = { rlm: await id("select id from products where sku='RLM-6204'"), civ: await id("select id from products where sku='CIV-M8-30'"), yag: await id("select id from products where sku='YAG-HID46'") };
-  const loc = { a0102: await id("select id from locations where code='A-01-02'"), a0101: await id("select id from locations where code='A-01-01'"), m0101: await id("select id from locations where code='M-01-01'") };
+  const prod = { rlm: await id("select id from products where sku='RLM-6204'"), civ: await id("select id from products where sku='CIV-M10'"), yag: await id("select id from products where sku='YAG-HID46'") };
+  const loc = { a0102: await id("select id from locations where code='A-01-02'"), a0101: await id("select id from locations where code='A-01-01'"), m0101: await id("select id from locations where code='B-01-01'") };
 
-  // API-01 Urun arama (ProductPicker ile ayni sorgu): kod parcasi, ad parcasi, barkod
+  // API-01 Urun arama (ProductPicker ile ayni sorgu): kod, ad, barkod; olmayan kod bos doner (SEN-01)
   const sel = "id, sku, name, base_unit, allow_decimal, critical_level, product_units(unit, factor)";
-  const s1 = await cPA.from("products").select(sel).eq("is_active", true).or("sku.ilike.%RLM%,name.ilike.%RLM%,barcode.eq.RLM").limit(8);
-  const s2 = await cPA.from("products").select(sel).eq("is_active", true).or("sku.ilike.%rulman%,name.ilike.%rulman%,barcode.eq.rulman").limit(8);
-  const s3 = await cPA.from("products").select(sel).eq("is_active", true).or("sku.ilike.%8690000000035%,name.ilike.%8690000000035%,barcode.eq.8690000000035").limit(8);
-  const s4 = await cPA.from("products").select(sel).eq("is_active", true).or("sku.ilike.%YOKTUR99%,name.ilike.%YOKTUR99%,barcode.eq.YOKTUR99").limit(8);
-  rec("API-01", "Urun arama: kod, ad, barkod ile bulunur; olmayan kod bos doner (SEN-01)", "1,1,1,0 sonuc; birim listesi gelir",
+  const srch = (t: string) => cPA.from("products").select(sel).eq("is_active", true).or(`sku.ilike.%${t}%,name.ilike.%${t}%,barcode.eq.${t}`).limit(8);
+  const s1 = await srch("RLM-6204"), s2 = await srch("rulman"), s3 = await srch("8690000000011"), s4 = await srch("YOKTUR99");
+  rec("API-01", "Urun arama: kod, ad, barkod ile bulunur; olmayan kod bos doner (SEN-01)", "1, 2 (6204+6205), 1, 0 sonuc; birim listesi gelir",
     `${s1.data?.length},${s2.data?.length},${s3.data?.length},${s4.data?.length}; birimler=${JSON.stringify((s1.data as any)?.[0]?.product_units)}`,
-    s1.data?.length === 1 && s2.data?.length === 1 && s3.data?.length === 1 && s4.data?.length === 0);
+    s1.data?.length === 1 && s2.data?.length === 2 && s3.data?.length === 1 && s4.data?.length === 0);
 
   // API-02 Gercek callRpc ile giris
   const b0 = await stock("RLM-6204", "A-01-02");
@@ -77,10 +79,10 @@ async function main() {
   // API-04 Yanit kaybi (SEN-04): sunucu islemi yapar ama istemci yaniti alamaz -> belirsiz; ayni anahtarla tekrar -> cift kayit yok
   const lossy = async (u: any, i: any) => { await stripPrefix(u, i); throw new TypeError("Failed to fetch"); };
   const cLossy = client(jwt(PA, "authenticated"), lossy);
-  const key = newKey(); const bb = await stock("CIV-M8-30", "A-01-01");
+  const key = newKey(); const bb = await stock("CIV-M10", "A-01-01");
   const lost = await callRpc("rpc_stock_out", { p_product: prod.civ, p_location: loc.a0101, p_qty: 10, p_unit: "adet", p_key: key, p_note: null }, 15000, cLossy);
   const retry = await callRpc("rpc_stock_out", { p_product: prod.civ, p_location: loc.a0101, p_qty: 10, p_unit: "adet", p_key: key, p_note: null }, 15000, cPA);
-  const after = await stock("CIV-M8-30", "A-01-01");
+  const after = await stock("CIV-M10", "A-01-01");
   rec("API-04", "Yanit kaybi sonrasi ayni anahtarla yeniden gonderim stogu bir kez dusurur (SEN-03/04)",
     "ilk: belirsiz(NETWORK); tekrar: ok+duplicate; stok yalniz -10",
     `ilk=${lost.ok ? "ok" : (lost as any).code + (lost as any).uncertain}, tekrar=${retry.ok ? "duplicate=" + (retry as any).duplicate : "hata"}, stok ${bb}->${after}`,
@@ -145,30 +147,56 @@ async function main() {
 
   // API-11 Sayim: personel reddedilir, sorumlu basarili
   const cnt1 = await callRpc("rpc_count_adjust", { p_product: prod.yag, p_location: await id("select id from locations where code='A-02-01'"), p_counted: 200, p_reason: "x", p_key: newKey() }, 15000, cPA);
-  const cnt2 = await callRpc("rpc_count_adjust", { p_product: prod.yag, p_location: await id("select id from locations where code='A-02-01'"), p_counted: 247.5, p_reason: "Fire tespiti", p_key: newKey() }, 15000, cSor);
+  const cnt2 = await callRpc("rpc_count_adjust", { p_product: prod.yag, p_location: await id("select id from locations where code='A-02-01'"), p_counted: 97.5, p_reason: "Fire tespiti", p_key: newKey() }, 15000, cSor);
   rec("API-11", "Sayim duzeltme: personel yetkisiz (Turkce mesaj), sorumlu basarili (SEN-07/09)", "E_FORBIDDEN_ROLE; ok diff=-2.5",
     `${cnt1.ok ? "ok?!" : cnt1.code + " | " + cnt1.message}; ${cnt2.ok ? "ok diff=" + cnt2.data.diff : (cnt2 as any).code}`,
     !cnt1.ok && cnt1.code === "E_FORBIDDEN_ROLE" && cnt2.ok && Number(cnt2.data.diff) === -2.5);
 
-  // API-12 Urun karti: sorumlu ekler, mukerrer kod reddedilir, personel ekleyemez
-  const sku = "E2E-" + Math.floor(Math.random() * 9000 + 1000);
-  const n1 = await cSor.from("products").insert({ sku, name: "E2E Urun", base_unit: "adet", critical_level: 5 });
-  const n2 = await cSor.from("products").insert({ sku, name: "Kopya", base_unit: "adet", critical_level: 5 });
-  const n3 = await cPA.from("products").insert({ sku: sku + "X", name: "Yetkisiz", base_unit: "adet" });
-  const n4 = await cSor.from("products").insert({ sku: "kucuk-harf", name: "Gecersiz kod", base_unit: "adet" });
-  rec("API-12", "Urun karti: sorumlu ekler; mukerrer kod (23505), yetkisiz personel (42501) ve gecersiz kod bicimi (23514) reddedilir", "ok; 23505; 42501; 23514",
-    `${n1.error?.code ?? "ok"}; ${n2.error?.code}; ${n3.error?.code}; ${n4.error?.code}`,
-    !n1.error && n2.error?.code === "23505" && n3.error?.code === "42501" && n4.error?.code === "23514");
+  // API-12 Urun tanimi istemciden yazilamaz (veritabanindan yonetilir): hicbir rol icin
+  const ins = (c: SupabaseClient) => c.from("products").insert({ sku: "E2E-0001", name: "Yetkisiz", base_unit: "adet" });
+  const n1 = await ins(cSor), n2 = await ins(cPA), n3 = await ins(cYon);
+  const pu = await cYon.from("products").update({ critical_level: 1 }).eq("sku", "RLM-6204").select();
+  rec("API-12", "Urun tanimi tarayicidan yazilamaz: sorumlu, personel ve yonetici icin 42501; guncelleme de yok", "3 x 42501; guncelleme engellenir",
+    `${n1.error?.code}; ${n2.error?.code}; ${n3.error?.code}; guncelleme=${pu.error?.code ?? (pu.data?.length === 0 ? "0 satir" : "YAPILDI")}`,
+    [n1, n2, n3].every((x) => x.error?.code === "42501") && (!!pu.error || pu.data?.length === 0));
 
-  // API-13 Es zamanli HTTP istekleri: iki kullanici ayni anda son stoktan
+  // API-13 HTTP uzerinden es zamanli iki personel cikisi (stok 10, 8'er) (SEN-05)
   await callRpc("rpc_count_adjust", { p_product: prod.civ, p_location: loc.m0101, p_counted: 10, p_reason: "E2E hazirlik", p_key: newKey() }, 15000, cSor);
   const two = await Promise.all([
     callRpc("rpc_stock_out", { p_product: prod.civ, p_location: loc.m0101, p_qty: 8, p_unit: "adet", p_key: newKey(), p_note: null }, 15000, cPM),
-    callRpc("rpc_stock_out", { p_product: prod.civ, p_location: loc.m0101, p_qty: 8, p_unit: "adet", p_key: newKey(), p_note: null }, 15000, cSor),
+    callRpc("rpc_stock_out", { p_product: prod.civ, p_location: loc.m0101, p_qty: 8, p_unit: "adet", p_key: newKey(), p_note: null }, 15000, cPM2),
   ]);
   const codes = two.map((r) => (r.ok ? "ok" : r.code)).sort();
-  rec("API-13", "HTTP uzerinden es zamanli iki cikis (stok 10, 8'er) (SEN-05)", "[E_INSUFFICIENT_STOCK, ok]; son stok 2",
-    `${JSON.stringify(codes)}; stok=${await stock("CIV-M8-30", "M-01-01")}`, JSON.stringify(codes) === JSON.stringify(["E_INSUFFICIENT_STOCK", "ok"]) && (await stock("CIV-M8-30", "M-01-01")) === 2);
+  rec("API-13", "HTTP uzerinden es zamanli iki personel cikisi (stok 10, 8'er) (SEN-05)", "[E_INSUFFICIENT_STOCK, ok]; son stok 2",
+    `${JSON.stringify(codes)}; stok=${await stock("CIV-M10", "B-01-01")}`, JSON.stringify(codes) === JSON.stringify(["E_INSUFFICIENT_STOCK", "ok"]) && (await stock("CIV-M10", "B-01-01")) === 2);
+
+  // API-15 Yonetici HTTP uzerinden: her seyi OKUR, hicbir stok islemi YAPAMAZ (Ayse Celik rolu)
+  const yo = await Promise.all([callRpc("rpc_stock_in", { p_product: prod.rlm, p_location: loc.a0102, p_qty: 1, p_unit: "adet", p_key: newKey(), p_note: null }, 15000, cYon),
+    callRpc("rpc_stock_out", { p_product: prod.rlm, p_location: loc.a0102, p_qty: 1, p_unit: "adet", p_key: newKey(), p_note: null }, 15000, cYon),
+    callRpc("rpc_transfer_start", { p_product: prod.rlm, p_from: loc.a0102, p_to: loc.m0101, p_qty: 1, p_unit: "adet", p_key: newKey(), p_note: null }, 15000, cYon),
+    callRpc("rpc_count_adjust", { p_product: prod.rlm, p_location: loc.a0102, p_counted: 5, p_reason: "deneme", p_key: newKey() }, 15000, cYon)]);
+  const yRead = await cYon.from("v_stock_overview").select("warehouse_code"); const yH = await cYon.from("v_history").select("user_id").limit(500); const yCrit = await cYon.from("v_critical_stock").select("sku");
+  rec("API-15", "Yonetici: tum depolari ve hareketleri okur, kritik stogu gorur; stok girisi/cikisi/transfer/sayim yapamaz (E_FORBIDDEN_ROLE)",
+    "4 x E_FORBIDDEN_ROLE; ANA+MAM gorunur; kritik >= 1", `${yo.map((r) => (r.ok ? "ok?!" : r.code)).join(", ")}; depolar=${[...new Set((yRead.data ?? []).map((x: any) => x.warehouse_code))].sort()}; kritik=${yCrit.data?.length}`,
+    yo.every((r) => !r.ok && r.code === "E_FORBIDDEN_ROLE") && [...new Set((yRead.data ?? []).map((x: any) => x.warehouse_code))].sort().join() === "ANA,MAM" && (yCrit.data?.length ?? 0) >= 1 && (yH.data?.length ?? 0) > 0);
+
+  // API-16 Kullanici yonetimi HTTP uzerinden: yalniz yonetici; sorumlu/personel reddedilir; yonetici rol+depo atar
+  const nid = randomUUID(); await q("insert into auth.users(id,email) values ($1,'e_yeni@t.test')", [nid]);
+  const wAna = (await q("select id from warehouses where code='ANA'"))[0].id;
+  const um = [await callRpc("rpc_user_set_access", { p_user: nid, p_active: true, p_role: "personel", p_warehouses: [wAna] }, 15000, cSor),
+    await callRpc("rpc_user_set_access", { p_user: nid, p_active: true, p_role: "personel", p_warehouses: [wAna] }, 15000, cPA),
+    await callRpc("rpc_user_set_access", { p_user: nid, p_active: true, p_role: "personel", p_warehouses: [wAna] }, 15000, cYon),
+    await callRpc("rpc_user_set_access", { p_user: YON, p_active: false, p_role: "yonetici", p_warehouses: [] }, 15000, cYon)];
+  const chk = (await q("select role, is_active, (select count(*)::int from user_warehouses where user_id=$1) w from profiles where id=$1", [nid]))[0];
+  rec("API-16", "Kullanici yonetimi: sorumlu ve personel reddedilir; yonetici etkinlestirip rol/depo atar; kendini kilitleyemez",
+    "E_FORBIDDEN_ROLE x2; ok; E_SELF_LOCKOUT; personel, aktif, 1 depo", `${um.map((r) => (r.ok ? "ok" : r.code)).join(", ")}; ${chk.role}, ${chk.is_active}, ${chk.w}`,
+    !um[0].ok && um[0].code === "E_FORBIDDEN_ROLE" && !um[1].ok && um[1].code === "E_FORBIDDEN_ROLE" && um[2].ok && !um[3].ok && um[3].code === "E_SELF_LOCKOUT" && chk.role === "personel" && chk.is_active && chk.w === 1);
+
+  // API-17 Personel yalniz kendi hareketlerini gorur; sorumlu/yonetici hepsini (kullanici adlariyla)
+  const hp = await cPA.from("v_history").select("user_id,user_name").not("user_id", "is", null); const hs = await cSor.from("v_history").select("user_id,user_name").not("user_id", "is", null);
+  const pu2 = new Set((hp.data ?? []).map((x: any) => x.user_id)), su2 = new Set((hs.data ?? []).map((x: any) => x.user_id));
+  rec("API-17", "Hareket gecmisi: personel yalniz kendi kullanicisini, sorumlu birden cok kullaniciyi (adlariyla) gorur", "personel: 1 kullanici (kendisi); sorumlu: >= 3",
+    `personel=${pu2.size} (${[...pu2].every((x) => x === PA)}); sorumlu=${su2.size}`, pu2.size === 1 && [...pu2][0] === PA && su2.size >= 3);
 
   // Mutabakat
   const bad = (await q(`select count(*)::int c from stock s left join (select product_id, location_id, sum(delta) d from stock_transactions group by 1,2) t

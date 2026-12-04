@@ -1,0 +1,362 @@
+[
+  {
+    "no": 1,
+    "scenario": "Personel giris yapabiliyor mu?",
+    "expected": "Personel hesabi gecerli kimlikle oturum acar ve rolune uygun panel yetkisini alir",
+    "tests": [
+      "SD-02",
+      "API-02",
+      "TC-19"
+    ],
+    "passed": [
+      "SD-02",
+      "API-02",
+      "TC-19"
+    ],
+    "status": "Kismen",
+    "limit": "Supabase Auth (GoTrue) bu ortamda yok: yetki katmani (JWT ile personel rolu, aktif hesap) test edildi; GERCEK e-posta/sifre girisi canlida denenmeli"
+  },
+  {
+    "no": 2,
+    "scenario": "Sorumlu giris yapabiliyor mu?",
+    "expected": "Sorumlu hesabi giris yapar; sayim/iptal yetkisi calisir",
+    "tests": [
+      "SD-02",
+      "API-11",
+      "TC-18"
+    ],
+    "passed": [
+      "SD-02",
+      "API-11",
+      "TC-18"
+    ],
+    "status": "Kismen",
+    "limit": "Ayni sinir: gercek giris canlida denenmeli"
+  },
+  {
+    "no": 3,
+    "scenario": "Yonetici giris yapabiliyor mu?",
+    "expected": "Yonetici hesabi giris yapar; tum stok ve hareketleri okur",
+    "tests": [
+      "SD-02",
+      "SD-11",
+      "API-15"
+    ],
+    "passed": [
+      "SD-02",
+      "SD-11",
+      "API-15"
+    ],
+    "status": "Kismen",
+    "limit": "Ayni sinir: gercek giris canlida denenmeli"
+  },
+  {
+    "no": 4,
+    "scenario": "Personel yalnizca yetkili depoda islem yapabiliyor mu?",
+    "expected": "Yetkisiz depoda islem reddedilir (E_FORBIDDEN_WAREHOUSE)",
+    "tests": [
+      "TC-10",
+      "TC-15",
+      "SD-10",
+      "API-09"
+    ],
+    "passed": [
+      "TC-10",
+      "TC-15",
+      "SD-10",
+      "API-09"
+    ],
+    "status": "Basarili (otomatik)",
+    "limit": ""
+  },
+  {
+    "no": 5,
+    "scenario": "Urun arama dogru calisiyor mu?",
+    "expected": "Kod, ad, barkodla arama; olmayan kod bos doner",
+    "tests": [
+      "API-01",
+      "TC-14"
+    ],
+    "passed": [
+      "API-01",
+      "TC-14"
+    ],
+    "status": "Basarili (otomatik)",
+    "limit": ""
+  },
+  {
+    "no": 6,
+    "scenario": "Stok girisi stogu artiriyor mu?",
+    "expected": "Giris sonrasi stok artar, hareket kullaniciyla kaydedilir",
+    "tests": [
+      "TC-01",
+      "API-02"
+    ],
+    "passed": [
+      "TC-01",
+      "API-02"
+    ],
+    "status": "Basarili (otomatik)",
+    "limit": ""
+  },
+  {
+    "no": 7,
+    "scenario": "Stok cikisi stogu azaltiyor mu?",
+    "expected": "Istem ornegi: Rulman 6204 A-01-02 60 adet, 10 cikis -> 50",
+    "tests": [
+      "TC-02",
+      "SD-04"
+    ],
+    "passed": [
+      "TC-02",
+      "SD-04"
+    ],
+    "status": "Basarili (otomatik)",
+    "limit": ""
+  },
+  {
+    "no": 8,
+    "scenario": "Yetersiz stoktan cikis engelleniyor mu?",
+    "expected": "E_INSUFFICIENT_STOCK; stok ve hareket degismez",
+    "tests": [
+      "TC-03",
+      "TC-25",
+      "API-03"
+    ],
+    "passed": [
+      "TC-03",
+      "TC-25",
+      "API-03"
+    ],
+    "status": "Basarili (otomatik)",
+    "limit": ""
+  },
+  {
+    "no": 9,
+    "scenario": "Negatif ve sifir miktarlar engelleniyor mu?",
+    "expected": "0, negatif, bos, asiri buyuk miktar reddedilir",
+    "tests": [
+      "TC-13"
+    ],
+    "passed": [
+      "TC-13"
+    ],
+    "status": "Basarili (otomatik)",
+    "limit": ""
+  },
+  {
+    "no": 10,
+    "scenario": "Ayni islem iki kez gonderilince cift kayit olusmuyor mu?",
+    "expected": "Ayni anahtar tek islem; farkli icerikle ayni anahtar reddedilir",
+    "tests": [
+      "TC-04",
+      "TC-05",
+      "TC-28",
+      "API-04"
+    ],
+    "passed": [
+      "TC-04",
+      "TC-05",
+      "TC-28",
+      "API-04"
+    ],
+    "status": "Basarili (otomatik)",
+    "limit": ""
+  },
+  {
+    "no": 11,
+    "scenario": "Transfer baslatilinca kaynak stok azaliyor mu?",
+    "expected": "Kaynaktan duser, durum 'yolda', toplam korunur",
+    "tests": [
+      "TC-08",
+      "SD-06"
+    ],
+    "passed": [
+      "TC-08",
+      "SD-06"
+    ],
+    "status": "Basarili (otomatik)",
+    "limit": ""
+  },
+  {
+    "no": 12,
+    "scenario": "Transfer teslim alininca hedef stok artiyor mu?",
+    "expected": "Hedef artar, durum 'teslim alindi'; ikinci teslim stok eklemez",
+    "tests": [
+      "TC-08",
+      "TC-09",
+      "SD-07"
+    ],
+    "passed": [
+      "TC-08",
+      "TC-09",
+      "SD-07"
+    ],
+    "status": "Basarili (otomatik)",
+    "limit": ""
+  },
+  {
+    "no": 13,
+    "scenario": "Transfer iptal edilince kaynak stok iade ediliyor mu?",
+    "expected": "Gerekceli iptal: kaynak rafa iade, durum 'iptal'",
+    "tests": [
+      "TC-11",
+      "SD-07"
+    ],
+    "passed": [
+      "TC-11",
+      "SD-07"
+    ],
+    "status": "Basarili (otomatik)",
+    "limit": ""
+  },
+  {
+    "no": 14,
+    "scenario": "Personel sayim duzeltmesi yapamiyor mu?",
+    "expected": "E_FORBIDDEN_ROLE",
+    "tests": [
+      "TC-18",
+      "SD-12"
+    ],
+    "passed": [
+      "TC-18",
+      "SD-12"
+    ],
+    "status": "Basarili (otomatik)",
+    "limit": ""
+  },
+  {
+    "no": 15,
+    "scenario": "Sorumlu sayim duzeltmesi yapabiliyor mu?",
+    "expected": "Gerekceyle fark duzeltilir; eski/yeni/fark/kullanici/tarih/gerekce saklanir",
+    "tests": [
+      "TC-18",
+      "API-11",
+      "SD-06"
+    ],
+    "passed": [
+      "TC-18",
+      "API-11",
+      "SD-06"
+    ],
+    "status": "Basarili (otomatik)",
+    "limit": ""
+  },
+  {
+    "no": 16,
+    "scenario": "Yonetici stok hareketi olusturamiyor mu?",
+    "expected": "Giris, cikis, transfer, sayim, iptal: E_FORBIDDEN_ROLE",
+    "tests": [
+      "SD-12",
+      "API-15"
+    ],
+    "passed": [
+      "SD-12",
+      "API-15"
+    ],
+    "status": "Basarili (otomatik)",
+    "limit": ""
+  },
+  {
+    "no": 17,
+    "scenario": "Personel yalnizca kendi hareket gecmisini gorebiliyor mu?",
+    "expected": "Personel yalniz kendi kullanicisini gorur; sorumlu/yonetici hepsini",
+    "tests": [
+      "SD-09",
+      "API-17",
+      "TC-23"
+    ],
+    "passed": [
+      "SD-09",
+      "API-17",
+      "TC-23"
+    ],
+    "status": "Basarili (otomatik)",
+    "limit": ""
+  },
+  {
+    "no": 18,
+    "scenario": "Kritik stok uyarilari dogru calisiyor mu?",
+    "expected": "Kritik urunler sorumlu/yoneticiye; personele degil",
+    "tests": [
+      "SD-05",
+      "SD-16",
+      "TC-23"
+    ],
+    "passed": [
+      "SD-05",
+      "SD-16",
+      "TC-23"
+    ],
+    "status": "Basarili (otomatik)",
+    "limit": ""
+  },
+  {
+    "no": 19,
+    "scenario": "24 saatten uzun transferler listeleniyor mu?",
+    "expected": "Geciken transfer is_overdue ve uyari olarak gorunur",
+    "tests": [
+      "SD-06",
+      "SD-16",
+      "API-10"
+    ],
+    "passed": [
+      "SD-06",
+      "SD-16",
+      "API-10"
+    ],
+    "status": "Basarili (otomatik)",
+    "limit": ""
+  },
+  {
+    "no": 20,
+    "scenario": "Uygulama kapatilip acildiginda veriler korunuyor mu?",
+    "expected": "Veritabani sunucusu yeniden baslatildiktan sonra veri ayni",
+    "tests": [
+      "PT-01"
+    ],
+    "passed": [
+      "PT-01"
+    ],
+    "status": "Kismen",
+    "limit": "Veritabani katmaninda test edildi; tarayicinin kapatilip acilmasi canlida denenmeli (veri sunucuda oldugu icin beklenen sonuc ayni)"
+  },
+  {
+    "no": 21,
+    "scenario": "Mobil cihazlarda butun temel islemler yapilabiliyor mu?",
+    "expected": "Mobil uyumlu arayuz",
+    "tests": [],
+    "passed": [],
+    "status": "Yapilmadi",
+    "limit": "YAPILMADI: gercek cihaz/tarayici ortami yok. Responsive tasarim derlendi ve HTML demoda gorulebilir; gercek telefon testi ekipce canlida yapilmali"
+  },
+  {
+    "no": 22,
+    "scenario": "Yetkisiz API ve veritabani erisimleri engelleniyor mu?",
+    "expected": "Dogrudan tablo yazma, rol yukseltme, anon, ic fonksiyon, urun tanimi yazma reddedilir",
+    "tests": [
+      "TC-20",
+      "TC-21",
+      "TC-22",
+      "TC-27",
+      "API-06",
+      "API-07",
+      "API-08",
+      "API-12",
+      "SD-15"
+    ],
+    "passed": [
+      "TC-20",
+      "TC-21",
+      "TC-22",
+      "TC-27",
+      "API-06",
+      "API-07",
+      "API-08",
+      "API-12",
+      "SD-15"
+    ],
+    "status": "Basarili (otomatik)",
+    "limit": ""
+  }
+]
