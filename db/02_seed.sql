@@ -1,34 +1,31 @@
--- Sentetik ornek veri (gercek isletme verisi degildir)
-insert into public.warehouses(code, name) values
-  ('ANA', 'Ana Depo'), ('MAM', 'Mamul Deposu');
+-- SwiftStock sentetik ornek veri: katalog + acilis bakiyeleri (kullanici gerektirmez)
+insert into public.warehouses(code, name) values ('ANA', 'Ana Depo'), ('MAM', 'Mamul Deposu');
 
 insert into public.locations(warehouse_id, code, description)
 select w.id, v.code, v.d from public.warehouses w
-join (values ('ANA','A-01-01','Baglanti elemanlari rafi'),('ANA','A-01-02','Rulman rafi'),
-             ('ANA','A-02-01','Sarf malzeme rafi'),('ANA','K-01-01','Sac / hammadde sahasi'),
-             ('MAM','M-01-01','Mamul rafi 1'),('MAM','M-01-02','Mamul rafi 2')) v(wc, code, d)
-  on w.code = v.wc;
+join (values ('ANA','A-01-01','Baglanti elemanlari rafi'),('ANA','A-01-02','Rulman rafi'),('ANA','A-02-01','Sivi ve sarf malzeme rafi'),
+             ('MAM','B-01-01','Mamul rafi 1'),('MAM','B-01-02','Mamul rafi 2')) v(wc, code, d) on w.code = v.wc;
 
-insert into public.products(sku, name, base_unit, allow_decimal, critical_level, barcode) values
-  ('CIV-M8-30', 'Civata M8x30 (zn)',        'adet', false, 500,  '8690000000011'),
-  ('SMN-M8',    'Somun M8',                 'adet', false, 500,  '8690000000028'),
-  ('RLM-6204',  'Rulman 6204 2RS',          'adet', false, 40,   '8690000000035'),
-  ('YAG-HID46', 'Hidrolik Yag HLP46',       'lt',   true,  100,  '8690000000042'),
-  ('SAC-ST37-2','Celik Sac St37 2mm',       'kg',   true,  300,  '8690000000059'),
-  ('ELD-NIT-L', 'Nitril Eldiven (L)',       'adet', false, 200,  '8690000000066'),
-  ('KOL-40X60', 'Karton Kutu 40x60',        'adet', false, 150,  '8690000000073');
+insert into public.products(sku, name, description, base_unit, allow_decimal, critical_level, barcode) values
+  ('RLM-6204',  'Rulman 6204',        'Derin oluklu bilyali rulman, 20x47x14 mm, 2RS contali',       'adet', false, 40,  '8690000000011'),
+  ('RLM-6205',  'Rulman 6205',        'Derin oluklu bilyali rulman, 25x52x15 mm, 2RS contali',       'adet', false, 40,  '8690000000028'),
+  ('YAG-HID46', 'Hidrolik Yağ',       'HLP 46 hidrolik sistem yagi (pres ve tezgah hidrolikleri)',   'lt',   true,  250, '8690000000035'),
+  ('CIV-M10',   'Cıvata M10',         'M10x40 galvaniz altikose civata, 8.8 kalite',                 'adet', false, 500, '8690000000042'),
+  ('SMN-M10',   'Somun M10',          'M10 galvaniz altikose somun, 8 kalite',                       'adet', false, 500, '8690000000059'),
+  ('BAG-ELM',   'Bağlantı Elemanı',   'Karisik baglanti seti (kelepce, mafsal, pim) bakim kiti',     'adet', false, 150, '8690000000066');
 
 insert into public.product_units(product_id, unit, factor)
 select p.id, u.unit, u.factor from public.products p join (values
-  ('CIV-M8-30','koli',100),('SMN-M8','koli',100),('RLM-6204','koli',20),
-  ('YAG-HID46','varil',200),('SAC-ST37-2','palet',1000),('ELD-NIT-L','koli',50),('KOL-40X60','bag',25)
-) u(sku, unit, factor) on p.sku = u.sku;
+  ('RLM-6204','koli',20),('RLM-6205','koli',20),('YAG-HID46','varil',200),('YAG-HID46','bidon',20),
+  ('CIV-M10','koli',100),('SMN-M10','koli',100),('BAG-ELM','koli',50)) u(sku, unit, factor) on p.sku = u.sku;
 
--- Acilis bakiyeleri (kullanicisiz 'acilis' hareketi olarak denetim izine yazilir)
 create temp table _open(sku text, loc text, qty numeric);
 insert into _open values
-  ('CIV-M8-30','A-01-01',1200),('SMN-M8','A-01-01',1500),('RLM-6204','A-01-02',60),
-  ('YAG-HID46','A-02-01',250),('SAC-ST37-2','K-01-01',2000),('ELD-NIT-L','A-02-01',180),('KOL-40X60','M-01-01',400);
+  ('CIV-M10','A-01-01',1350),('SMN-M10','A-01-01',400),('BAG-ELM','A-01-01',90),
+  ('RLM-6204','A-01-02',40),('RLM-6205','A-01-02',47),
+  ('YAG-HID46','A-02-01',100),
+  ('RLM-6204','B-01-01',20),('CIV-M10','B-01-01',100),
+  ('YAG-HID46','B-01-02',120),('BAG-ELM','B-01-02',30);
 insert into public.stock(product_id, location_id, quantity)
 select p.id, l.id, o.qty from _open o join public.products p on p.sku=o.sku join public.locations l on l.code=o.loc;
 insert into public.stock_transactions(tx_type, product_id, location_id, delta, entered_qty, entered_unit, balance_after, note)
