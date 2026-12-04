@@ -48,10 +48,10 @@ wh = {r[0]: r[1] for r in q("select pr.email, w.code from user_warehouses uw joi
 rec("SD-02", "Bes demo hesabi: Turkce adlar, roller (yeni: satin alma personeli), aktif; personel depolari ayri", "Ahmet=ANA, Elif=BOA; sorumlu/satin alma/yonetici atamasiz", f"{[p[EM[k]][0] for k in EM]}; {wh}", okp and wh == {EM['ahmet']: 'ANA', EM['elif']: 'BOA'})
 
 def stock(sku, loc): return float(one("select coalesce((select s.quantity from stock s join products p on p.id=s.product_id join locations l on l.id=s.location_id where p.sku=%s and l.code=%s),0)", (sku, loc)))
-rec("SD-03", "Katalog: 2 depo (ikincisi 'Bakim-Onarim Ara Deposu'), 5 raf, 6 urun, 3 tedarikci", "Ana Depo + Bakım-Onarım Ara Deposu; 5 raf kodu; 6 urun; 3 tedarikci",
+rec("SD-03", "Katalog: 2 depo (ikincisi 'Bakim-Onarim Ara Deposu'), 11 raf, 20 urun, 3 tedarikci", "Ana Depo + Bakım-Onarım Ara Deposu; 11 raf kodu; 20 urun; 3 tedarikci",
     f"{[r[0] for r in q('select name from warehouses order by code')]}; {[r[0] for r in q('select code from locations order by code')]}; {one('select count(*) from products')}; {one('select count(*) from suppliers')}",
-    [r[0] for r in q('select name from warehouses order by code')] == ['Ana Depo', 'Bakım-Onarım Ara Deposu'] and [r[0] for r in q('select code from locations order by code')] == ['A-01-01', 'A-01-02', 'A-02-01', 'B-01-01', 'B-01-02']
-    and one('select count(*) from products') == 6 and one('select count(*) from suppliers') == 3)
+    [r[0] for r in q('select name from warehouses order by code')] == ['Ana Depo', 'Bakım-Onarım Ara Deposu'] and [r[0] for r in q('select code from locations order by code')] == ['A-01-01', 'A-01-02', 'A-01-03', 'A-02-01', 'A-02-02', 'A-03-01', 'A-03-02', 'B-01-01', 'B-01-02', 'B-01-03', 'B-02-01']
+    and one('select count(*) from products') == 20 and one('select count(*) from suppliers') == 3)
 
 # Istemin ornegi: Rulman 6204, A-01-02 = 60; personel 10 cikis -> 50
 pid = one("select id from products where sku='RLM-6204'"); lid = one("select id from locations where code='A-01-02'")
@@ -125,7 +125,7 @@ rec("SD-16", "Uyarilar (v_alerts): sorumlu/yonetici 3 kritik stok, 1 geciken tra
     and al['can'].count('kritik_stok') == 3 and al['can'].count('geciken_siparis') == 1 and al['can'].count('bekleyen_transfer') == 0 and al['can'].count('geciken_transfer') == 0)
 dm = rows(U['mehmet'], "select count(*), coalesce(sum(in_count),0), coalesce(sum(out_count),0) from v_daily_movements")[0]
 sb = rows(U['mehmet'], "select unit, total from v_stock_by_unit order by unit")
-rec("SD-17", "Dashboard gorunumleri veri uretir (gunluk giris/cikis, birim bazli toplam, depo bazli stok)", "birden fazla gun; adet ve lt toplamlari", f"gun={dm[0]}, giris={dm[1]}, cikis={dm[2]}; {sb}", dm[0] >= 3 and dm[1] >= 2 and dm[2] >= 2 and [x[0] for x in sb] == ['adet', 'lt'])
+rec("SD-17", "Dashboard gorunumleri veri uretir (gunluk giris/cikis, birim bazli toplam, depo bazli stok)", "birden fazla gun; adet ve lt toplamlari", f"gun={dm[0]}, giris={dm[1]}, cikis={dm[2]}; {sb}", dm[0] >= 3 and dm[1] >= 2 and dm[2] >= 2 and {'adet', 'lt'} <= {x[0] for x in sb})
 # SD-18 satin alma demo kayitlari her asamayi kapsar
 pq = q("select request_no, status, is_late, is_short from v_purchase_requests order by request_no")
 rec("SD-18", "Demo satin alma talepleri: tamamlandi (eksik teslimatli), teslimat bekleniyor, siparis verildi (geciken), onaylandi, talep", "SA-1..5 asamalari; 1 geciken; SA-1 is_short",

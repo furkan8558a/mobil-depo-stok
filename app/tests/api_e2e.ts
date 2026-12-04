@@ -62,9 +62,9 @@ async function main() {
   const sel = "id, sku, name, base_unit, allow_decimal, critical_level, product_units(unit, factor)";
   const srch = (t: string) => cPA.from("products").select(sel).eq("is_active", true).or(`sku.ilike.%${t}%,name.ilike.%${t}%,barcode.eq.${t}`).limit(8);
   const s1 = await srch("RLM-6204"), s2 = await srch("rulman"), s3 = await srch("8690000000011"), s4 = await srch("YOKTUR99");
-  rec("API-01", "Urun arama: kod, ad, barkod ile bulunur; olmayan kod bos doner (SEN-01)", "1, 2 (6204+6205), 1, 0 sonuc; birim listesi gelir",
+  rec("API-01", "Urun arama: kod, ad, barkod ile bulunur; olmayan kod bos doner (SEN-01)", "1, 4 (6204, 6205, 6206, 6305), 1, 0 sonuc; birim listesi gelir",
     `${s1.data?.length},${s2.data?.length},${s3.data?.length},${s4.data?.length}; birimler=${JSON.stringify((s1.data as any)?.[0]?.product_units)}`,
-    s1.data?.length === 1 && s2.data?.length === 2 && s3.data?.length === 1 && s4.data?.length === 0);
+    s1.data?.length === 1 && s2.data?.length === 4 && s3.data?.length === 1 && s4.data?.length === 0);
 
   // API-02 Gercek callRpc ile giris
   const b0 = await stock("RLM-6204", "A-01-02");

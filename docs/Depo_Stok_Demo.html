@@ -57,7 +57,7 @@ input,select{width:100%;min-height:48px;padding:10px 14px;font-size:16px;border:
 // Kayıtlar tarayıcının localStorage alanında saklanır; sayfa yenilense de kaybolmaz.
 const KEY = 'swiftstock-demo-v2', HR = 3600e3, DAY = 24 * HR;
 const WH = { ANA: 'Ana Depo', BOA: 'Bakım-Onarım Ara Deposu' };
-const L = { 'A-01-01': 'ANA', 'A-01-02': 'ANA', 'A-02-01': 'ANA', 'B-01-01': 'BOA', 'B-01-02': 'BOA' };
+const L = { 'A-01-01': 'ANA', 'A-01-02': 'ANA', 'A-01-03': 'ANA', 'A-02-01': 'ANA', 'A-02-02': 'ANA', 'A-03-01': 'ANA', 'A-03-02': 'ANA', 'B-01-01': 'BOA', 'B-01-02': 'BOA', 'B-01-03': 'BOA', 'B-02-01': 'BOA' };
 const P = {
   R4: { sku: 'RLM-6204', name: 'Rulman 6204', desc: 'Derin oluklu bilyalı rulman, 20x47x14 mm', u: 'adet', dec: 0, crit: 40, un: { koli: 20 } },
   R5: { sku: 'RLM-6205', name: 'Rulman 6205', desc: 'Derin oluklu bilyalı rulman, 25x52x15 mm', u: 'adet', dec: 0, crit: 40, un: { koli: 20 } },
@@ -65,6 +65,20 @@ const P = {
   CV: { sku: 'CIV-M10', name: 'Cıvata M10', desc: 'M10x40 galvaniz altıköşe cıvata, 8.8', u: 'adet', dec: 0, crit: 500, un: { koli: 100 } },
   SM: { sku: 'SMN-M10', name: 'Somun M10', desc: 'M10 galvaniz altıköşe somun', u: 'adet', dec: 0, crit: 500, un: { koli: 100 } },
   BG: { sku: 'BAG-ELM', name: 'Bağlantı Elemanı', desc: 'Karışık bağlantı seti (kelepçe, mafsal, pim)', u: 'adet', dec: 0, crit: 150, un: { koli: 50 } },
+  R6: { sku: 'RLM-6206', name: 'Rulman 6206', desc: 'Derin oluklu bilyalı rulman, 30x62x16 mm', u: 'adet', dec: 0, crit: 40, un: { koli: 20 } },
+  R3: { sku: 'RLM-6305', name: 'Rulman 6305', desc: 'Derin oluklu bilyalı rulman, 25x62x17 mm, ağır hizmet', u: 'adet', dec: 0, crit: 30, un: { koli: 10 } },
+  MY: { sku: 'YAG-MOT1540', name: 'Motor Yağı 15W-40', desc: 'Dizel motor yağı 15W-40, CI-4', u: 'lt', dec: 1, crit: 200, un: { bidon: 20, varil: 200 } },
+  GR: { sku: 'GRS-EP2', name: 'Gres EP2', desc: 'Lityum bazlı EP2 rulman gresi', u: 'kg', dec: 1, crit: 30, un: { kova: 15 } },
+  C8: { sku: 'CIV-M8', name: 'Cıvata M8', desc: 'M8x30 galvaniz altıköşe cıvata, 8.8', u: 'adet', dec: 0, crit: 500, un: { koli: 100 } },
+  C12: { sku: 'CIV-M12', name: 'Cıvata M12', desc: 'M12x50 galvaniz altıköşe cıvata, 8.8', u: 'adet', dec: 0, crit: 300, un: { koli: 50 } },
+  PL: { sku: 'PUL-M10', name: 'Pul M10', desc: 'M10 düz galvaniz pul', u: 'adet', dec: 0, crit: 800, un: { koli: 200 } },
+  KY: { sku: 'KYS-B52', name: 'V Kayış B-52', desc: 'B kesit V kayış, 52 inç', u: 'adet', dec: 0, crit: 15, un: { koli: 10 } },
+  SG: { sku: 'ELK-SIG16', name: 'Sigorta 16A', desc: '16A otomat sigorta, C eğrisi', u: 'adet', dec: 0, crit: 50, un: { koli: 25 } },
+  KB: { sku: 'ELK-KBL25', name: 'Kablo 2.5 mm²', desc: 'NYA 2.5 mm² tek damar kablo', u: 'mt', dec: 1, crit: 200, un: { makara: 100 } },
+  OR: { sku: 'CNT-ORING', name: 'O-Ring Seti', desc: 'NBR O-ring karışık ölçü seti', u: 'adet', dec: 0, crit: 25, un: { koli: 10 } },
+  FH: { sku: 'FLT-HID10', name: 'Hidrolik Filtre', desc: 'Dönüş hattı hidrolik filtre, 10 mikron', u: 'adet', dec: 0, crit: 10, un: { koli: 5 } },
+  AN: { sku: 'ELD-ANH', name: 'Anahtar Takımı', desc: '12 parça birleşik anahtar takımı', u: 'adet', dec: 0, crit: 5, un: {} },
+  MU: { sku: 'KSC-M10', name: 'Matkap Ucu 10 mm', desc: 'HSS metal matkap ucu, 10 mm', u: 'adet', dec: 0, crit: 20, un: { koli: 10 } },
 };
 const RL = { personel: 'Depo Personeli', sorumlu: 'Depo Sorumlusu', satin_alma: 'Satın Alma Personeli', yonetici: 'Yönetici' };
 const TX = { acilis: 'Açılış bakiyesi', giris: 'Stok girişi', cikis: 'Stok çıkışı', transfer_cikis: 'Transfer sevkiyatı (kaynak çıkışı)', transfer_giris: 'Transfer teslim alma (hedef girişi)', transfer_iade: 'Transfer iptali (iade)', sayim_duzeltme: 'Sayım düzeltme', mal_kabul: 'Mal kabul (satın alma)' };
@@ -250,7 +264,7 @@ function rules(u, fn, a) {
 // ----- Başlangıç verisi (gerçek sistemin 03_demo_users.sql betiğiyle aynı senaryo) -----
 function seed() {
   DB = {
-    stock: { 'CV|A-01-01': 1350, 'SM|A-01-01': 400, 'BG|A-01-01': 90, 'R4|A-01-02': 40, 'R5|A-01-02': 47, 'YG|A-02-01': 100, 'R4|B-01-01': 20, 'CV|B-01-01': 100, 'YG|B-01-02': 120, 'BG|B-01-02': 30 },
+    stock: { 'CV|A-01-01': 1350, 'SM|A-01-01': 400, 'BG|A-01-01': 90, 'R4|A-01-02': 40, 'R5|A-01-02': 47, 'YG|A-02-01': 100, 'R4|B-01-01': 20, 'CV|B-01-01': 100, 'YG|B-01-02': 120, 'BG|B-01-02': 30, 'R6|A-01-03': 80, 'R3|A-01-03': 35, 'MY|A-02-02': 320, 'GR|A-02-02': 45, 'C8|A-01-01': 900, 'C12|A-01-01': 420, 'PL|A-01-01': 1200, 'SG|A-03-01': 120, 'KB|A-03-01': 450, 'KY|A-03-02': 20, 'FH|A-03-02': 6, 'OR|B-01-03': 30, 'FH|B-01-03': 8, 'R6|B-01-03': 15, 'AN|B-02-01': 8, 'MU|B-02-01': 40, 'GR|B-01-03': 12 },
     tx: [], tr: [], pr: [], qt: [], keys: {}, nextSP: 0,
     sup: [
       { id: 1, name: 'Anadolu Rulman A.Ş.', contact: 'Selim Arslan', phone: '0212 555 01 01', email: 'satis@anadolurulman.example', address: 'İstanbul / Tuzla OSB', on: true },

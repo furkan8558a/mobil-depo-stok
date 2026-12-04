@@ -38,7 +38,7 @@ function useCase() {
     table(["İstenen tablo", "Bu projedeki karşılığı", "Not"],
       [["profiles / users", "`profiles` (+ Supabase `auth.users`)", "Kullanıcı, ad, e-posta, rol, aktiflik"],
        ["roles", "`profiles.role` (CHECK: personel, sorumlu, yonetici)", "Rol tablosu yerine kısıt: rol sayısı sabit ve küçük; yanlış rol değeri veritabanı düzeyinde engellenir"],
-       ["warehouses, locations", "`warehouses`, `locations`", "Ana Depo, Bakım-Onarım Ara Deposu; 5 raf"],
+       ["warehouses, locations", "`warehouses`, `locations`", "Ana Depo, Bakım-Onarım Ara Deposu; 11 raf"],
        ["products", "`products` (+ `product_units`)", "Ürün kodu, ad, açıklama, ölçü birimi, kritik seviye, alternatif birimler"],
        ["inventory", "`stock`", "(ürün, raf) başına miktar; negatif olamaz"],
        ["stock_movements", "`stock_transactions`", "Değiştirilemez hareket defteri (tetikleyici)"],

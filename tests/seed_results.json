@@ -4,7 +4,7 @@
     "scenario": "Seed/Roller",
     "name": "Demo betigi tekrar calistirilinca ikinci kez hareket uretmez",
     "expected": "hareket sayisi degismez",
-    "actual": "19 -> 19",
+    "actual": "36 -> 36",
     "passed": true
   },
   {
@@ -18,9 +18,9 @@
   {
     "id": "SD-03",
     "scenario": "Seed/Roller",
-    "name": "Katalog: 2 depo (ikincisi 'Bakim-Onarim Ara Deposu'), 5 raf, 6 urun, 3 tedarikci",
-    "expected": "Ana Depo + Bakım-Onarım Ara Deposu; 5 raf kodu; 6 urun; 3 tedarikci",
-    "actual": "['Ana Depo', 'Bakım-Onarım Ara Deposu']; ['A-01-01', 'A-01-02', 'A-02-01', 'B-01-01', 'B-01-02']; 6; 3",
+    "name": "Katalog: 2 depo (ikincisi 'Bakim-Onarim Ara Deposu'), 11 raf, 20 urun, 3 tedarikci",
+    "expected": "Ana Depo + Bakım-Onarım Ara Deposu; 11 raf kodu; 20 urun; 3 tedarikci",
+    "actual": "['Ana Depo', 'Bakım-Onarım Ara Deposu']; ['A-01-01', 'A-01-02', 'A-01-03', 'A-02-01', 'A-02-02', 'A-03-01', 'A-03-02', 'B-01-01', 'B-01-02', 'B-01-03', 'B-02-01']; 20; 3",
     "passed": true
   },
   {
@@ -132,7 +132,7 @@
     "scenario": "Seed/Roller",
     "name": "Dashboard gorunumleri veri uretir (gunluk giris/cikis, birim bazli toplam, depo bazli stok)",
     "expected": "birden fazla gun; adet ve lt toplamlari",
-    "actual": "gun=4, giris=3, cikis=3; [('adet', Decimal('2130.000')), ('lt', Decimal('200.000'))]",
+    "actual": "gun=4, giris=3, cikis=3; [('adet', Decimal('5012.000')), ('kg', Decimal('57.000')), ('lt', Decimal('520.000')), ('mt', Decimal('450.000'))]",
     "passed": true
   },
   {

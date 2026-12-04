@@ -21,7 +21,7 @@ Kontrol: ayarlar kaydedildi.
 
 **1-3. SQL dosyalarını çalıştırın** (*SQL Editor → New query*). Her dosyanın içeriğini kopyalayıp yapıştırın ve **Run** deyin; **sırayı bozmayın**:
 1. `db/01_schema.sql` → tablolar, kurallar, güvenlik (RLS), fonksiyonlar, görünümler
-2. `db/02_seed.sql` → 2 depo, 5 raf, 6 ürün, açılış stokları
+2. `db/02_seed.sql` → 2 depo, 11 raf, 20 ürün, açılış stokları
 > `db/00_local_supabase_shim.sql` ve `reset_local.sh` **yalnız yerel testtir; çalıştırmayın.**
 Kontrol: `select count(*) from products;` → 6.
 

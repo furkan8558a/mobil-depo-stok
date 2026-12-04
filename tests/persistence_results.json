@@ -4,7 +4,7 @@
     "scenario": "Kalicilik",
     "name": "PostgreSQL sunucusu yeniden baslatildiktan sonra stok, hareket, transfer ve kullanici verisi korunur",
     "expected": "oncesi = sonrasi (stok ozeti, hareket sayisi/toplami, transfer, profil)",
-    "actual": "oncesi=('9af34138b7be5cfa', 19, 2330.0, 5, 5); sonrasi=('9af34138b7be5cfa', 19, 2330.0, 5, 5)",
+    "actual": "oncesi=('aefad2dea4264a32', 36, 6039.0, 5, 5); sonrasi=('aefad2dea4264a32', 36, 6039.0, 5, 5)",
     "passed": true
   }
 ]

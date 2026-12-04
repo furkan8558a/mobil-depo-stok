@@ -2,8 +2,8 @@
   {
     "id": "API-01",
     "name": "Urun arama: kod, ad, barkod ile bulunur; olmayan kod bos doner (SEN-01)",
-    "expected": "1, 2 (6204+6205), 1, 0 sonuc; birim listesi gelir",
-    "actual": "1,2,1,0; birimler=[{\"unit\":\"koli\",\"factor\":20}]",
+    "expected": "1, 4 (6204, 6205, 6206, 6305), 1, 0 sonuc; birim listesi gelir",
+    "actual": "1,4,1,0; birimler=[{\"unit\":\"koli\",\"factor\":20}]",
     "passed": true
   },
   {
@@ -59,7 +59,7 @@
     "id": "API-09",
     "name": "Gorunurluk (RLS): depo kapsami, kritik uyari yalniz sorumluda, personel yalniz kendi gecmisini gorur",
     "expected": "MAM->ANA=0; sorumlu>0; kritik personel=0; sorumlu>0; personel baska kullanici hareketi=0 (acilis haric)",
-    "actual": "0; 6; 0; 3; 0",
+    "actual": "0; 17; 0; 3; 0",
     "passed": true
   },
   {
@@ -108,7 +108,7 @@
     "id": "API-17",
     "name": "Hareket gecmisi: personel yalniz kendi kullanicisini, sorumlu birden cok kullaniciyi (adlariyla) gorur",
     "expected": "personel: 1 kullanici (kendisi); sorumlu: >= 3",
-    "actual": "personel=1 (true); sorumlu=4",
+    "actual": "personel=1 (true); sorumlu=3",
     "passed": true
   },
   {
