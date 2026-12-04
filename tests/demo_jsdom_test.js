@@ -79,6 +79,16 @@ as('can.aksoy'); E("go('prdet',4)"); ok('arayüz: SA-4 detayında teklif formu',
 as('mehmet.kaya'); E("go('prdet',1)"); ok('arayüz: tamamlanmış SA-1 mal kabul kaydı', txt().includes('Mal kabul kaydı') && txt().includes('Eksik teslimat'));
 as('ahmet.yilmaz'); ok('panel: 7 sayaç kartı', ['Bekleyen transfer', 'Sevkiyattaki transfer', 'Tamamlanan transfer', 'Onay bekleyen satın alma', 'Sipariş verilen', 'Teslimat bekleyen', 'Kritik stok'].every(k => txt().includes(k)));
 as('ahmet.yilmaz'); E("go('stock')"); E("go('history')"); E('back()'); ok('geri tuşu çalışır', E('S.tab') === 'stock');
+// barkod okutma (demo): kutu + kamera simülasyonu
+E('seed();save(null)'); as('ahmet.yilmaz'); E("go('in')");
+ok('barkod: giriş ekranında barkod kutusu ve kamera düğmesi', !!d.getElementById('bcq') && /Kamera \(demo\)/.test(txt()));
+d.getElementById('bcq').value = '8690000000012'; d.getElementById('bcq').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter' }));
+ok('barkod: Enter ile ürün seçilir (RLM-6204)', E('S.f.p') === 'R4' && txt().includes('Barkod okundu: RLM-6204'));
+E("S.f={};scanCode('rlm-6205','p')"); ok('barkod: ürün kodu büyük-küçük harf farksız çalışır', E('S.f.p') === 'R5');
+E("S.f={};scanCode('8690000009999','p')"); ok('barkod: kayıtsız barkod uyarı verir, ürün seçilmez', !E('S.f.p') && txt().includes('kayıtlı değil'));
+E("S.f={};S.scanIdx=0;camScan('p')"); ok('barkod: kamera simülasyonu sıradaki ürünü seçer', E('S.f.p') === Object.keys(E('P'))[1]);
+ok('barkod: 20 ürünün hepsinin benzersiz barkodu var', E("new Set(Object.values(P).map(x=>x.bc)).size") === 20 && E("Object.values(P).every(x=>/^8690000000\\d{3}$/.test(x.bc))"));
+ok('barkod: tüm barkodlar geçerli EAN-13 (kontrol hanesi doğru)', E("Object.values(P).every(x=>{const d=x.bc;let s=0;for(let i=0;i<12;i++)s+=+d[i]*(i%2?3:1);return (10-s%10)%10===+d[12]})"));
 // kalıcılık
 E('save(null)'); const snap = w.localStorage.getItem('swiftstock-demo-v2'); ok('veri localStorage içinde saklanır', !!snap && JSON.parse(snap).DB.pr.length >= 5);
 const dom2 = new JSDOM(html, { url: 'http://localhost/', runScripts: 'dangerously', beforeParse(x) { x.localStorage.setItem('swiftstock-demo-v2', snap); x.scrollTo = () => { }; if (!x.crypto.randomUUID) x.crypto.randomUUID = () => Math.random().toString(36).slice(2); } });

@@ -50,6 +50,7 @@ input,select{width:100%;min-height:48px;padding:10px 14px;font-size:16px;border:
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.g2{grid-template-columns:1fr}.st-wrap{flex-direction:column;overflow:visible}.st{display:grid;grid-template-columns:40px 1fr;text-align:left;align-items:center;min-width:0;padding-bottom:6px}.st .dl{grid-row:span 2}.st .bar{display:none}.st .mt{min-height:0}}
 .info{background:var(--soft);color:var(--navy);border:1px solid #bfd2fb}a.cardlink{display:block;text-decoration:none;color:inherit;cursor:pointer}a.cardlink:hover{border-color:var(--blue)}
 .pill.ne{background:var(--soft);color:var(--blue)}.kpi.l{cursor:pointer}.kpi.l:hover{border-color:var(--blue)}
+.scanrow{display:flex;gap:8px;align-items:stretch}.scanrow input{flex:1;min-width:0}.scanrow .b{width:auto;margin:0;padding:0 14px;white-space:nowrap}
 </style></head><body><div id="app"></div>
 <script>
 // ===== SwiftStock DEMO: tarayıcıda çalışan simülasyon (gerçek veritabanı DEĞİL) =====
@@ -368,7 +369,21 @@ function pickLoc(id, label, val, all, ex, wh2) {
   return `<label>${label}</label><div class="cols"><select aria-label="${label} depo" onchange="S.f['${id}w']=this.value;S.f['${id}']='';render()"><option value="">Depo seçin…</option>${ws.map(w => `<option value="${w}" ${wv === w ? 'selected' : ''}>${WH[w]}</option>`).join('')}</select>
  <select aria-label="${label} raf" ${wv ? '' : 'disabled'} onchange="S.f['${id}']=this.value;render()"><option value="">Raf seçin…</option>${Object.keys(L).filter(l => L[l] === wv && l !== ex).map(l => `<option ${val === l ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
 }
-const prodSel = (val, fld) => `<label>Ürün</label><select id="ps" onchange="S.f.${fld}=this.value;S.f.unit='';render()"><option value="">Ürün seçin…</option>${Object.entries(P).map(([k, x]) => `<option value="${k}" ${val === k ? 'selected' : ''}>${x.sku} – ${x.name}</option>`).join('')}</select>`;
+const BC = { R4: '8690000000012', R5: '8690000000029', YG: '8690000000036', CV: '8690000000043', SM: '8690000000050', BG: '8690000000067', R6: '8690000000074', R3: '8690000000081', MY: '8690000000098', GR: '8690000000104', C8: '8690000000111', C12: '8690000000128', PL: '8690000000135', KY: '8690000000142', SG: '8690000000159', KB: '8690000000166', OR: '8690000000173', FH: '8690000000180', AN: '8690000000197', MU: '8690000000203' };
+Object.keys(BC).forEach(k => { P[k].bc = BC[k]; });
+// Barkod / ürün kodu ile ürün seçimi (el okuyucu klavye gibi yazıp Enter basar; kamera demoda simüle edilir)
+function scanCode(raw, fld) {
+  const c = String(raw || '').trim().toLowerCase();
+  if (c.length < 2) return;
+  const k = Object.keys(P).find(x => P[x].bc === c || P[x].sku.toLowerCase() === c);
+  if (!k) { note('wa', '“' + c + '” barkodu veya ürün kodu kayıtlı değil. Kodu kontrol edin; yeni ürünü yönetici tanımlamalıdır.'); return render(); }
+  S.f[fld] = k; S.f.unit = ''; note('ok', 'Barkod okundu: ' + P[k].sku + ' – ' + P[k].name); render();
+}
+function camScan(fld) {
+  const ks = Object.keys(P); S.scanIdx = ((S.scanIdx || 0) + 1) % ks.length;
+  scanCode(P[ks[S.scanIdx]].bc, fld);
+}
+const prodSel = (val, fld) => `<label>Barkod okut veya yaz</label><div class="scanrow"><input id="bcq" inputmode="search" autocomplete="off" placeholder="Örn. 8690000000012" onkeydown="if(event.key==='Enter'){scanCode(this.value,'${fld}')}"><button type="button" class="b s" onclick="scanCode(document.getElementById('bcq').value,'${fld}')">Bul</button><button type="button" class="b s" onclick="camScan('${fld}')">Kamera (demo)</button></div><p class="mu" style="margin:6px 0 0">Gerçek uygulamada Kamera düğmesi telefonun kamerasını açar; el barkod okuyucu bu kutuya yazıp Enter basar. Demoda kamera, sıradaki ürünün barkodunu okumuş gibi davranır.</p><label>Ürün</label><select id="ps" onchange="S.f.${fld}=this.value;S.f.unit='';render()"><option value="">Ürün seçin…</option>${Object.entries(P).map(([k, x]) => `<option value="${k}" ${val === k ? 'selected' : ''}>${x.sku} – ${x.name}</option>`).join('')}</select>`;
 const unitSel = p => `<select aria-label="Birim" id="us" onchange="S.f.unit=this.value"><option>${p.u}</option>${Object.entries(p.un).map(([x, k]) => `<option value="${x}" ${S.f.unit === x ? 'selected' : ''}>${x} (=${k} ${p.u})</option>`).join('')}</select>`;
 function stepper(steps, LB, cur, o) {
   const cancelled = cur === 'iptal', ci = steps.indexOf(cur), evs = {}; o.ev.forEach(e => { if (!evs[e.st]) evs[e.st] = e; });

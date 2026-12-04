@@ -73,4 +73,4 @@ cd app && npx tsc --noEmit && npm run build            # tip denetimi + üretim 
 Son durum: DB **31/31**, seed/rol **17/17**, HTTP **17/17**, kalıcılık **1/1**, demo **50/50**, `tsc` ve `next build` başarılı. İstemdeki 22 senaryodan **17'si otomatik başarılı, 4'ü kısmen, 1'i yapılmadı** (rapor Bölüm 9.7).
 
 ## Bilinen sınırlılıklar
-Gerçek Supabase Auth girişi, bulut dağıtımı, gerçek tarayıcı/mobil cihaz testi yapılmadı (ekip yapacak; `docs/DEPLOY.md` Faz 5) · çevrimdışı mod yok · kamera ile barkod yok · ürün/depo yönetim ekranı yok (veritabanından) · performans yalnız yerelde ölçüldü. Ayrıntı: rapor Bölüm 9.5 ve 11.2.
+Gerçek Supabase Auth girişi, bulut dağıtımı, gerçek tarayıcı/mobil cihaz testi yapılmadı (ekip yapacak; `docs/DEPLOY.md` Faz 5) · çevrimdışı mod yok · kamerayla barkod okuma yazıldı ama gerçek telefonda denenmedi (el okuyucu/elle giriş HTTP testle doğrulandı) · ürün/depo yönetim ekranı yok (veritabanından) · performans yalnız yerelde ölçüldü. Ayrıntı: rapor Bölüm 9.5 ve 11.2.

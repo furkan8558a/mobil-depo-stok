@@ -7,6 +7,13 @@
     "passed": true
   },
   {
+    "id": "API-01b",
+    "name": "Barkod okutma: barkod ve urun kodu tam eslesir; kayitsiz barkod bos doner",
+    "expected": "1 (RLM-6204), 1 (RLM-6204), 0, 1 (KSC-M10) sonuc",
+    "actual": "1:RLM-6204, 1:RLM-6204, 0, 1:KSC-M10",
+    "passed": true
+  },
+  {
     "id": "API-02",
     "name": "callRpc ile stok girisi (2 koli = 40 adet)",
     "expected": "ok, stok +40",

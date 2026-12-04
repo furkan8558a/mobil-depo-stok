@@ -61,10 +61,17 @@ async function main() {
   // API-01 Urun arama (ProductPicker ile ayni sorgu): kod, ad, barkod; olmayan kod bos doner (SEN-01)
   const sel = "id, sku, name, base_unit, allow_decimal, critical_level, product_units(unit, factor)";
   const srch = (t: string) => cPA.from("products").select(sel).eq("is_active", true).or(`sku.ilike.%${t}%,name.ilike.%${t}%,barcode.eq.${t}`).limit(8);
-  const s1 = await srch("RLM-6204"), s2 = await srch("rulman"), s3 = await srch("8690000000011"), s4 = await srch("YOKTUR99");
+  const s1 = await srch("RLM-6204"), s2 = await srch("rulman"), s3 = await srch("8690000000012"), s4 = await srch("YOKTUR99");
   rec("API-01", "Urun arama: kod, ad, barkod ile bulunur; olmayan kod bos doner (SEN-01)", "1, 4 (6204, 6205, 6206, 6305), 1, 0 sonuc; birim listesi gelir",
     `${s1.data?.length},${s2.data?.length},${s3.data?.length},${s4.data?.length}; birimler=${JSON.stringify((s1.data as any)?.[0]?.product_units)}`,
     s1.data?.length === 1 && s2.data?.length === 4 && s3.data?.length === 1 && s4.data?.length === 0);
+
+  // API-01b Barkod/urun kodu tam eslesme (ProductPicker.lookup ile ayni sorgu): barkod, kod (buyuk-kucuk harf farksiz), olmayan barkod
+  const exact = (c: string) => cPA.from("products").select(sel).eq("is_active", true).or(`barcode.eq.${c},sku.ilike.${c}`).limit(8);
+  const e1 = await exact("8690000000012"), e2 = await exact("rlm-6204"), e3 = await exact("8690000009999"), e4 = await exact("8690000000203");
+  rec("API-01b", "Barkod okutma: barkod ve urun kodu tam eslesir; kayitsiz barkod bos doner", "1 (RLM-6204), 1 (RLM-6204), 0, 1 (KSC-M10) sonuc",
+    `${e1.data?.length}:${(e1.data as any)?.[0]?.sku}, ${e2.data?.length}:${(e2.data as any)?.[0]?.sku}, ${e3.data?.length}, ${e4.data?.length}:${(e4.data as any)?.[0]?.sku}`,
+    e1.data?.length === 1 && (e1.data as any)[0].sku === "RLM-6204" && e2.data?.length === 1 && (e2.data as any)[0].sku === "RLM-6204" && e3.data?.length === 0 && e4.data?.length === 1 && (e4.data as any)[0].sku === "KSC-M10");
 
   // API-02 Gercek callRpc ile giris
   const b0 = await stock("RLM-6204", "A-01-02");

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import BarcodeScanner from "@/components/BarcodeScanner";
 
 export type Product = { id: string; sku: string; name: string; base_unit: string; allow_decimal: boolean; critical_level: number; product_units?: { unit: string; factor: number }[] };
 
@@ -12,6 +13,23 @@ export default function ProductPicker({ onSelect, selected }: { onSelect: (p: Pr
   const [list, setList] = useState<Product[]>([]);
   const [busy, setBusy] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [scan, setScan] = useState(false);
+  const [msg, setMsg] = useState("");
+  const SEL = "id, sku, name, base_unit, allow_decimal, critical_level, product_units(unit, factor)";
+
+  // Tam eşleşme: barkod veya ürün kodu (el barkod okuyucu, kamera ve elle yazma aynı yolu kullanır)
+  async function lookup(raw: string) {
+    const c = clean(raw);
+    setMsg("");
+    if (c.length < 2) return;
+    setBusy(true);
+    const { data } = await supabase.from("products").select(SEL).eq("is_active", true).or(`barcode.eq.${c},sku.ilike.${c}`).limit(8);
+    setBusy(false);
+    const rows = ((data as any) ?? []) as Product[];
+    if (rows.length === 1) { onSelect(rows[0]); setTerm(""); setList([]); return; }
+    if (rows.length === 0) { setMsg(`“${c}” barkodu veya ürün kodu kayıtlı değil. Kodu kontrol edin; yeni ürünü yönetici tanımlamalıdır.`); return; }
+    setList(rows); setSearched(true);
+  }
 
   useEffect(() => {
     const t = clean(term);
@@ -20,7 +38,7 @@ export default function ProductPicker({ onSelect, selected }: { onSelect: (p: Pr
       setBusy(true);
       const { data } = await supabase
         .from("products")
-        .select("id, sku, name, base_unit, allow_decimal, critical_level, product_units(unit, factor)")
+        .select(SEL)
         .eq("is_active", true)
         .or(`sku.ilike.%${t}%,name.ilike.%${t}%,barcode.eq.${t}`)
         .order("sku").limit(8);
@@ -39,8 +57,15 @@ export default function ProductPicker({ onSelect, selected }: { onSelect: (p: Pr
   }
   return (
     <div>
-      <label className="lbl" htmlFor="pp">Ürün kodu veya adı</label>
-      <input id="pp" className="inp" inputMode="search" autoComplete="off" placeholder="Örn. RLM-6204 veya rulman" value={term} onChange={(e) => setTerm(e.target.value)} />
+      <label className="lbl" htmlFor="pp">Barkod, ürün kodu veya adı</label>
+      <div className="scanrow">
+        <input id="pp" className="inp" inputMode="search" autoComplete="off" placeholder="Barkodu okutun veya yazın (örn. 8690000000012)" value={term}
+          onChange={(e) => { setTerm(e.target.value); setMsg(""); }}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); lookup(term); } }} />
+        <button type="button" className="btn small" onClick={() => setScan(true)} aria-label="Kamerayla barkod tara">Kamera</button>
+      </div>
+      {scan && <BarcodeScanner onClose={() => setScan(false)} onCode={(code) => { setScan(false); setTerm(code); lookup(code); }} />}
+      {msg && <div className="notice warn" role="alert">{msg}</div>}
       {busy && <p className="muted">Aranıyor…</p>}
       {searched && !busy && list.length === 0 && (
         <div className="notice warn">Bu kodla ürün bulunamadı. Kodu kontrol edin ya da ürün adının bir kısmını yazın.</div>

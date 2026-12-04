@@ -71,7 +71,7 @@ export default function Operation() {
             <>
               <label className="lbl" htmlFor="q">Miktar</label>
               <div className="qty">
-                <input id="q" className="inp" inputMode="decimal" placeholder="0" value={qty} onChange={(e) => setQty(e.target.value)} />
+                <input id="q" className="inp" autoFocus inputMode="decimal" placeholder="0" value={qty} onChange={(e) => setQty(e.target.value)} />
                 <select className="inp" aria-label="Birim" value={unitNow} onChange={(e) => setUnit(e.target.value)}>
                   <option value={product.base_unit}>{product.base_unit}</option>
                   {(product.product_units ?? []).map((u) => <option key={u.unit} value={u.unit}>{u.unit} (={num(u.factor)} {product.base_unit})</option>)}
