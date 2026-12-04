@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """DFD (baglam, Seviye-0, Seviye-1) ve ER diyagramlari - Graphviz."""
 import subprocess
-OUT = "/home/claude/proje/docs/diagrams/"
+import os
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "diagrams") + os.sep
 FONT = 'fontname="DejaVu Sans"'
 
 def render(name, dot):
@@ -18,11 +19,13 @@ G = 'digraph G { rankdir=LR; bgcolor=white; nodesep=0.5; ranksep=1.0; splines=tr
 
 # ---------------- Baglam diyagrami
 ctx = G + 'label="Şekil 5.4a – Bağlam Diyagramı (Seviye-0 öncesi)"; labelloc=t; fontsize=16; ' + FONT + ';\n' + "\n".join([
-    ent("P", "Depo Personeli"), ent("S", "Depo Sorumlusu"), ent("A", "Kimlik Doğrulama\\nServisi (Supabase Auth)"),
+    ent("P", "Depo Personeli"), ent("S", "Depo Sorumlusu"), ent("Y", "Yönetici"), ent("A", "Kimlik Doğrulama\\nServisi (Supabase Auth)"),
     'SYS [label="0\\nMobil Depo ve\\nStok Takip Sistemi", shape=circle, style=filled, fillcolor="#fff3d6", penwidth=2.5, ' + FONT + ', fontsize=13, width=2.3];',
     flow("P", "SYS", "giriş bilgileri\\nürün arama sorgusu\\nstok giriş / çıkış talebi\\ntransfer başlatma\\ntransfer teslim alma"),
     flow("SYS", "P", "işlem sonucu / hata mesajı\\nstok ve raf bilgisi\\nyoldaki transfer listesi"),
-    flow("S", "SYS", "ürün kartı bilgisi\\nsayım değeri + gerekçe\\ntransfer iptal gerekçesi\\nkullanıcı etkinleştirme / depo atama\\nsorgu istekleri"),
+    flow("S", "SYS", "sayım değeri + gerekçe\\ntransfer iptal gerekçesi\\nsorgu istekleri"),
+    flow("Y", "SYS", "hesap oluşturma / pasife alma\\nrol ve depo yetkisi\\nrapor ve sorgu istekleri"),
+    flow("SYS", "Y", "raporlar, tüm hareketler\\nkritik stok / geciken transfer uyarısı"),
     flow("SYS", "S", "kritik stok / geciken transfer uyarısı\\nhareket geçmişi\\nişlem sonucu"),
     flow("SYS", "A", "kimlik doğrulama isteği"),
     flow("A", "SYS", "oturum belirteci (JWT)"),
@@ -31,24 +34,24 @@ render("sekil_5_4a_dfd_baglam", ctx)
 
 # ---------------- Seviye-0
 l0 = G.replace('rankdir=LR','rankdir=TB') + 'newrank=true; label="Şekil 5.4b – DFD Seviye-0: Ana Süreçler ve Veri Depoları"; labelloc=t; fontsize=16; ' + FONT + '; ranksep=1.6; nodesep=0.5;\n' + "\n".join([
-    ent("P", "Depo Personeli"), ent("S", "Depo Sorumlusu"), ent("A", "Kimlik Doğrulama\\nServisi"),
+    ent("P", "Depo Personeli"), ent("S", "Depo Sorumlusu"), ent("Y", "Yönetici"), ent("A", "Kimlik Doğrulama\\nServisi"),
     proc("p1", "1.0\\nOturum, yetki ve\\nkullanıcı yönetimi"), proc("p2", "2.0\\nÜrün ve stok\\nsorgulama"),
     proc("p3", "3.0\\nStok girişi"), proc("p4", "4.0\\nStok çıkışı"), proc("p5", "5.0\\nTransfer\\nyönetimi"),
-    proc("p6", "6.0\\nSayım ve stok\\ndüzeltme"), proc("p7", "7.0\\nÜrün kartı\\nyönetimi"), proc("p8", "8.0\\nGeçmiş ve\\nuyarı raporları"),
+    proc("p6", "6.0\\nSayım ve stok\\ndüzeltme"), proc("p7", "7.0\\nYönetici\\nraporları"), proc("p8", "8.0\\nGeçmiş ve\\nuyarı raporları"),
     store("d1", "D1", "Kullanıcı / Yetki"), store("d2", "D2", "Ürün / Birim"), store("d3", "D3", "Depo / Raf"),
     store("d4", "D4", "Stok"), store("d5", "D5", "Stok Hareketleri"), store("d6", "D6", "Transferler"), store("d7", "D7", "Sayım Kayıtları"),
-    '{rank=same; P; S; A}', '{rank=same; p1; p2; p7; p8}', '{rank=same; p3; p4; p5; p6}', 'p1 -> p3 [style=invis, weight=5]', 'p2 -> p4 [style=invis, weight=5]', 'p7 -> p5 [style=invis, weight=5]', 'p8 -> p6 [style=invis, weight=5]', '{rank=same; d1; d2; d3; d4; d5; d6; d7}',
+    '{rank=same; P; S; Y; A}', '{rank=same; p1; p2; p7; p8}', '{rank=same; p3; p4; p5; p6}', 'p1 -> p3 [style=invis, weight=5]', 'p2 -> p4 [style=invis, weight=5]', 'p7 -> p5 [style=invis, weight=5]', 'p8 -> p6 [style=invis, weight=5]', '{rank=same; d1; d2; d3; d4; d5; d6; d7}',
     flow("d3", "p3", "raf durumu"), flow("d3", "p4", "raf durumu"), flow("d3", "p5", "raf durumu"),
     flow("P", "p1", "giriş bilgileri"), flow("p1", "A", "doğrulama isteği"), flow("A", "p1", "JWT"), flow("p1", "P", "oturum / hata"),
-    flow("p1", "d1", "rol + depo yetkisi oku /\\nkullanıcı yetkisi yaz"), flow("S", "p1", "kullanıcı etkinleştirme /\\ndepo atama"),
+    flow("p1", "d1", "rol + depo yetkisi oku /\\nkullanıcı yetkisi yaz"), flow("Y", "p1", "hesap, rol ve\\ndepo yetkisi"),
     flow("P", "p2", "arama sorgusu"), flow("p2", "P", "ürün + stok + yolda"), flow("d2", "p2", "ürün bilgisi"), flow("d4", "p2", "miktar"),
     flow("P", "p3", "giriş talebi"), flow("p3", "d4", "stok artır"), flow("p3", "d5", "hareket kaydı"), flow("d2", "p3", "birim çevrimi"), flow("p3", "P", "sonuç"),
     flow("P", "p4", "çıkış talebi"), flow("p4", "d4", "stok azalt"), flow("p4", "d5", "hareket kaydı"), flow("d2", "p4", "birim çevrimi"), flow("p4", "P", "sonuç / hata"),
     flow("P", "p5", "transfer başlat /\\nteslim al"), flow("p5", "d6", "transfer durumu"), flow("p5", "d4", "kaynak düş /\\nhedef ekle"), flow("p5", "d5", "hareket kaydı"), flow("p5", "P", "sonuç"),
     flow("S", "p5", "transfer iptali + gerekçe"),
     flow("S", "p6", "sayım değeri + gerekçe"), flow("d4", "p6", "sistem stoğu"), flow("p6", "d4", "fark düzeltme"), flow("p6", "d7", "sayım kaydı"), flow("p6", "d5", "düzeltme hareketi"), flow("p6", "S", "sonuç"),
-    flow("S", "p7", "ürün kartı"), flow("p7", "d2", "ürün + birim yaz"), flow("p7", "S", "sonuç"),
-    flow("d5", "p8", "hareketler"), flow("d4", "p8", "toplam stok"), flow("d6", "p8", "yoldaki transferler"), flow("p8", "S", "uyarılar +\\ngeçmiş"), flow("p8", "P", "kendi geçmişi"),
+    flow("Y", "p7", "rapor isteği"), flow("d4", "p7", "stok"), flow("d5", "p7", "hareketler"), flow("p7", "Y", "raporlar"),
+    flow("d5", "p8", "hareketler"), flow("d4", "p8", "toplam stok"), flow("d6", "p8", "yoldaki transferler"), flow("p8", "S", "uyarılar +\\ngeçmiş"), flow("p8", "Y", "uyarılar +\\ntüm geçmiş"), flow("p8", "P", "kendi geçmişi"),
 ]) + "}"
 render("sekil_5_4b_dfd_seviye0", l0)
 
@@ -100,14 +103,14 @@ def tbl(name, rows, color="#e6eefc"):
             f'<tr><td colspan="3" bgcolor="{color}"><b>{name}</b></td></tr>{r}</table>>];')
 rows = lambda *a: [(x[0], x[1], x[2], x[1]) for x in a]
 er = 'digraph ER { rankdir=LR; bgcolor=white; nodesep=0.45; ranksep=1.1; splines=true; label="Şekil 5.5 – Veri Modeli (ER Diyagramı)"; labelloc=t; fontsize=16; ' + FONT + ';\nedge [arrowhead=crow, arrowtail=tee, dir=both, color="#2c3a4b", fontsize=8, ' + FONT + '];\n' + "\n".join([
-    tbl("profiles", rows(("PK", "id", "uuid (auth.users)"), ("", "full_name", "text"), ("", "email", "text"), ("", "role", "personel | sorumlu"), ("", "is_active", "bool")), "#fde7c8"),
+    tbl("profiles", rows(("PK", "id", "uuid (auth.users)"), ("", "full_name", "text"), ("", "email", "text"), ("", "role", "personel | sorumlu | yonetici"), ("", "is_active", "bool")), "#fde7c8"),
     tbl("warehouses", rows(("PK", "id", "uuid"), ("", "code", "text, unique"), ("", "name", "text"), ("", "is_active", "bool"))),
     tbl("locations", rows(("PK", "id", "uuid"), ("FK", "warehouse_id", "→ warehouses"), ("", "code", "unique(depo, kod)"), ("", "is_active", "bool"))),
     tbl("user_warehouses", rows(("PK", "user_id", "→ profiles"), ("PK", "warehouse_id", "→ warehouses"))),
-    tbl("products", rows(("PK", "id", "uuid"), ("", "sku", "text, unique, biçim kontrolü"), ("", "name", "text"), ("", "base_unit", "text"), ("", "allow_decimal", "bool"), ("", "critical_level", "numeric ≥ 0"), ("", "barcode", "unique"), ("", "is_active", "bool"))),
+    tbl("products", rows(("PK", "id", "uuid"), ("", "sku", "text, unique, biçim kontrolü"), ("", "name", "text"), ("", "description", "text"), ("", "base_unit", "text"), ("", "allow_decimal", "bool"), ("", "critical_level", "numeric ≥ 0"), ("", "barcode", "unique"), ("", "is_active", "bool"))),
     tbl("product_units", rows(("PK", "product_id", "→ products"), ("PK", "unit", "text"), ("", "factor", "numeric > 0"))),
     tbl("stock", rows(("PK", "product_id", "→ products"), ("PK", "location_id", "→ locations"), ("", "quantity", "numeric ≥ 0 (CHECK)"), ("", "updated_at", "timestamptz")), "#e3f4ec"),
-    tbl("transfers", rows(("PK", "id", "uuid"), ("FK", "product_id", "→ products"), ("FK", "from_location_id", "→ locations"), ("FK", "to_location_id", "→ locations"), ("", "quantity", "numeric > 0"), ("", "status", "yolda | teslim_alindi | iptal"), ("FK", "created_by", "→ profiles"), ("FK", "received_by", "→ profiles"), ("", "cancel_reason", "text")), "#e3f4ec"),
+    tbl("transfers", rows(("PK", "id", "uuid"), ("", "transfer_no", "identity, benzersiz (TR-0001)"), ("FK", "product_id", "→ products"), ("FK", "from_location_id", "→ locations"), ("FK", "to_location_id", "→ locations"), ("", "quantity", "numeric > 0"), ("", "status", "yolda | teslim_alindi | iptal"), ("FK", "created_by", "→ profiles"), ("FK", "received_by", "→ profiles"), ("", "cancel_reason", "text")), "#e3f4ec"),
     tbl("stock_transactions", rows(("PK", "id", "uuid"), ("", "tx_type", "acilis|giris|cikis|transfer_*|sayim"), ("FK", "product_id", "→ products"), ("FK", "location_id", "→ locations"), ("", "delta", "numeric (işaretli)"), ("", "balance_after", "numeric ≥ 0"), ("FK", "transfer_id", "→ transfers"), ("FK", "user_id", "→ profiles"), ("", "idempotency_key", "unique(user_id, key)"), ("", "request_hash", "aynı anahtar, farklı içerik denetimi"), ("", "created_at", "timestamptz")), "#e3f4ec"),
     tbl("stock_counts", rows(("PK", "id", "uuid"), ("FK", "product_id", "→ products"), ("FK", "location_id", "→ locations"), ("", "system_qty / counted_qty / diff", "numeric"), ("", "reason", "text"), ("FK", "transaction_id", "→ stock_transactions"), ("FK", "user_id", "→ profiles")), "#e3f4ec"),
     'profiles -> user_warehouses [arrowhead=crow, arrowtail=tee];', 'warehouses -> user_warehouses;', 'warehouses -> locations;',
@@ -117,4 +120,18 @@ er = 'digraph ER { rankdir=LR; bgcolor=white; nodesep=0.45; ranksep=1.1; splines
     'stock_transactions -> stock_counts;', 'products -> stock_counts;', 'locations -> stock_counts;', 'profiles -> stock_counts;',
 ]) + "}"
 render("sekil_5_5_er", er)
+
+# ---------------- Use Case
+uc = 'digraph UC { rankdir=LR; bgcolor=white; nodesep=0.35; ranksep=1.6; splines=true; label="Şekil 5.7 – Kullanım Durumu (Use Case) Diyagramı: SwiftStock"; labelloc=t; fontsize=18; ' + FONT + ';\nedge [arrowhead=none, color="#2c3a4b"];\n'
+def actor(i, lbl): return f'{i} [label="{lbl}", shape=box, style="filled,bold", fillcolor="#e8f0fe", penwidth=2, {FONT}, fontsize=14, width=1.6, height=0.8];'
+def ucs(i, lbl): return f'{i} [label="{lbl}", shape=ellipse, style=filled, fillcolor="#ffffff", color="#1d4ed8", {FONT}, fontsize=12, margin="0.18,0.10"];'
+U_ = [("u1","UC-01 Giriş yap"),("u2","UC-02 Ürün ara ve\\nstok / raf sorgula"),("u3","UC-03 Stok girişi yap"),("u4","UC-04 Stok çıkışı yap"),("u5","UC-05 Transfer başlat"),
+      ("u6","UC-06 Transferi teslim al"),("u7","UC-07 Kendi hareket\\ngeçmişini gör"),("u8","UC-08 Sayım yap ve\\nfarkı gerekçeyle düzelt"),("u9","UC-09 Transferi gerekçeyle iptal et"),
+      ("u10","UC-10 Tüm hareketleri\\nfiltreleyerek incele"),("u11","UC-11 Kritik stok ve\\ngeciken transfer uyarılarını izle"),("u12","UC-12 Panel ve raporları görüntüle"),
+      ("u13","UC-13 Kullanıcı hesabı oluştur /\\npasife al"),("u14","UC-14 Rol ve depo yetkisi ata")]
+uc += "\n".join([actor("PER","Depo Personeli"), actor("SOR","Depo Sorumlusu"), actor("YON","Yönetici"), actor("AUTH","Supabase Auth\\n(dış sistem)")])
+uc += '\nsubgraph cluster_sys { label="SwiftStock Sistemi"; fontsize=14; style="rounded,dashed"; color="#8a95a3";\n' + "\n".join(ucs(i, l) for i, l in U_) + "\n}\n"
+uc += "\n".join([f"PER -> {x};" for x in ("u1","u2","u3","u4","u5","u6","u7","u12")] + [f"SOR -> {x};" for x in ("u1","u2","u8","u9","u10","u11","u12")] + [f"YON -> {x};" for x in ("u1","u2","u10","u11","u12","u13","u14")] + ["u1 -> AUTH;", 'u3 -> u1 [style=dashed, arrowhead=open, label="«include»", fontsize=9];', 'u4 -> u1 [style=dashed, arrowhead=open, label="«include»", fontsize=9];'])
+uc += "\n}"
+render("sekil_5_7_use_case", uc)
 print("ok")

@@ -1,7 +1,7 @@
 const fs = require("fs");
 const { D, FONT, INK, GREY } = require("./lib_docx");
 const { Document, Packer, Paragraph, TextRun, Footer, Header, PageNumber, AlignmentType, LevelFormat, PageOrientation } = D;
-const A = require("./content_a"), B = require("./content_b"), Cc = require("./content_c");
+const A = require("./content_a"), B = require("./content_b"), Cc = require("./content_c"), Dd = require("./content_d");
 
 const footer = new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [
   new TextRun({ text: "CENG 409 – Mobil Depo ve Stok Takip Sistemi – Proje Raporu  ·  Sayfa ", font: FONT, size: 16, color: GREY }),
@@ -21,8 +21,8 @@ const doc = new Document({
       { id: "Heading3", name: "Heading 3", basedOn: "Normal", next: "Normal", quickFormat: true, run: { size: 23, bold: true, font: FONT, color: GREY }, paragraph: { spacing: { before: 200, after: 80 }, outlineLevel: 2 } } ] },
   numbering: { config: [bul("bul", LevelFormat.BULLET), bul("num", LevelFormat.DECIMAL), bul("ref", LevelFormat.DECIMAL)] },
   sections: [
-    { properties: portrait, footers: { default: footer }, children: [...A.cover(), ...A.s1(), ...A.s2(), ...A.s3(), ...A.s4()] },
-    { properties: landscape, footers: { default: footer }, children: [...B.s5(), ...B.s6(), ...Cc.s7(), ...Cc.s8(), ...Cc.s9(), ...Cc.s10(), ...Cc.s11(), ...Cc.ekA(), ...Cc.ekB()] },
+    { properties: portrait, footers: { default: footer }, children: [...A.cover(), ...Dd.mapping(), ...A.s1(), ...A.s2(), ...A.s3(), ...A.roleMatrix(), ...A.s4()] },
+    { properties: landscape, footers: { default: footer }, children: [...B.s5(), ...Dd.useCase(), ...B.s6(), ...Cc.s7(), ...Dd.modules(), ...Dd.publishing(), ...Cc.s8(), ...Cc.s9(), ...Dd.matrix22(), ...Cc.s10(), ...Cc.s11(), ...Cc.ekA(), ...Cc.ekB()] },
   ],
 });
-Packer.toBuffer(doc).then((b) => { fs.mkdirSync("/mnt/user-data/outputs", { recursive: true }); fs.writeFileSync("/home/claude/proje/docs/Proje_Raporu.docx", b); console.log("ok", b.length); });
+Packer.toBuffer(doc).then((b) => { fs.writeFileSync(require("path").join(__dirname, "..", "Proje_Raporu.docx"), b); console.log("ok", b.length); });

@@ -1,58 +1,73 @@
-# Mobil Depo ve Stok Takip Sistemi
+# SwiftStock – Mobil Depo ve Stok Takip Sistemi
 
-CENG 409 – Sistem Analizi ve Tasarımı · 2026-2027 Dönem Projesi · **Geliştirme yolu: Alternatif 1 (Next.js + Supabase + Vercel)**
+CENG 409 – Sistem Analizi ve Tasarımı · Pamukkale Üniversitesi · Endüstri Mühendisliği · 2026-2027 Dönem Projesi
+**Geliştirme yolu:** Next.js + Supabase + Vercel
 
 | | |
 |---|---|
 | **Canlı sistem** | `[Vercel dağıtımından sonra yazılacak]` |
-| **Test hesabı – Depo Sorumlusu** | `sorumlu@demo.test` · şifre: `[ekip belirler]` |
-| **Test hesabı – Depo Personeli** | `personel@demo.test` · şifre: `[ekip belirler]` (yetkili depo: ANA) |
-| **Rapor** | [`docs/Proje_Raporu.docx`](docs/Proje_Raporu.docx) · **Arayüz demosu (tarayıcıda çift tıkla):** [`docs/Depo_Stok_Demo.html`](docs/Depo_Stok_Demo.html) |
+| **Depo Personeli 1** | `ahmet.yilmaz` (Ana Depo) · şifre: `[ekip belirler]` |
+| **Depo Personeli 2** | `elif.demir` (Mamul Deposu) · şifre: `[ekip belirler]` |
+| **Depo Sorumlusu** | `mehmet.kaya` · şifre: `[ekip belirler]` |
+| **Yönetici** | `ayse.celik` · şifre: `[ekip belirler]` |
+| **Rapor** | [`docs/Proje_Raporu.docx`](docs/Proje_Raporu.docx) |
+| **Arayüz demosu** (çift tıkla aç, sunucu gerekmez) | [`docs/Depo_Stok_Demo.html`](docs/Depo_Stok_Demo.html) |
+| **Kurulum ve canlı doğrulama rehberi** | [`docs/DEPLOY.md`](docs/DEPLOY.md) |
 
-> Köşeli parantezli alanlar yayınlama sonrası doldurulur ([`docs/DEPLOY.md`](docs/DEPLOY.md)). Gerçek işletme verisi yoktur; tüm veri sentetiktir.
+> Köşeli parantezli alanlar yayınlama sonrası doldurulur. Şifreler kaynak kodda ve veritabanında **yoktur**; hesaplar Supabase Auth'ta oluşturulur. Veriler sentetiktir.
 
-## Ne yapar?
-Depo personeli telefondan **stok girişi, çıkışı ve iki aşamalı transfer** yapar; depo sorumlusu **sayım farkını gerekçeyle düzeltir, transferi iptal eder, ürün kartı açar, kritik stok ve geciken transferleri izler**. Her stok değişikliği değiştirilemez bir hareket kaydı üretir (kim, ne zaman, ne kadar, sonraki bakiye).
+## Roller
+| Rol | Yapabilir | Yapamaz |
+|---|---|---|
+| **Depo Personeli** (2 kişi) | Yetkili depoda stok girişi/çıkışı, transfer başlatma, kendi deposuna gelen transferi teslim alma, ürün/stok sorgulama, **yalnız kendi** hareket geçmişi | Sayım düzeltme, başkasının hareketini görme, yetkisiz depo, kullanıcı/ürün yönetimi |
+| **Depo Sorumlusu** | Tüm depoları ve tüm hareketleri (kullanıcı adlarıyla) görme, sayım ve gerekçeli düzeltme, transferi gerekçeyle iptal, kritik stok ve 24 saati aşan transfer takibi | Stok girişi/çıkışı/transfer |
+| **Yönetici** | Hesap oluşturma/pasife alma, rol ve depo yetkisi atama, tüm stok/hareket/rapor/uyarıları izleme | Stok girişi, çıkışı, transfer, sayım (yalnız izler) |
+
+Yetkiler arayüzde gizlenmekle kalmaz; **veritabanında (RLS, GRANT, fonksiyon içi rol kontrolü) zorunlu kılınır**. Yetkisiz bir REST isteği de reddedilir.
+
+## Modüller
+Giriş · Panel (role özel KPI ve grafikler) · Ürün ve stok sorgulama · Stok girişi · Stok çıkışı · Depolar arası transfer (Yolda → Teslim alındı / İptal) · Sayım ve düzeltme · Hareket geçmişi (tarih/kullanıcı/ürün/depo/tür filtreleri) · Uyarılar ve bildirim zili · Yönetici raporları · Kullanıcı yönetimi. Her sayfada **Geri** tuşu, sol menü (mobilde açılır).
 
 ## Teknoloji
-Next.js 14 (App Router) · React 18 · TypeScript 5 · `@supabase/supabase-js` 2 · Supabase (Auth + PostgreSQL + PostgREST) · GitHub · Vercel.
+Next.js 14 (App Router) · React 18 · TypeScript 5 · `@supabase/supabase-js` 2 · Supabase (Auth + PostgreSQL + PostgREST) · Vercel · GitHub.
 
 ## Mimari ve güvenlik (özet)
-- İş kuralları arayüzde değil, **veritabanı fonksiyonlarındadır** (`rpc_stock_in`, `rpc_stock_out`, `rpc_transfer_start/receive/cancel`, `rpc_count_adjust`). Arayüz atlansa bile kurallar uygulanır.
-- İstemci stok/hareket/transfer/sayım tablolarına **doğrudan yazamaz** (RLS: yazma politikası yok; GRANT geri alınmış).
-- Stok satırı `SELECT … FOR UPDATE` ile kilitlenir; `CHECK (quantity >= 0)` son savunma hattıdır.
-- Aynı işlem anahtarıyla gelen istek yalnız bir kez uygulanır (çift tıklama / bağlantı kopması güvenli).
-- İstemcide **yalnızca yayınlanabilir (publishable/anon) anahtar** kullanılır. Gizli (secret) ve `service_role` anahtarı bu projede **hiç kullanılmaz** ve depoya konmaz.
-- Yeni hesaplar **pasif** doğar; rol ve depo ataması sorumlu/yönetici tarafından yapılır.
+- İş kuralları arayüzde değil **veritabanı fonksiyonlarındadır** (`rpc_stock_in/out`, `rpc_transfer_start/receive/cancel`, `rpc_count_adjust`, `rpc_user_set_access`). Arayüz atlansa bile kurallar uygulanır.
+- İstemci hiçbir tabloya doğrudan yazamaz (ürün/depo tanımları dahil; bunlar veritabanından yönetilir).
+- Stok satırı kilitlenir (`FOR UPDATE`); `CHECK (quantity >= 0)` son savunma hattıdır; hareket kayıtları değiştirilemez (tetikleyici).
+- Aynı işlem anahtarı yalnız bir kez uygulanır; aynı anahtar farklı içerikle reddedilir.
+- İstemcide **yalnızca yayınlanabilir (publishable/anon) anahtar** vardır; gizli/`service_role` anahtarı kullanılmaz. Hesap oluşturma `signUp` ile yapılır ve hesap **pasif** doğar; rol/depo yetkisini yalnız yönetici verir.
+- Uyarılar ayrı tablo yerine gerçek kayıtlardan üretilen görünümdür (`v_alerts`).
 
 ## Klasör yapısı
 ```
-db/        01_schema.sql  02_seed.sql  03_demo_users.sql  (Supabase'de bu sırayla çalıştırılır)
-           00_local_supabase_shim.sql, reset_local.sh  (yalnız yerel test için)
-app/       Next.js uygulaması (app/, components/, lib/)  ·  app/tests: HTTP uçtan uca test
-tests/     run_db_tests.py (31 test) · results.json / results.md · bench_results.json (yerel performans)
-docs/      Proje_Raporu.docx · DEPLOY.md · Savunma_Rehberi · diagrams/ · tools/ (diyagram betikleri)
+db/        01_schema.sql  02_seed.sql  03_demo_users.sql   (Supabase'de bu sırayla)
+           00_local_supabase_shim.sql, reset_local.sh       (yalnız yerel test)
+app/       Next.js uygulaması (app/, components/, lib/)  ·  app/tests: HTTP uçtan uca ve performans testleri
+tests/     run_db_tests.py · run_seed_tests.py · run_persistence_test.py · demo_jsdom_test.js · build_test_matrix.py · *_results.json
+docs/      Proje_Raporu.docx · Savunma_Rehberi.docx · Durum_ve_Yol_Haritasi.docx · DEPLOY.md · Depo_Stok_Demo.html · diagrams/ · tools/
 ```
 
 ## Yerel çalıştırma
 ```bash
-cd app
-cp .env.example .env.local      # Supabase URL ve PUBLISHABLE anahtarını yazın (secret anahtar YAZMAYIN)
-npm install
-npm run dev                     # http://localhost:3000
+cd app && cp .env.example .env.local     # Supabase URL ve PUBLISHABLE anahtarı yazın (secret anahtar YAZMAYIN)
+npm install && npm run dev               # http://localhost:3000
 ```
-Supabase kurulumu için: [`docs/DEPLOY.md`](docs/DEPLOY.md).
+Supabase ve canlıya alma: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ## Testler
-Yerel testler PostgreSQL 16 (+ PostgREST 16.5) gerektirir.
+Yerel testler Linux + PostgreSQL 16 (+ PostgREST 16.5) gerektirir.
 ```bash
-./db/reset_local.sh && python3 tests/run_db_tests.py      # veritabanı: 31 test (iş kuralı, güvenlik, eşzamanlılık)
-./app/tests/run_e2e.sh                                    # HTTP katmanı: 14 test (PostgREST + supabase-js + uygulama kodu)
-cd app && npx tsc --noEmit && npm run build               # tip denetimi + üretim derlemesi
+./db/reset_local.sh && python3 tests/run_db_tests.py   # 31 test: iş kuralı, güvenlik, eşzamanlılık
+python3 tests/run_seed_tests.py                        # 17 test: seed, demo etkinlik, üç rol
+./app/tests/run_e2e.sh                                 # 17 test: HTTP (PostgREST + supabase-js + uygulama kodu)
+python3 tests/run_persistence_test.py                  # 1 test: sunucu yeniden başlatma sonrası veri
+NODE_PATH=... node tests/demo_jsdom_test.js            # 50 kontrol: HTML demo (npm i jsdom)
+./app/tests/run_bench.sh                               # yerel performans (ağ gecikmesi yok)
+python3 tests/build_test_matrix.py                     # 22 senaryolu eşleme matrisi
+cd app && npx tsc --noEmit && npm run build            # tip denetimi + üretim derlemesi
 ```
-Son çalıştırma: veritabanı **31/31** (5 ardışık çalıştırmada), HTTP **14/14**, `tsc` ve `next build` (11 sayfa) başarılı. Performans (yerel, ağsız): stok girişi p50 1,8 ms / p95 2,4 ms (`./app/tests/run_bench.sh`). Beklenen/gerçekleşen tablosu: `docs/Proje_Raporu.docx` Ek A.
-
-> Betiklerdeki yerel parola/JWT sırrı (`localtest`, `local-test-secret…`) yalnızca test ortamı sabitleridir; gerçek bir sistemle ilgisizdir.
+Son durum: DB **31/31**, seed/rol **17/17**, HTTP **17/17**, kalıcılık **1/1**, demo **50/50**, `tsc` ve `next build` başarılı. İstemdeki 22 senaryodan **17'si otomatik başarılı, 4'ü kısmen, 1'i yapılmadı** (rapor Bölüm 9.7).
 
 ## Bilinen sınırlılıklar
-Çevrimdışı mod yok · kamera ile barkod okutma yok · rol değişikliği ve depo/raf yönetimi uygulamada yok (rol bilerek yalnız veritabanında) · performans yalnız yerelde ölçüldü · gerçek tarayıcı/cihaz testi ve canlı yayın ekip tarafından yapılacaktır. Ayrıntı: rapor Bölüm 9.5 ve 11.2.
+Gerçek Supabase Auth girişi, bulut dağıtımı, gerçek tarayıcı/mobil cihaz testi yapılmadı (ekip yapacak; `docs/DEPLOY.md` Faz 5) · çevrimdışı mod yok · kamera ile barkod yok · ürün/depo yönetim ekranı yok (veritabanından) · performans yalnız yerelde ölçüldü. Ayrıntı: rapor Bölüm 9.5 ve 11.2.

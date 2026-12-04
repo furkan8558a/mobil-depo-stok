@@ -9,7 +9,7 @@ function cover() {
   c.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 60 }, children: [new TextRun({ text: "ENDÜSTRİ MÜHENDİSLİĞİ BÖLÜMÜ", font: FONT, bold: true, size: 26, color: INK })] }));
   c.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 60 }, children: [new TextRun({ text: "CENG 409 – Sistem Analizi ve Tasarımı", font: FONT, size: 24, color: GREY })] }));
   c.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 480 }, children: [new TextRun({ text: "2026-2027 Eğitim Öğretim Yılı Dönem Projesi", font: FONT, size: 24, color: GREY })] }));
-  c.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 120 }, children: [new TextRun({ text: "Mobil Depo ve Stok Takip Sistemi", font: FONT, bold: true, size: 44, color: INK })] }));
+  c.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 120 }, children: [new TextRun({ text: "SwiftStock – Mobil Depo ve Stok Takip Sistemi", font: FONT, bold: true, size: 40, color: INK })] }));
   c.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 480 }, children: [new TextRun({ text: "Sistem Analizi, Tasarımı ve Yapay Zekâ Destekli Canlı Uygulama Geliştirme – Proje Raporu", font: FONT, size: 24, color: GREY })] }));
   c.push(H3("Ekip bilgileri"));
   c.push(table(["Ekip üyesi (Ad Soyad)", "Öğrenci no", "Görev / katkı alanı"],
@@ -20,8 +20,10 @@ function cover() {
   c.push(table(["Öğe", "Değer"],
     [[{ t: "Canlı sistem adresi", bold: true }, "[Vercel dağıtımından sonra yazılacak: https://…vercel.app]"],
      [{ t: "GitHub deposu", bold: true }, "[https://github.com/…/mobil-depo-stok – öğretim elemanına erişim verilecek]"],
-     [{ t: "Test hesabı – Depo Sorumlusu", bold: true }, "E-posta: sorumlu@demo.test  ·  Şifre: [ekip belirler; yalnızca bu demo için oluşturulan sentetik hesap]"],
-     [{ t: "Test hesabı – Depo Personeli", bold: true }, "E-posta: personel@demo.test  ·  Şifre: [ekip belirler]  ·  Yetkili depo: Ana Depo (ANA)"],
+     [{ t: "Demo hesabı – Depo Personeli 1", bold: true }, "Ahmet Yılmaz · kullanıcı adı: ahmet.yilmaz (ahmet.yilmaz@swiftstock.test) · yetkili depo: Ana Depo · şifre: [ekip belirler]"],
+     [{ t: "Demo hesabı – Depo Personeli 2", bold: true }, "Elif Demir · kullanıcı adı: elif.demir (elif.demir@swiftstock.test) · yetkili depo: Mamul Deposu · şifre: [ekip belirler]"],
+     [{ t: "Demo hesabı – Depo Sorumlusu", bold: true }, "Mehmet Kaya · kullanıcı adı: mehmet.kaya (mehmet.kaya@swiftstock.test) · şifre: [ekip belirler]"],
+     [{ t: "Demo hesabı – Yönetici", bold: true }, "Ayşe Çelik · kullanıcı adı: ayse.celik (ayse.celik@swiftstock.test) · şifre: [ekip belirler]"],
      [{ t: "Veritabanı", bold: true }, "Supabase (PostgreSQL), kalıcı. Şema ve örnek veri: depodaki `db/` klasörü"]],
     [3000, 6638], { size: 19 }));
   c.push(P("Not: Köşeli parantezli alanlar, canlıya alma ve ekip bilgileri tamamlandıktan sonra doldurulmalıdır (bkz. `docs/DEPLOY.md`). Bu alanlar bilerek boş bırakılmıştır; bilgi uydurulmamıştır.", { size: 18, color: GREY, before: 120 }));
@@ -36,21 +38,21 @@ function s1() {
   return [
     H1("1. Problem Tanımı, Amaç, Kapsam ve Varsayımlar"),
     H2("1.1 Problem tanımı"),
-    P("Bir üretim işletmesi veya dağıtım deposunda ürün ve malzemelerin giriş, çıkış, transfer ve sayım işlemleri çoğu zaman kâğıt, mesaj veya dağınık tablolarla izlenir. Bu durum dört temel soruna yol açar: (1) **stok bilgisi güvenilmez** olur (gerçek raf ile kayıt uyuşmaz); (2) **hareketler izlenemez** (kim, ne zaman, neden değiştirdi bilinmez); (3) **eşzamanlı işlemler çakışır** (iki kişi aynı son parçayı çıkarır, aynı kayıt iki kez girilir); (4) **yetki karışır** (herkes her şeyi düzeltebilir). Saha çalışanı çoğu zaman eldiven giymiş, ayakta ve telefonla çalıştığı için çözümün mobil, hızlı ve hataya dayanıklı olması gerekir."),
+    P("Bir üretim işletmesinin bakım-onarım ve yedek parça deposunda stok giriş, çıkış, transfer ve sayım işlemleri çoğu zaman kâğıt formlar, Excel dosyaları ve sözlü iletişimle izlenir. Bu durum dört temel soruna yol açar: (1) **stok bilgisi güvenilmez** olur (gerçek raf ile kayıt uyuşmaz); (2) **hareketler izlenemez** (kim, ne zaman, neden değiştirdi bilinmez); (3) **eşzamanlı işlemler çakışır** (iki kişi aynı son parçayı çıkarır, aynı kayıt iki kez girilir); (4) **yetki karışır** (herkes her şeyi düzeltebilir). Saha çalışanı çoğu zaman eldiven giymiş, ayakta ve telefonla çalıştığı için çözümün mobil, hızlı ve hataya dayanıklı olması gerekir."),
     H2("1.2 Amaç"),
     P("Depo personelinin stok giriş, çıkış ve transfer işlemlerini telefondan güvenli biçimde yapabildiği; depo sorumlusunun stok, kritik seviye, sayım farkı ve kullanıcı bazlı hareket geçmişini izleyebildiği, **kalıcı veritabanına dayanan ve internet üzerinden yayınlanabilen** bir sistemin analiz edilmesi, tasarlanması ve çalışan en küçük uygulanabilir sürümünün geliştirilmesidir. Başarı ölçütü teknoloji çeşitliliği değil, analiz ile çalışan ürün arasındaki tutarlılıktır (Ödev Bölüm 13)."),
     H2("1.3 Kapsam"),
     table(["Kapsam içi", "Kapsam dışı (bilinçli)"],
-      [[["Kullanıcı girişi ve iki rol (personel, sorumlu)", "Depo ataması ve rol bazlı yetki", "Ürün kartı; kod/ad/barkod metniyle arama", "Stok girişi, çıkışı, çoklu birim dönüşümü", "İki aşamalı depo/raf transferi ve iptali", "Sayım/düzeltme (stok farkı)", "Güncel stok, konum ve yoldaki miktar sorgusu", "Hareket geçmişi ve kullanıcı izleme", "Kritik stok ve geciken transfer uyarısı", "Mobil uyumlu arayüz, kalıcı veri"],
-        ["Muhasebe, ERP, satın alma entegrasyonu", "Kamera ile barkod/QR okutma (isteğe bağlı özellik; uygulanmadı)", "Çevrimdışı çalışma ve işlem kuyruğu", "Mağaza (App Store/Google Play) yayını", "Gerçek işletme verisi (sentetik veri kullanıldı)", "Rol değiştirme ekranı (rol bilerek yalnız veritabanında değişir)", "Parti/seri/son kullanma tarihi takibi"]]],
+      [[["Kullanıcı girişi ve üç rol (depo personeli, depo sorumlusu, yönetici)", "Depo ataması ve rol bazlı yetki", "Ürün kodu/adı ile arama; ürün, açıklama, birim, kritik seviye, depo, raf ve miktar görünümü", "Stok girişi, çıkışı, çoklu birim dönüşümü", "İki aşamalı depo/raf transferi ve iptali", "Sayım/düzeltme (stok farkı)", "Güncel stok, konum ve yoldaki miktar sorgusu", "Role özel dashboard, filtreli hareket geçmişi, kullanıcı bazlı izleme", "Kritik stok ve geciken transfer uyarıları (bildirim zili), yönetici raporları", "Mobil uyumlu kurumsal arayüz (sol menü, geri tuşu), kalıcı veri; yönetici için hesap/rol/depo yetkisi yönetimi"],
+        ["Muhasebe, ERP, satın alma entegrasyonu", "Kamera ile barkod/QR okutma (isteğe bağlı özellik; uygulanmadı)", "Çevrimdışı çalışma ve işlem kuyruğu", "Mağaza (App Store/Google Play) yayını", "Gerçek işletme verisi (sentetik veri kullanıldı)", "Ürün ve depo tanımı yönetim ekranı (tanımlar veritabanından yönetilir; istemci yazamaz)", "Parti/seri/son kullanma tarihi takibi"]]],
       [4819, 4819], { size: 19 }),
     SP(100),
     H2("1.4 Temel varsayımlar"),
     table(["No", "Varsayım", "Gerekçe / etkisi"],
-      [["V-01", "İşletme iki depodan oluşur: Ana Depo (ANA) ve Mamul Deposu (MAM); her depoda birden çok raf vardır.", "Transfer ve depo yetkisi senaryolarını anlamlı kılar. Veri sentetiktir."],
+      [["V-01", "İşletme iki depodan oluşur: Ana Depo (A-01-01, A-01-02, A-02-01) ve Mamul Deposu (B-01-01, B-01-02); raflar bu şekilde dağıtılmıştır (varsayım).", "Transfer ve depo yetkisi senaryolarını anlamlı kılar. Veri sentetiktir."],
        ["V-02", "Her ürünün bir temel birimi (adet, kg, lt) ve isteğe bağlı alternatif birimleri (koli, palet, varil) vardır; çarpanlar ürün kartında tanımlıdır.", "Birim hatası senaryosu (SEN-10) için gereklidir."],
        ["V-03", "Personel yalnızca kendisine atanan depolarda işlem yapar; sorumlu tüm depoları görür.", "En az yetki ilkesi (Ödev Bölüm 8)."],
-       ["V-04", "Hesapları işletme açar; kendi kendine kayıt olan hesap pasif doğar ve sorumlu uygulamadan etkinleştirene (ve depo atayana) kadar hiçbir veri göremez.", "Yetkisiz erişim riskini azaltır (SEN-13)."],
+       ["V-04", "Hesabı yönetici uygulamadan oluşturur (hesap pasif doğar); yönetici rol ve depo yetkisi verip etkinleştirene kadar hiçbir veri göremez. Hesap oluşturma Supabase signUp ile yapılır; bu nedenle projede e-posta doğrulaması kapalı olmalıdır (DEPLOY.md).", "Yetkisiz erişim riskini azaltır (SEN-13)."],
        ["V-05", "Kullanıcılar işlem anında internete bağlıdır; bağlantı kopması güvenli yeniden gönderimle yönetilir, çevrimdışı kuyruk yoktur.", "Kapsamı çekirdek işlevlerde tutar."],
        ["V-06", "Sistem tek işletme (tek kiracı) içindir.", "Çok kiracılı yapı kapsam dışı."]],
       [800, 5200, 3638], { size: 18 }),
@@ -63,11 +65,12 @@ function s2() {
     P("Paydaşlar, sistemi doğrudan kullananlar, çıktısından etkilenenler ve sistemin dayandığı dış servisler olarak ayrıldı. Her paydaşın ihtiyacı en az bir gereksinime bağlanmıştır (Bölüm 3)."),
     table(["Paydaş", "Türü", "Temel ihtiyaçları", "Gereksinim"],
       [["Depo personeli", "Birincil kullanıcı", "Telefondan hızlı giriş/çıkış/transfer; yanlış girişte net ve yönlendirici mesaj; çift kayıt riskinin olmaması; yalnızca kendi deposunu görmek", "F01–F04, F06–F08, F11, F16, F17, N01, N08"],
-       ["Depo sorumlusu", "Birincil kullanıcı (yetkili)", "Tüm hareketleri ve kullanıcı bazlı geçmişi izlemek; kritik stok ve geciken transfer uyarısı; sayım farkını gerekçeyle düzeltmek; transferi iptal etmek; ürün kartı açmak", "F05, F09, F10, F12–F14"],
+       ["Depo sorumlusu", "Birincil kullanıcı (yetkili)", "Tüm hareketleri ve kullanıcı bazlı geçmişi izlemek; kritik stok ve geciken transfer uyarısı; sayım farkını gerekçeyle düzeltmek; transferi gerekçeyle iptal etmek", "F09, F10, F12–F14"],
+       ["Yönetici", "Birincil kullanıcı (izleme ve yönetim)", "Kullanıcı hesabı oluşturmak/pasife almak, rol ve depo yetkisi vermek; tüm stok, hareket, rapor ve uyarıları izlemek. Stok işlemi YAPAMAZ", "F12–F14, F18–F21"],
        ["Üretim / sevkiyat birimi", "Dolaylı (talep eden)", "Malzemenin sistemde göründüğü miktarda gerçekten bulunması", "F11, N04"],
        ["Satın alma / tedarik", "Dolaylı", "Kritik seviyeye inen ürünlerden zamanında haberdar olmak", "F13"],
        ["İşletme yönetimi / denetim", "Dolaylı", "Silinemeyen, kimin ne yaptığını gösteren hareket kaydı", "F12, N05"],
-       ["Sistem yöneticisi", "Destek", "Rol atamak (yalnız veritabanı); anahtar yönetimi. Hesap etkinleştirme ve depo ataması sorumlu tarafından uygulamadan yapılır", "F02, F03, F18, N03"],
+       ["Sistem yöneticisi (veritabanı)", "Destek", "Ürün/depo tanımlarını ve ilk yönetici hesabını veritabanından yönetmek; anahtar yönetimi", "F02, N03"],
        ["Kimlik doğrulama servisi (Supabase Auth)", "Dış sistem", "E-posta/şifre doğrulaması ve oturum belirteci (JWT) üretimi", "F01"]],
       [1900, 1500, 4538, 1700], { size: 18, zebra: true }),
   ];
@@ -76,23 +79,26 @@ function s2() {
 function s3() {
   const f = [
     ["F01", "Kullanıcı e-posta ve şifre ile giriş yapar; oturum açmadan hiçbir veri veya işlem kullanılamaz.", "Zorunlu"],
-    ["F02", "İki rol bulunur: **depo personeli** ve **depo sorumlusu**; yetkiler role göre ayrışır.", "Zorunlu"],
+    ["F02", "Üç rol bulunur: **depo personeli**, **depo sorumlusu** ve **yönetici**; yetkiler role göre ayrışır (Bölüm 3.5 yetki matrisi). Yönetici yalnızca izler ve kullanıcıları yönetir; stok işlemi yapamaz.", "Zorunlu"],
     ["F03", "Personel yalnızca atandığı depoların raflarında işlem yapabilir; sorumlu tüm depolarda yapabilir.", "Zorunlu"],
     ["F04", "Ürün kodu, adı veya barkod metni ile arama yapılır; sonuç bulunamazsa açıklayıcı mesaj verilir.", "Zorunlu"],
-    ["F05", "Sorumlu ürün kartı açar (kod, ad, temel birim, kritik seviye, kesirli miktar izni); kod benzersizdir.", "Zorunlu"],
+    ["F05", "Ürün tanımı (kod, ad, açıklama, ölçü birimi, kritik seviye) ve depo/raf tanımları veritabanından yönetilir; hiçbir kullanıcı rolü tarayıcıdan ürün/depo yazamaz.", "Zorunlu"],
     ["F06", "Stok girişi: raf, ürün, miktar, birim ve isteğe bağlı açıklama ile kaydedilir.", "Zorunlu"],
     ["F07", "Stok çıkışı: mevcut stoktan fazla çıkış yapılamaz.", "Zorunlu"],
     ["F08", "Depo/raf transferi iki aşamalıdır: başlatılınca ürün kaynaktan düşer ve “yolda” olur; hedef depo teslim alınca hedef rafa eklenir.", "Zorunlu"],
     ["F09", "Sorumlu, teslim alınmayan transferi gerekçe yazarak iptal eder; ürün kaynak rafa iade edilir.", "Zorunlu"],
     ["F10", "Sorumlu sayım değerini girer; fark gerekçeyle düzeltme hareketi olarak kaydedilir.", "Zorunlu"],
     ["F11", "Ürünün raf bazlı güncel stoku, toplamı ve yoldaki miktarı sorgulanır.", "Zorunlu"],
-    ["F12", "Tüm stok değişiklikleri hareket geçmişinde işlemi yapan kullanıcıyla listelenir; personel kendi hareketlerini, sorumlu tümünü görür.", "Zorunlu"],
+    ["F12", "Tüm stok değişiklikleri hareket geçmişinde işlemi yapan kullanıcıyla listelenir; tarih aralığı, kullanıcı, ürün, depo ve işlem türüne göre filtrelenir. Personel yalnız kendi hareketlerini, sorumlu ve yönetici tümünü görür.", "Zorunlu"],
     ["F13", "Toplam stok kritik seviyenin altına/eşitine inen ürünler sorumluya uyarı olarak gösterilir.", "Zorunlu"],
     ["F14", "24 saatten uzun süredir “yolda” olan transferler sorumluya uyarı olarak gösterilir.", "Ek"],
     ["F15", "Alternatif birimler (koli, palet, varil…) ürünün temel birimine çarpanla çevrilir; tanımsız birim reddedilir.", "Zorunlu"],
     ["F16", "Kaydetmeden önce raf, ürün ve miktarı gösteren özet/onay ekranı sunulur.", "Ek"],
     ["F17", "Her hata mesajı ne olduğunu ve kullanıcının ne yapacağını söyler; başarılı işlemde yeni bakiye gösterilir.", "Zorunlu"],
-    ["F18", "Sorumlu, yeni hesapları etkinleştirir/pasife alır ve personelin çalışacağı depoları atar; kendi hesabını kilitleyemez. Rol değişikliği uygulamadan yapılamaz.", "Ek"],
+    ["F18", "Yönetici kullanıcı hesabı oluşturur, pasife alır, rol atar ve personele depo yetkisi verir; kendi hesabını kilitleyemez. Yeni hesap pasif doğar.", "Zorunlu"],
+    ["F19", "Dashboard role özeldir: toplam ürün, birim bazında stok, depo bazında stok, günlük giriş/çıkış, bekleyen ve geciken transferler, kritik ürünler, son işlemler; grafikler; veriler gerçek veritabanından gelir.", "Zorunlu"],
+    ["F20", "Yönetici raporları: birim/depo bazında stok, kullanıcı bazında işlem sayıları, kritik stok, son transferler; yazdırılabilir.", "Zorunlu"],
+    ["F21", "Her alt sayfada üst çubukta Geri tuşu, mobilde daralan menü, bildirim zili ve kullanıcı bilgisi bulunur.", "Zorunlu"],
   ];
   const n = [
     ["N01", "Mobil uyum", "Telefon ekranında kullanılabilir; dokunma hedefleri ≥ 48 px; alt gezinme çubuğu; tek elle kullanım."],
@@ -105,6 +111,7 @@ function s3() {
     ["N08", "Dayanıklılık", "Bağlantı kopması veya zaman aşımında işlem aynı anahtarla güvenle yeniden gönderilebilir."],
     ["N09", "Test edilebilirlik", "İş kuralları tek yerde (veritabanı fonksiyonları) toplanır ve otomatik testlerle doğrulanır."],
     ["N10", "Kullanılabilirlik", "Türkçe arayüz; sade, işlem odaklı etiketler; hata durumunda yönlendirme."],
+    ["N11", "Kurumsal görünüm", "Lacivert, mavi ve beyaz ağırlıklı palet; sol navigasyon menüsü; büyük dokunma hedefleri; metin/zemin çiftleri WCAG AA kontrastı."],
   ];
   const ik = [
     ["IK-01", "Stok miktarı sıfırın altına düşemez (uygulama kuralı + veritabanı CHECK kısıtı)."],
@@ -117,8 +124,10 @@ function s3() {
     ["IK-08", "Transfer yoldayken ürün kaynak stoktan düşer; hedefe ancak teslim alınınca eklenir; kaynak + hedef + yolda toplamı sabittir."],
     ["IK-09", "Transferi yalnızca hedef depo yetkisi olan kullanıcı teslim alabilir; zaten teslim alınmış transfer tekrar stok eklemez."],
     ["IK-10", "Sayım düzeltmesi ve transfer iptali yalnızca sorumlu tarafından, gerekçe yazılarak yapılabilir."],
+    ["IK-15", "Stok girişi, çıkışı, transfer başlatma ve teslim alma YALNIZCA depo personeli tarafından yapılır; sorumlu ve yönetici bu işlemleri yapamaz."],
+    ["IK-16", "Personel yalnızca kendi stok hareketlerini görür; sorumlu ve yönetici tüm hareketleri kullanıcı adlarıyla görür."],
     ["IK-11", "Personel yalnızca kendisine atanmış depolarda işlem yapabilir."],
-    ["IK-12", "Yeni hesap pasif doğar ve rolü her zaman ‘personel’dir; rol ve etkinleştirme yalnızca sorumlu/yönetici tarafından değiştirilir, istemciden gelen rol bilgisi dikkate alınmaz."],
+    ["IK-12", "Yeni hesap pasif doğar ve rolü her zaman ‘personel’dir; rol, etkinleştirme ve depo yetkisi yalnızca yönetici tarafından değiştirilir; istemciden gelen rol bilgisi dikkate alınmaz; kimse kendi hesabını değiştiremez."],
     ["IK-13", "Toplam stok ≤ kritik seviye ise ürün sorumluya kritik olarak gösterilir."],
     ["IK-14", "24 saatten uzun süredir ‘yolda’ olan transfer geciken sayılır."],
   ];
@@ -143,7 +152,10 @@ function s3() {
        ["KO-08", "Hareket kayıtları tablo sahibi dahil değiştirilemez; test sonunda her stok satırı hareket toplamına eşittir.", "IK-02, IK-03", "TC-24, TC-26, API-14"],
        ["KO-09", "Geçersiz birim, kesirli adet, 0/negatif/aşırı büyük miktar reddedilir; geçerli alternatif birim doğru çevrilir.", "IK-04, IK-05", "TC-12, TC-13, API-02"],
        ["KO-10", "Yanıt alınamayan işlem ‘belirsiz’ olarak sınıflanır ve aynı anahtarla tekrar gönderilince çift kayıt oluşmaz; aynı anahtar farklı içerikle reddedilir.", "IK-06", "API-04, API-05, TC-28"],
-       ["KO-11", "Yalnız sorumlu hesap etkinleştirip depo atayabilir; kendi hesabını pasife alamaz; rol uygulamadan değişmez.", "IK-12", "TC-31"]],
+       ["KO-11", "Yalnız yönetici hesap etkinleştirip rol ve depo atayabilir; kendi hesabını değiştiremez.", "IK-12", "TC-31, SD-14, API-16"],
+       ["KO-12", "Yönetici ve sorumlu stok girişi/çıkışı/transfer yapamaz; yönetici sayım ve iptal de yapamaz.", "IK-15", "SD-12, API-15"],
+       ["KO-13", "Personel yalnız kendi hareketlerini görür; sorumlu ve yönetici hepsini görür.", "IK-16", "SD-09, API-17"],
+       ["KO-14", "Seed verisi istem örneğini sağlar: Rulman 6204 A-01-02 stoku 60; 10 çıkış sonrası 50; 3 kritik ürün; 24 saati aşmış transfer.", "—", "SD-04, SD-05, SD-06"]],
       [800, 5338, 1300, 2200], { size: 18, zebra: true }),
   ];
 }
@@ -240,19 +252,47 @@ const SC = [
     guvenli: "Anlamsız transfer oluşmaz.", ilgili: "IK-07", test: "TC-17", canli: "Evet" },
   { id: "SEN-15", ad: "Stok kritik seviyeye iniyor", src: "Ekip",
     tetik: "Çıkış sonrası toplam stok, ürünün kritik seviyesine eşit veya altına düşer.", bilir: "Ürün başına kritik seviye ve tüm depolardaki toplam stok.",
-    gorur: "Sorumlu ana ekranda “Kritik stok” listesi; stok sorgusunda kırmızı uyarı. Personel bu uyarıyı görmez (yalnızca kendi depolarını gördüğü için toplam yanıltıcı olurdu).",
+    gorur: "Sorumlu ve yönetici panelinde “Kritik stok” listesi ve bildirim zili; stok sorgusunda kırmızı uyarı. Personel bu uyarıyı görmez (yalnızca kendi depolarını gördüğü için toplam yanıltıcı olurdu).",
     engel: "İşlem engellenmez; yalnızca uyarı.", kayit: "Ek kayıt gerekmez (hesaplanan görünüm).", kim: "Sorumlu (tedarik talebi başlatabilir; satın alma kapsam dışı).",
     guvenli: "Uyarı görünümü yalnız sorumluya döner.", ilgili: "GER-F13, IK-13", test: "TC-23, API-09", canli: "Evet" },
-  { id: "SEN-16", ad: "Mükerrer veya geçersiz ürün kodu ile ürün kartı açma", src: "Ekip",
-    tetik: "Sorumlu mevcut kodla veya küçük harf/tire dışı karakterli kodla kart açar; personel kart açmayı dener.", bilir: "Kod benzersizliği, biçim kuralı, rol.",
-    gorur: "“Bu ürün kodu zaten kayıtlı.” / “Ürün kodu 3–30 karakter, BÜYÜK harf, rakam ve tire içermeli.” / “Bu işlem için yetkiniz yok.”", engel: "Engellenir (UNIQUE, CHECK, RLS).", kayit: "Yok.", kim: "Kullanıcı.",
-    guvenli: "Katalog bütünlüğü korunur.", ilgili: "GER-F05", test: "API-12", canli: "Evet" },
+  { id: "SEN-16", ad: "Ürün/depo tanımını tarayıcıdan değiştirme denemesi", src: "Ekip",
+    tetik: "Herhangi bir kullanıcı REST çağrısıyla ürün eklemeyi veya güncellemeyi dener (ürün/depo tanımları veritabanından yönetilir).", bilir: "Yazma yetkisinin hiçbir rolde bulunmadığını (GRANT yok, RLS yazma politikası yok).",
+    gorur: "İstek HTTP 403 / 42501 ile reddedilir; arayüzde karşılığı yoktur.", engel: "Engellenir.", kayit: "Yok.", kim: "Yok (sessiz ret).", guvenli: "Katalog bütünlüğü korunur.", ilgili: "GER-F05, N03", test: "API-12, SD-15", canli: "Evet (konsol ile)" },
+  { id: "SEN-17", ad: "Yönetici veya sorumlu stok işlemi yapmaya çalışıyor", src: "Ekip",
+    tetik: "Yönetici stok girişi/çıkışı/transfer/sayım/iptal, sorumlu stok girişi/çıkışı/teslim alma dener (yalnız personel yapabilir; yönetici yalnız izler).", bilir: "Kullanıcının rolü (veritabanında).",
+    gorur: "“Bu işlemi yapma yetkiniz yok. Rolünüz bu işleme izin vermiyor.” Menüde ilgili ekranlar gösterilmez.", engel: "Engellenir (E_FORBIDDEN_ROLE).", kayit: "Yok; stok değişmez.", kim: "Kullanıcı.", guvenli: "Rol kontrolü her RPC’nin ilk adımıdır.", ilgili: "GER-F02, IK-15", test: "SD-12, API-15", canli: "Evet" },
+  { id: "SEN-18", ad: "Personel başka personelin hareketlerini görmeye çalışıyor", src: "Ekip",
+    tetik: "Personel hareket geçmişini filtreler veya doğrudan sorgular.", bilir: "Hareket kaydının sahibi (user_id) ve çağıranın rolü.",
+    gorur: "Yalnızca kendi hareketleri listelenir; başka kullanıcının işlemleri hiç gelmez. Sorumlu ve yönetici tümünü kullanıcı adlarıyla görür.", engel: "Satır düzeyinde güvenlik (RLS) başkasının satırlarını döndürmez.", kayit: "Yok.", kim: "Yok.", guvenli: "Veri sızıntısı olmaz.", ilgili: "GER-F12, IK-16", test: "SD-09, API-17", canli: "Evet (iki personel hesabıyla)" },
 ];
+
+function roleMatrix() {
+  const y = "✔", n = "✘";
+  return [
+    H2("3.5 Kullanıcı rolleri ve yetki matrisi"),
+    P("Yetkiler arayüzde gizlenmekle kalmaz, **veritabanında (RLS, GRANT ve fonksiyon içi rol kontrolü) zorunlu kılınır**; yetkisiz bir REST isteği de reddedilir (TC-20, API-06…08, SD-12)."),
+    table(["Yetenek", "Depo Personeli", "Depo Sorumlusu", "Yönetici"],
+      [["Kendi hesabıyla giriş yapmak", y, y, y],
+       ["Yetkili depoyu / tüm depoları görüntülemek", "Yalnız atandığı depo", "Tüm depolar", "Tüm depolar"],
+       ["Ürün arama, stok ve raf görüntüleme", y, y, y],
+       ["Stok girişi / stok çıkışı", y, n, n],
+       ["Transfer başlatmak / kendi deposuna gelen transferi teslim almak", y, n, n],
+       ["Transferi gerekçeyle iptal etmek", n, y, n],
+       ["Sayım yapmak ve farkı gerekçeyle düzeltmek", n, y, n],
+       ["Hareket geçmişi", "Yalnız kendi hareketleri", "Tüm hareketler (kullanıcı adlarıyla)", "Tüm hareketler (kullanıcı adlarıyla)"],
+       ["Kritik stok ve 24 saati aşan transfer uyarıları", n, y, y],
+       ["Yönetici raporları", n, n, y],
+       ["Kullanıcı hesabı oluşturma/pasife alma, rol ve depo yetkisi", n, n, y],
+       ["Ürün ve depo tanımlarını yönetmek", "Veritabanı (hiçbir rol tarayıcıdan yazamaz)", "Veritabanı", "Veritabanı"]],
+      [3800, 1900, 1900, 2038], { size: 17, zebra: true }),
+    SP(120),
+  ];
+}
 
 function s4() {
   const out = [
     H1("4. Alternatif ve Kötü Durum Senaryoları"),
-    P("Ödevin verdiği 10 örnek senaryonun **tamamı** (SEN-01…SEN-10) ve ekibin türettiği **6 ek senaryo** (SEN-11…SEN-16) analiz edilmiştir; toplam 16 senaryo vardır (en az 10 şartı karşılanır). Her senaryo Ödev Bölüm 4’teki yedi soruya yanıt verir ve ilgili gereksinim ile test numarasına bağlanır. Test numaraları Ek A’dadır."),
+    P("Ödevin verdiği 10 örnek senaryonun **tamamı** (SEN-01…SEN-10) ve ekibin türettiği **8 ek senaryo** (SEN-11…SEN-18) analiz edilmiştir; toplam 18 senaryo vardır (en az 10 şartı karşılanır). Her senaryo Ödev Bölüm 4’teki yedi soruya yanıt verir ve ilgili gereksinim ile test numarasına bağlanır. Test numaraları Ek A’dadır."),
     table(["Senaryo", "Kaynak", "Kritik?", "Gereksinim", "Test", "Canlıda gösterilebilir"],
       SC.map((s) => [{ t: s.id + " " + s.ad, bold: true }, s.src, ["SEN-02", "SEN-03", "SEN-05", "SEN-08", "SEN-13"].includes(s.id) ? "Yüksek" : "Orta", s.ilgili, s.test, s.canli]),
       [2900, 900, 800, 1750, 2000, 1288], { size: 16, zebra: true }),
@@ -268,4 +308,4 @@ function s4() {
   return out;
 }
 
-module.exports = { cover, s1, s2, s3, s4, SC };
+module.exports = { cover, s1, s2, s3, roleMatrix, s4, SC };

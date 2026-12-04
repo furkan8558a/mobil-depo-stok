@@ -5,9 +5,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, Rectangle
 plt.rcParams["font.family"] = "DejaVu Sans"
-OUT = "/home/claude/proje/docs/diagrams/"
-INK, PAPER, YEL, LINE = "#0f172a", "#f5f6fa", "#4f46e5", "#e2e8f0"
-HEAD, SOFT = "#4338ca", "#eef2ff"
+import os
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "diagrams") + os.sep
+INK, PAPER, YEL, LINE = "#0f1f3d", "#f3f6fb", "#1d4ed8", "#dbe3ef"
+HEAD, SOFT = "#0b2a5b", "#e8f0fe"
 NOTE = {"ok": ("#ecfdf5", "#047857"), "err": ("#fef2f2", "#b91c1c"), "warn": ("#fffbeb", "#92400e")}
 W, H = 4.0, 8.0
 
@@ -18,15 +19,12 @@ class Phone:
         ax.add_patch(FancyBboxPatch((0.03, 0.03), W - 0.06, H - 0.06, boxstyle="round,pad=0,rounding_size=0.25", fc=PAPER, ec=INK, lw=2.5))
         if header:
             ax.add_patch(Rectangle((0.05, H - 0.95), W - 0.1, 0.75, fc=HEAD, ec=HEAD))
-            ax.text(0.25, H - 0.57, title, color="white", fontsize=9.5, fontweight="bold", va="center")
+            ax.text(0.25, H - 0.57, ("≡  " if tab == 0 else "‹ Geri  ") + title, color="white", fontsize=9, fontweight="bold", va="center")
             ax.text(W - 0.25, H - 0.57, "Çıkış", color="white", fontsize=7.5, ha="right", va="center")
             self.y = H - 1.2
-        if tab is not None:
-            ax.add_patch(Rectangle((0.05, 0.05), W - 0.1, 0.62, fc="white", ec=LINE))
-            for i, t in enumerate(["Ana ekran", "Stok", "Transfer", "Geçmiş"]):
-                x = 0.05 + (W - 0.1) * (i + 0.5) / 4
-                ax.text(x, 0.36, t, ha="center", va="center", fontsize=7.2, fontweight="bold" if i == tab else "normal", color=HEAD if i == tab else "#475569")
-                if i == tab: ax.add_patch(FancyBboxPatch((x - 0.46, 0.14), 0.92, 0.46, boxstyle="round,pad=0,rounding_size=0.18", fc=SOFT, ec="none", zorder=0))
+        if header:
+            ax.text(W - 1.05, H - 0.57, "◔", color="white", fontsize=9, va="center")   # bildirim zili (taslak simge)
+            ax.text(W - 1.02, H - 0.57, "2", color="#ef4444", fontsize=6.5, va="center", fontweight="bold")
     def gap(self, d=0.15): self.y -= d
     def h1(self, t): self.ax.text(0.25, self.y - 0.1, t, fontsize=11.5, fontweight="bold", color=INK, va="center"); self.y -= 0.4
     def text(self, t, size=7.8, bold=False, color=INK, dy=0.3):
@@ -63,7 +61,7 @@ def sheet(name, title, screens, cols):
     for ax, (cap, fn) in zip(axes, screens):
         fn(ax); ax.set_title(cap, fontsize=9, fontweight="bold", color=INK, pad=6)
     fig.suptitle(title, fontsize=13, fontweight="bold", color=INK, y=0.99)
-    fig.text(0.5, 0.005, "Ekran tasarımları (wireframe): uygulamanın gerçek arayüz metinleri, renkleri ve bileşenleriyle çizilmiştir; gerçek ekran görüntüsü değildir.", ha="center", fontsize=7.5, color="#4a5666")
+    fig.text(0.5, 0.005, "Ekran tasarımları (wireframe, mobil görünüm): menü hamburger simgesiyle açılır; gerçek ekran görüntüsü değildir.", ha="center", fontsize=7.5, color="#4a5666")
     fig.tight_layout(rect=(0, 0.02, 1, 0.96)); fig.savefig(OUT + name, dpi=170, facecolor="white"); plt.close(fig)
 
 # ---- Sayfa A
@@ -71,8 +69,8 @@ def login(ax):
     p = Phone(ax, "", header=False); p.y = H - 1.4; p.h1("Depo ve Stok Takip"); p.text("Hesabınızla giriş yapın.", color="#4a5666", dy=0.5)
     p.inp("E-posta", "personel@sirket.com"); p.inp("Şifre", "••••••••"); p.btn("Giriş yap")
 def home(ax):
-    p = Phone(ax, "Ana ekran", tab=0); p.text("Depo Sorumlusu (Demo) · Depo sorumlusu", 6.8, color="#4a5666"); p.h1("Hızlı işlem")
-    p.tiles(["*Stok girişi", "*Stok çıkışı", "Transfer başlat", "Stok sorgula", "Sayım / düzeltme", "Yeni ürün kartı"])
+    p = Phone(ax, "Panel", tab=0); p.text("Depo Sorumlusu (Demo) · Depo sorumlusu", 6.8, color="#4a5666"); p.h1("Hızlı işlem")
+    p.tiles(["*Sayım / düzeltme", "Transferler", "Uyarılar", "Tüm hareketler"])
     p.text("Uyarılar", 9.5, True); p.notice("2 transfer 24 saatten uzun süredir yolda.\nTransferlere git", "warn")
     p.card([("Kritik stok (1)", True, None), ("YAG-HID46  Hidrolik Yağ", False, None), ("Toplam 80 lt   kritik ≤ 100", False, "#b91c1c")])
 def search(ax):
@@ -89,7 +87,7 @@ def stockq(ax):
     p.notice("Yolda (transferde): 3 adet. Teslim alınana kadar raf\nstoğuna dahil değildir.", "warn")
     p.notice("Kritik seviye (40 adet) veya altında.", "err", lines=1)
 sheet("sekil_5_6a_ekranlar_giris_arama_sorgu.png", "Şekil 5.6a – Ekran Tasarımları: Giriş, Ana Ekran, Ürün Arama, Stok Sorgu",
-      [("1. Giriş", login), ("2. Ana ekran (sorumlu)", home), ("3. Ürün arama (+ bulunamadı uyarısı)", search), ("4. Ürün / stok bilgisi", stockq)], 4)
+      [("1. Giriş", login), ("2. Panel (sorumlu)", home), ("3. Ürün arama (+ bulunamadı uyarısı)", search), ("4. Ürün / stok bilgisi", stockq)], 4)
 
 # ---- Sayfa B
 def form(ax):

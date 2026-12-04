@@ -1,4 +1,5 @@
-import subprocess
+import subprocess, os
+OUTP = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'diagrams', 'sekil_7_1_mimari.png')
 F='fontname="DejaVu Sans"'
 dot = f'''digraph A {{ rankdir=TB; bgcolor=white; nodesep=0.6; ranksep=0.55; {F}; label="Şekil 7.1 – Çalışma mimarisi ve güvenlik katmanları (Yol A)"; labelloc=t; fontsize=18;
 node [shape=box, style="rounded,filled", {F}, fontsize=13, margin="0.2,0.12"]; edge [{F}, fontsize=11, color="#2c3a4b"];
@@ -19,5 +20,5 @@ PR -> G -> RLS -> T; G -> RPC -> T [label="SECURITY DEFINER"];
 K [label="Gizli (secret / service_role) anahtar\\nBU PROJEDE HİÇ KULLANILMAZ", shape=note, fillcolor="#fbe9e7", color="#b3261e", fontcolor="#b3261e"]; 
 }}'''
 open('/tmp/arch.dot','w').write(dot)
-subprocess.run(['dot','-Tpng','-Gdpi=150','/tmp/arch.dot','-o','/home/claude/proje/docs/diagrams/sekil_7_1_mimari.png'],check=True)
-from PIL import Image; print(Image.open('/home/claude/proje/docs/diagrams/sekil_7_1_mimari.png').size)
+subprocess.run(['dot','-Tpng','-Gdpi=150','/tmp/arch.dot','-o',OUTP],check=True)
+from PIL import Image; print(Image.open(OUTP).size)

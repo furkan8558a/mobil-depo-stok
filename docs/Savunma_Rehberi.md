@@ -68,10 +68,10 @@ Her ürünün bir temel birimi vardır (adet, kg, lt). Alternatif birimler çarp
 
 | Sonuç | Anlamı | Dikkat |
 |---|---|---|
-| Veritabanı testleri 31/31, HTTP testleri 14/14 | İş kuralları, güvenlik ve eşzamanlılık yerel PostgreSQL + PostgREST ortamında beklendiği gibi çalışıyor | Gerçek Supabase bulutunda ve telefonda **henüz denenmedi**; canlı doğrulama ekibe aittir |
+| Veritabanı 31/31, seed ve rol 17/17, HTTP 17/17, kalıcılık 1/1, demo 50/50 | İş kuralları, güvenlik ve eşzamanlılık yerel PostgreSQL + PostgREST ortamında beklendiği gibi çalışıyor | Gerçek Supabase bulutunda ve telefonda **henüz denenmedi**; canlı doğrulama ekibe aittir |
 | Mutasyon testi (kilit kaldırılınca testler kaldı) | Testler gerçekten hata yakalıyor, "hep geçen" test değil | Sonuç çalıştırmalar arasında değişir (zamanlama); tek bir testin geçmesi kanıt sayılmaz |
 | API testinde "sahte geçiş" yakalandı (AI-4) | Test yazarken bile hata olabilir; testleri de sorgulayın | Ağ hatası "reddedildi" sanıldı; doğrulama sıkılaştırıldı |
-| Yerel performans ölçümü | Tek istemcide stok girişi p50 1,8 ms / p95 2,4 ms; 10 istemci aynı satıra yazınca ≈ 371 işlem/sn, p95 ≈ 61,4 ms | **Ağ gecikmesi yok**, bulut/mobil değil; yalnız "veritabanı hızlı" demek için yeterli |
+| Yerel performans ölçümü | Tek istemcide stok girişi p50 2,4 ms / p95 2,7 ms; 10 istemci aynı satıra yazınca ≈ 401 işlem/sn, p95 ≈ 56,0 ms | **Ağ gecikmesi yok**, bulut/mobil değil; yalnız "veritabanı hızlı" demek için yeterli |
 
 # 5. Güçlü yönler
 
@@ -84,7 +84,9 @@ Her ürünün bir temel birimi vardır (adet, kg, lt). Alternatif birimler çarp
 
 - Çevrimdışı çalışma yok (yalnızca güvenli yeniden gönderim). *Öneri:* yerel kuyruk + senkronizasyon.
 - Kamera ile barkod/QR okutma yok. *Öneri:* tarayıcı kamera API’si ile.
-- Hesap etkinleştirme ve depo ataması uygulamadan yapılır (`/users`), ama **rol değişikliği** bilerek yalnızca veritabanında yapılır (yetki yükseltme yolu açılmasın); depo/raf kartı yönetim ekranı yok. *Öneri:* yönetici rolü ve denetim kaydıyla rol değişikliği.
+- Ürün ve depo tanımları için yönetim ekranı yok (istem gereği veritabanından yönetilir). Kullanıcı/rol/depo yetkisi yöneticinin `/users` ekranındadır. *Öneri:* yönetim işlemleri için denetim kaydı.
+- Hesap oluşturma `signUp` ile yapıldığı için kayıt açık ve e-posta doğrulaması kapalıdır; yeni hesap pasif doğar. *Öneri:* sunucu tarafında gizli anahtarlı hesap oluşturma yolu.
+- Gerçek zamanlı itme (Supabase Realtime) kullanılmadı; veriler her sorguda güncel okunur.
 - Yetkili ama yanlış raf veya yanlış (ama geçerli) birim seçimi sistemce bilinemez. *Azaltma:* onay ekranı, geçmiş izleme, düzeltme hareketi.
 - Otomatik tarayıcı (uçtan uca arayüz) testi yok. *Öneri:* Playwright.
 
@@ -106,7 +108,7 @@ Düşmez. İstemci form açılırken bir işlem anahtarı üretir; sunucu aynı 
 Evet, çünkü o anahtar kimlik/yetki değil, projenin adresini tanıyan bir etikettir. Kullanıcının ne yapabileceğini giriş yaptıktan sonra elindeki JWT ve veritabanındaki GRANT/RLS/fonksiyon kontrolleri belirler. Gerçekten gizli olan secret/service_role anahtarını hiç kullanmadık ve depoya koymadık (rapor Bölüm 7.3). API-06/07/08 ve TC-20/22 bu iddiayı doğrudan dener.
 
 **S6. Rol bilgisini kim belirliyor? Bir kullanıcı kendini sorumlu yapabilir mi?**
-Rol `profiles` tablosundadır ve istemcinin bu tabloya yazma yetkisi yoktur; sorumlunun `/users` ekranı da yalnızca hesabı etkinleştirir ve depo atar, **rolü değiştiremez** (TC-31). Kayıt sırasında gelen `role` metadata’sı yok sayılır, yeni hesap her zaman "personel" ve **pasif** doğar. Kanıt: TC-20 (rol güncelleme denemesi engellendi), TC-21, TC-27.
+Rol `profiles` tablosundadır ve istemcinin bu tabloya yazma yetkisi yoktur; **rolü yalnızca yönetici** `/users` ekranından atayabilir; kimse kendi rolünü/durumunu değiştiremez (TC-31, SD-14). Kayıt sırasında gelen `role` metadata’sı yok sayılır, yeni hesap her zaman "personel" ve **pasif** doğar. Kanıt: TC-20 (rol güncelleme denemesi engellendi), TC-21, TC-27.
 
 **S7. Transferi neden iki aşamalı yaptınız? Tek adım daha basit değil mi?**
 Tek adımda ürün "bir yerden diğerine anında" geçer; ama gerçekte araç yoldadır, teslim alınmayabilir, kaybolabilir. İki aşamada ürün kaynaktan düşer ve "yolda" olur; toplam (raf + yolda) sabit kalır, teslim alınmazsa sorumlu iptal edip kaynağa iade eder (SEN-08, IK-08). Test: TC-08–TC-11.
@@ -127,13 +129,13 @@ Dengeleme: bağlam diyagramındaki dış varlıklar ve akışlar Seviye-0’da a
 Üç nedenle: (1) mutasyon testi: korumayı kaldırınca testler kaldı; (2) testler gerçek eşzamanlı bağlantılarla çalışır; (3) test yazarken kendi hatamızı da yakaladık: ilk HTTP testinde ağ hatası "reddedildi" sayılıp 5 test sahte geçmişti; doğrulamayı sıkılaştırdık (AI-4). Ayrıca testler yalnızca yerel ortamı kapsar; canlı doğrulamayı ayrıca yapıyoruz.
 
 **S13. Yapay zekâ hangi kararları aldı, siz neyi değiştirdiniz?**
-AI Development Log’da 11 kayıt var. Örnekler: yapay zekâ güvenlik incelemesinde kendi şemasındaki açığı buldu (aktif doğan hesap) ve biz bunu pasif-varsayılan olarak değiştirdik (TC-27); test betiğindeki sahte geçişleri reddedip düzelttik; hata mesajı tekrarını sadeleştirdik; diyagram yerleşimlerini görsel inceleme sonrası yeniden düzenledik. "Yapay zekâ önerdi" hiçbir kararın gerekçesi değildir; her karar bir gereksinime veya teste bağlanmıştır.
+AI Development Log’da 14 kayıt var. Örnekler: yapay zekâ güvenlik incelemesinde kendi şemasındaki açığı buldu (aktif doğan hesap) ve biz bunu pasif-varsayılan olarak değiştirdik (TC-27); test betiğindeki sahte geçişleri reddedip düzelttik; hata mesajı tekrarını sadeleştirdik; diyagram yerleşimlerini görsel inceleme sonrası yeniden düzenledik. "Yapay zekâ önerdi" hiçbir kararın gerekçesi değildir; her karar bir gereksinime veya teste bağlanmıştır.
 
 **S14. Sistem büyürse (binlerce ürün, yüzlerce eşzamanlı kullanıcı) ne olur?**
-Yalnızca yerelde ölçtük (ağ gecikmesi yok): tek istemcide stok girişi p50 ≈ 1,8 ms, 10 istemci aynı satıra yazınca ≈ 371 işlem/sn ve p95 ≈ 61,4 ms; ölçüm sonunda defter uyumsuzluğu 0. Bulut ve mobil ağda ölçmedik. Kilit yalnızca aynı (ürün, raf) satırı için bekletir; farklı ürünlerde işlemler paralel çalışır. Büyüme için arama ve geçmiş sorgularına sayfalama, ek indeksler ve yük testi gerekir; bunlar geliştirme önerileri arasındadır.
+Yalnızca yerelde ölçtük (ağ gecikmesi yok): tek istemcide stok girişi p50 ≈ 2,4 ms, 10 istemci aynı satıra yazınca ≈ 401 işlem/sn ve p95 ≈ 56,0 ms; ölçüm sonunda defter uyumsuzluğu 0. Bulut ve mobil ağda ölçmedik. Kilit yalnızca aynı (ürün, raf) satırı için bekletir; farklı ürünlerde işlemler paralel çalışır. Büyüme için arama ve geçmiş sorgularına sayfalama, ek indeksler ve yük testi gerekir; bunlar geliştirme önerileri arasındadır.
 
 **S15. Hangi kısımları canlıda henüz denemediniz?**
-Supabase bulut projesi, Vercel dağıtımı, gerçek giriş (Supabase Auth) akışı, telefon ve ikinci cihaz testleri. Yerelde veritabanı (31 test) ve HTTP katmanı (14 test) doğrulandı; canlı doğrulama listesi rapor Bölüm 9.6’dadır.
+Supabase bulut projesi, Vercel dağıtımı, gerçek giriş (Supabase Auth) akışı, telefon ve ikinci cihaz testleri. Yerelde veritabanı (31 test), seed/rol (17), HTTP katmanı (17), kalıcılık (1) ve demo (50 kontrol) doğrulandı; istemdeki 22 senaryodan 17’si otomatik başarılı, 4’ü kısmen, 1’i yapılmadı; canlı doğrulama listesi rapor Bölüm 9.6’dadır.
 
 # 8. Asansör sunumu (60–90 saniye)
 
@@ -164,3 +166,13 @@ Supabase bulut projesi, Vercel dağıtımı, gerçek giriş (Supabase Auth) akı
 - [ ] Depoyu GitHub’a gönderin; `git log` çıktısını ve `.env` dosyalarının izlenmediğini kontrol edin; gizli anahtar taramasını kendi bilgisayarınızda tekrarlayın.
 - [ ] Teslim günü canlı URL, hesaplar ve veritabanı bağlantısını son kez deneyin.
 - [ ] Her üye, kendi bölümünü başkasına anlatarak prova yapsın (özellikle S2, S3, S4, S5).
+
+
+**S16. Yönetici neden stok işlemi yapamıyor?**
+İstem yöneticiyi izleme ve yönetim rolü olarak tanımlıyor; stok hareketini üretenler depo personelidir. Böylece denetleyen ile işlem yapan ayrılır (görev ayrılığı). Bu kural arayüzde gizlenmekle kalmaz, her işlem fonksiyonunun ilk adımında rol kontrolüyle zorunlu kılınır; yönetici, sorumlu ve yetkisiz çağrılar `E_FORBIDDEN_ROLE` alır. Test: SD-12, API-15.
+
+**S17. Yönetici hesabı nasıl oluşturuyor? Bu güvenli mi?**
+Yönetici ekranı ayrı, oturum tutmayan bir istemciyle Supabase `signUp` çağırır; hesap **pasif** doğar ve yönetici `rpc_user_set_access` ile rol, depo ve aktiflik verene kadar hiçbir şey göremez. Gizli anahtar kullanılmaz. Bedel: kayıtlar açık ve e-posta doğrulaması kapalı olmalıdır; dışarıdan pasif hesap kaydı denenebilir ama zararsızdır. Daha sıkı yol, sunucu tarafında gizli anahtarlı bir API'dir (sonraki geliştirme).
+
+**S18. Personel başka personelin işlemlerini görebilir mi?**
+Hayır. Hareket kayıtlarında satır düzeyinde güvenlik yalnız kendi satırlarını döndürür; sorumlu ve yönetici hepsini kullanıcı adlarıyla görür. Test: SD-09, API-17.

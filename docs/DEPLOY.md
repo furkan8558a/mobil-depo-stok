@@ -1,62 +1,114 @@
-# Yayınlama Kılavuzu (Supabase → GitHub → Vercel)
+# SwiftStock – Yayınlama ve Doğrulama Kılavuzu (adım adım)
 
-> Bu adımlar **sizin hesaplarınızla** yapılır; hazır kod ve SQL dosyaları depodadır. Panel menü adları zamanla değişebilir; farklı görürseniz aynı işi yapan menüyü arayın. Ücretsiz plan kotalarını ve kurallarını (ör. uzun süre kullanılmayan projenin duraklatılması) Supabase/Vercel panelinden **teslimden önce** kontrol edin.
+> Bu adımlar **sizin hesaplarınızla** yapılır (benim bu hesaplara erişimim yok). Teknik bilgi gerekmez; her adımın sonunda **"Kontrol"** satırı vardır — görmüyorsanız bir sonraki adıma geçmeyin. Panel menü adları zamanla değişebilir; farklı görürseniz aynı işi yapan menüyü arayın. Ücretsiz plan kotalarını (ör. kullanılmayan projenin duraklatılması) Supabase/Vercel panelinden teslimden önce kontrol edin.
+>
+> **Tahmini süre:** ilk kez yapanlar için 60–90 dakika.
 
-## A. Supabase (veritabanı + kimlik)
-1. supabase.com → **New project**. Güçlü bir veritabanı parolası belirleyin ve güvenli yerde saklayın (depoya yazmayın).
-2. **Authentication** bölümünde e-posta/şifre girişinin açık olduğunu doğrulayın. **Yeni kullanıcı kaydını (sign-ups) kapatın**; hesapları siz açacaksınız. (Kayıt açık kalsa bile yeni hesap pasif doğar, ama kapatmak daha güvenlidir.)
-3. **SQL Editor** → New query. Sırayla yapıştırıp **Run** edin:
-   1. `db/01_schema.sql` (tablolar, kurallar, güvenlik)
-   2. `db/02_seed.sql` (sentetik depo/ürün/stok)
-   > `db/00_local_supabase_shim.sql` dosyasını **çalıştırmayın** (yalnız yerel test içindir).
-4. **Authentication → Users → Add user** ile iki hesap oluşturun (e-postayı **otomatik onaylı** işaretleyin):
-   `sorumlu@demo.test` ve `personel@demo.test` (şifreleri siz belirleyin; kolay tahmin edilemez olsun).
-5. **SQL Editor**’de `db/03_demo_users.sql` dosyasını çalıştırın (ilk sorumlu hesabını etkinleştirir ve rolünü verir; personeli Ana Depo’ya atar). Kendi e-posta adreslerinizi kullandıysanız dosyada değiştirin. **Sonraki hesapları** uygulamadaki *Kullanıcı yetkileri* ekranından (sorumlu girişiyle) etkinleştirip depo atayabilirsiniz; rol değişikliği yalnız SQL ile yapılır.
-6. Kontrol sorgusu: `select p.full_name, p.role, p.is_active from profiles p;` → iki satır, ikisi `is_active = true`.
-7. **Project Settings → API Keys** bölümünden iki değeri alın:
-   - **Project URL**
-   - **Publishable key** (`sb_publishable_…`; eski projelerde `anon` anahtarı)
-   > **Secret / service_role anahtarını kopyalamayın, hiçbir yere yazmayın.** Bu proje onu kullanmaz.
+## Faz 0 — Hazırlık (10 dk)
+1. Üç hesap açın (ücretsiz): **GitHub** (github.com), **Supabase** (supabase.com), **Vercel** (vercel.com; "Continue with GitHub" ile bağlayın).
+2. `mobil-depo-stok.zip` dosyasını bir klasöre çıkarın. İçinde `.git` klasörü (commit geçmişi) vardır; silmeyin.
+3. Bilgisayarınızda **Git** kurulu olmalı (git-scm.com). Kontrol: terminalde `git --version`.
+4. `Demo_Hesaplari.txt` dosyasını (zip dışında verildi) açık tutun.
 
-## B. GitHub
+## Faz 1 — Supabase: veritabanı ve kimlik (25 dk)
+**1-1. Proje oluşturun:** Supabase → *New project* → ad: `swiftstock`, bölge: size yakın (ör. Frankfurt), güçlü bir *Database password* belirleyip güvenli yere kaydedin (depoya yazmayın). Kontrol: panel açılır, proje "Healthy".
+
+**1-2. Kimlik doğrulama ayarları** (*Authentication → Sign In / Providers → Email*):
+- *Enable Email provider* **açık**.
+- **Confirm email (e-posta doğrulaması) KAPALI.** (Yönetici ekranından açılan hesapların hemen giriş yapabilmesi için.)
+- *Allow new users to sign up* **AÇIK kalmalı.** Neden? Yönetici ekranı hesabı bu özellikle oluşturur. Güvenlik: yeni hesap **pasif doğar** ve yönetici etkinleştirene kadar hiçbir veri göremez/işlem yapamaz (TC-27 ile test edildi). Bunun artısı gizli anahtar gerektirmemesidir; eksisi dışarıdan pasif hesap kaydı denenebilmesidir.
+Kontrol: ayarlar kaydedildi.
+
+**1-3. SQL dosyalarını çalıştırın** (*SQL Editor → New query*). Her dosyanın içeriğini kopyalayıp yapıştırın ve **Run** deyin; **sırayı bozmayın**:
+1. `db/01_schema.sql` → tablolar, kurallar, güvenlik (RLS), fonksiyonlar, görünümler
+2. `db/02_seed.sql` → 2 depo, 5 raf, 6 ürün, açılış stokları
+> `db/00_local_supabase_shim.sql` ve `reset_local.sh` **yalnız yerel testtir; çalıştırmayın.**
+Kontrol: `select count(*) from products;` → 6.
+
+**1-4. Dört demo hesabı oluşturun** (*Authentication → Users → Add user → Create new user*; **Auto Confirm User** kutusunu işaretleyin). E-posta ve şifreleri `Demo_Hesaplari.txt` dosyasından alın:
+`ahmet.yilmaz@swiftstock.test`, `elif.demir@swiftstock.test`, `mehmet.kaya@swiftstock.test`, `ayse.celik@swiftstock.test`.
+Kontrol: Users listesinde 4 satır.
+
+**1-5. Rolleri ve demo hareketlerini yükleyin:** SQL Editor'de `db/03_demo_users.sql` dosyasını çalıştırın. Bu betik hesapları etkinleştirir, rol/depo yetkisi verir ve **gerçek iş kuralı fonksiyonlarıyla** demo hareketleri üretir.
+Kontrol: `select full_name, role, is_active from profiles;` → 4 satır, hepsi aktif; `select count(*) from stock_transactions;` → 10'dan fazla; `select count(*) from transfers;` → 5.
+> Hata "Önce Authentication > Users…" derse 1-4 eksiktir.
+
+**1-6. API anahtarlarını alın** (*Project Settings → API Keys*):
+- **Project URL**
+- **Publishable key** (`sb_publishable_…`; eski projelerde `anon` anahtarı)
+> **Secret / service_role anahtarını kopyalamayın, hiçbir yere yazmayın.** Bu proje onu kullanmaz.
+
+## Faz 2 — (İsteğe bağlı) Yerel deneme (10 dk)
+Node.js 20+ kurulu olmalı. Terminalde:
 ```bash
-cd mobil-depo-stok            # bu klasör zaten bir git deposu (yerel commit geçmişiyle)
-git remote add origin https://github.com/<kullanici>/mobil-depo-stok.git
+cd mobil-depo-stok/app
+cp .env.example .env.local      # dosyayı açıp URL ve PUBLISHABLE anahtarı yazın
+npm install
+npm run dev                      # tarayıcıda http://localhost:3000
+```
+Kontrol: giriş ekranı gelir; `ahmet.yilmaz` + şifre ile giriş yapılır.
+
+## Faz 3 — GitHub (10 dk)
+1. github.com → *New repository* → ad `swiftstock` (veya `mobil-depo-stok`) → **boş** oluşturun (README eklemeyin).
+2. Terminalde (zip'i çıkardığınız klasörde):
+```bash
+git config user.name  "Adınız Soyadınız"
+git config user.email "e-postanız"
+git remote add origin https://github.com/KULLANICI/swiftstock.git
+git branch -M main
 git push -u origin main
 ```
-- Göndermeden önce: `git status` ve `git log --oneline` ile commit geçmişini, `git ls-files | grep -i env` ile `.env` dosyalarının **izlenmediğini** kontrol edin (yalnızca `.env.example` görünmeli).
-- Öğretim elemanına depo erişimi verin (private ise collaborator ekleyin).
-- Geliştirmeye kendi commit’lerinizle devam edin (ör. kendi düzeltmeleriniz, README’deki canlı linkin eklenmesi).
+3. Kontrol: GitHub'da dosyalar ve ~17 commit görünür. `git ls-files | grep -i env` → yalnızca `app/.env.example`. **`Demo_Hesaplari.txt` depoya girmemelidir.**
+4. Öğretim elemanına erişim: *Settings → Collaborators* (özel depo ise).
+5. Kendi katkılarınızı gösteren birkaç commit ekleyin (ör. README'ye canlı bağlantı).
 
-## C. Vercel
-1. vercel.com → **Add New → Project** → GitHub deposunu içe aktarın.
-2. **Root Directory** = `app` (önemli: Next.js uygulaması alt klasördedir). Framework otomatik **Next.js** seçilir.
-3. **Environment Variables**:
-   - `NEXT_PUBLIC_SUPABASE_URL` = Project URL
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = Publishable key
-4. **Deploy**. Bittiğinde canlı adresi (`https://….vercel.app`) README’ye, rapor kapağına ve teslim formuna yazın.
-5. Ortam değişkenini sonradan değiştirirseniz **yeniden deploy** gerekir.
-6. (İsteğe bağlı) Supabase **Authentication → URL Configuration → Site URL** alanına canlı adresi yazın.
+## Faz 4 — Vercel ile yayın (10 dk)
+1. Vercel → *Add New → Project* → GitHub deponuzu seçin → *Import*.
+2. **Root Directory = `app`** (çok önemli; Next.js uygulaması alt klasördedir).
+3. *Environment Variables*: `NEXT_PUBLIC_SUPABASE_URL` = Project URL; `NEXT_PUBLIC_SUPABASE_ANON_KEY` = Publishable key. (Başka hiçbir anahtar eklemeyin.)
+4. *Deploy*. Bitince canlı adresi (`https://….vercel.app`) kopyalayın.
+5. (İsteğe bağlı) Supabase → *Authentication → URL Configuration → Site URL* alanına canlı adresi yazın.
+Kontrol: canlı adres açılır, giriş ekranı gelir. Ortam değişkenini sonradan değiştirirseniz **Redeploy** gerekir.
 
-## D. Canlıda doğrulama (rapor Bölüm 9.6)
-| Kontrol | Nasıl? |
-|---|---|
-| C-01/C-02 İki cihaz | Telefonda ve bilgisayarda aynı hesapla giriş; birinde yapılan işlem diğerinde Stok/Geçmiş’te görünmeli |
-| C-03 Personel akışı | `personel@demo.test` → Stok girişi, çıkışı, transfer başlat |
-| C-04 Sorumlu akışı | `sorumlu@demo.test` → Transferler’de teslim al/iptal, Sayım, Yeni ürün kartı, ana ekranda uyarılar |
-| C-05 Kötü durumlar | Stoktan fazla çıkış (SEN-02); aynı işlemi çift dokunma (SEN-03); personelle Sayım sayfası (SEN-09); yanlış kodla arama (SEN-01); tanımsız birim/kesirli adet (SEN-10) |
-| C-06 Bağlantı kopması | Kaydet’e basmadan önce uçak modu → belirsiz uyarısı; bağlantıyı açıp **aynı ekrandan** yeniden gönderin; stok bir kez değişmeli |
-| C-07 Eşzamanlılık | İki cihazdan aynı rafta, stoktan büyük toplam çıkışı aynı anda deneyin; biri reddedilmeli |
-| C-08 Kalıcılık | Sayfayı yenileyin / çıkış-giriş yapın; veriler korunmalı |
+## Faz 5 — Canlı doğrulama (30–45 dk)
+Tarayıcıda canlı adrese gidin; ikinci cihazda (telefon) aynısını yapın. Sonuçları rapordaki tabloya (Bölüm 9.6) ve test matrisine yazın.
 
-Ekran görüntülerini raporun Bölüm 6’sına (wireframe’lerin yanına) ekleyin.
+| # | Senaryo | Nasıl denenir? | Beklenen |
+|---|---|---|---|
+| 1–3 | Üç rolle giriş | `ahmet.yilmaz`, `mehmet.kaya`, `ayse.celik` + şifreler | Her biri kendi paneline girer; menüler role göre farklı |
+| 4 | Yetkili depo | Ahmet ile Stok Girişi → depo listesinde yalnız **Ana Depo** | Mamul Deposu seçilemez |
+| 5 | Ürün arama | Stok Sorgula → "rulman", "RLM-6204", olmayan "XYZ99" | 2 sonuç, 1 sonuç, "ürün bulunamadı" uyarısı |
+| 6–7 | Giriş / çıkış | Ahmet: Ana Depo, A-01-02, Rulman 6204 → **10 adet çıkış** | Stok **60 → 50**; yeni stok gösterilir; geçmişte "Ahmet Yılmaz" |
+| 8 | Yetersiz stok | Aynı rafta 9999 çıkış | Hata, stok değişmez |
+| 9 | Geçersiz miktar | 0, -5, boş | Reddedilir |
+| 10 | Çift gönderim | Telefonda uçak modu → Kaydet → "belirsiz" uyarısı → bağlantıyı açıp **aynı ekrandan** tekrar gönder | Stok yalnız bir kez değişir |
+| 11–12 | Transfer | Ahmet: Ana→Mamul transfer başlat (stok düşer, "Yolda"); **Elif** ile giriş → Transferler → Teslim al | Hedef stok artar; "Teslim alındı" |
+| 13 | İptal | Mehmet: yoldaki transferi gerekçeyle iptal | Kaynak rafa iade |
+| 14–15 | Sayım | Ahmet'te Sayım menüsü yok; Mehmet: sayım + gerekçesiz deneme + gerekçeli düzeltme | Gerekçesiz reddedilir |
+| 16 | Yönetici işlem | Ayşe: menüde giriş/çıkış/sayım yok | Yalnız izleme |
+| 17 | Gizlilik | Ahmet ve Elif geçmişleri | Her biri yalnız kendi işlemlerini görür |
+| 18–19 | Uyarılar | Mehmet/Ayşe panel + Uyarılar | 3 kritik ürün; 24 saati aşan transfer (YAG-HID46 20 lt) |
+| 20 | Kalıcılık | Çıkış yapıp tekrar giriş / sayfayı yenile | Veriler aynı |
+| 21 | Mobil | Telefonda temel işlemler + menü + Geri tuşu | Sorunsuz |
+| 22 | Yetkisiz erişim | Tarayıcı konsolundan (F12) rol/stok güncelleme isteği | Reddedilir |
 
-## E. Sorun giderme
+Kullanıcı yönetimi: Ayşe → Kullanıcı Yönetimi → yeni hesap oluştur (pasif) → rol ve depo ata → aktif yap → o hesapla giriş dene.
+
+## Faz 6 — Raporu tamamlayın (30 dk)
+1. `docs/Proje_Raporu.docx`: kapaktaki **ekip bilgileri, canlı URL, GitHub bağlantısı, şifreler** alanlarını doldurun.
+2. Bölüm 6'ya canlıdan alınmış **ekran görüntülerini** ekleyin (en az: giriş, panel, işlem formu, hata ekranı, transferler).
+3. Bölüm 9.6 tablosunu ve test matrisindeki "Kısmen/Yapılmadı" satırlarını canlı sonuçlarınızla güncelleyin.
+4. AI Development Log: kendi etkileşimlerinizi ekleyin, "Ekip onayı" sütununu doldurun.
+5. Raporu EDS'deki örnek rapor biçimine uyarlayın.
+6. `docs/Savunma_Rehberi.docx` ile provanızı yapın.
+
+## Sorun giderme
 | Belirti | Neden / çözüm |
 |---|---|
-| “Yapılandırma eksik” | Vercel ortam değişkenleri yok/yanlış → ekleyin ve yeniden deploy edin |
-| “Hesabınız henüz etkinleştirilmedi” | `03_demo_users.sql` çalıştırılmadı veya e-posta uyuşmadı |
-| Raf listesi / stok boş (personel) | `user_warehouses` ataması yok → `03_demo_users.sql` |
-| Girişte “E-posta veya şifre hatalı” | Kullanıcı Supabase’de otomatik onaylı oluşturulmamış veya şifre yanlış |
-| Vercel derleme hatası “no Next.js” | Root Directory `app` olarak ayarlanmamış |
-| `permission denied` / 401–403 | `01_schema.sql` tamamen çalışmamış olabilir; SQL Editor çıktısındaki hatayı kontrol edin, projeyi sıfırlayıp baştan çalıştırın |
+| "Yapılandırma eksik" | Vercel ortam değişkenleri yok/yanlış → ekleyin, **Redeploy** |
+| Giriş: "Kullanıcı adı veya şifre hatalı" | Kullanıcı 1-4'te "Auto Confirm" olmadan oluşturulmuş olabilir veya şifre yanlış |
+| "Hesabınız pasif…" | `03_demo_users.sql` çalışmadı veya e-posta uyuşmuyor |
+| Personelde depo/raf listesi boş | `user_warehouses` ataması yok → 1-5'i tekrar çalıştırın |
+| Yönetici hesap oluşturunca giriş yapılamıyor | Confirm email açık kalmış → 1-2 |
+| Vercel derleme hatası "no Next.js" | Root Directory `app` değil |
+| 401/403 hataları | `01_schema.sql` tam çalışmamış → SQL Editor çıktısındaki hatayı okuyun; gerekirse projeyi silip 1-1'den başlayın |

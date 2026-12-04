@@ -6,7 +6,8 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, Polygon, Rectangle, Ellipse
 
 plt.rcParams["font.family"] = "DejaVu Sans"
-OUT = "/home/claude/proje/docs/diagrams/"
+import os
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "diagrams") + os.sep
 
 C = dict(ink="#1b2430", lane_a="#f4f6f8", lane_b="#e9edf1", step="#ffffff", dec="#fff3d6", err="#fbe9e7",
          ok="#e3f4ec", rec="#e6eefc", edge="#2c3a4b", alt="#b3261e", title="#1b2430")

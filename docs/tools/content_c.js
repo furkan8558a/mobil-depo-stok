@@ -1,10 +1,14 @@
 const fs = require("fs");
+const path = require("path");
 const { P, H1, H2, H3, BUL, NUM, SP, BR, table, kv, fig } = require("./lib_docx");
-const DG = "/home/claude/proje/docs/diagrams/";
-const DB = JSON.parse(fs.readFileSync("/home/claude/proje/tests/results.json", "utf8"));
-const API = JSON.parse(fs.readFileSync("/home/claude/proje/tests/api_results.json", "utf8"));
+const DG = require("path").join(__dirname, "..", "diagrams") + "/";
+const DB = JSON.parse(fs.readFileSync(require("path").join(__dirname, "..", "..", "tests", "results.json"), "utf8"));
+const API = JSON.parse(fs.readFileSync(require("path").join(__dirname, "..", "..", "tests", "api_results.json"), "utf8"));
 const ok = (r) => (r.passed ? "GEÇTİ" : "KALDI");
-const BN = JSON.parse(fs.readFileSync("/home/claude/proje/tests/bench_results.json", "utf8"));
+const BN = JSON.parse(fs.readFileSync(require("path").join(__dirname, "..", "..", "tests", "bench_results.json"), "utf8"));
+const SEED = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "tests", "seed_results.json"), "utf8"));
+const PT = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "tests", "persistence_results.json"), "utf8"));
+const ALL = [...DB, ...SEED, ...API, ...PT];
 const nDB = DB.filter((r) => r.passed).length, nAPI = API.filter((r) => r.passed).length;
 
 function s7() {
@@ -15,7 +19,7 @@ function s7() {
     table(["Katman", "Teknoloji (sürüm)", "Görevi"],
       [["Arayüz", "Next.js 14 (App Router), React 18, TypeScript 5", "Mobil uyumlu istemci; yalnızca yayınlanabilir anahtarla çalışır"],
        ["İstemci kütüphanesi", "@supabase/supabase-js 2", "Oturum ve REST/RPC çağrıları"],
-       ["Kimlik", "Supabase Auth", "E-posta/şifre girişi, JWT üretimi"],
+       ["Kimlik", "Supabase Auth", "E-posta/şifre girişi (kullanıcı adı alan adıyla e-postaya çevrilir), JWT, yönetici ekranında signUp ile pasif hesap oluşturma"],
        ["Veri ve iş kuralları", "Supabase PostgreSQL (yerelde 16.x ile test edildi)", "Tablolar, RLS, `rpc_*` fonksiyonları, kısıtlar"],
        ["API katmanı", "PostgREST (Supabase Data API)", "Tablo/RPC’yi HTTP’ye açar, JWT’ye göre rol seçer"],
        ["Sürüm yönetimi / yayın", "GitHub + Vercel (Hobby)", "Kod deposu, otomatik dağıtım, canlı URL"]],
@@ -28,7 +32,8 @@ function s7() {
     table(["Konu", "Uygulama", "Kanıt"],
       [["Anahtar yönetimi", "İstemcide yalnızca yayınlanabilir (publishable/anon) anahtar `NEXT_PUBLIC_*` değişkeniyle kullanılır. Gizli (secret) ve service-role anahtarı bu projede **hiç kullanılmaz**; depoda `.env` dosyaları `.gitignore` ile dışlanır, yalnızca `.env.example` vardır.", "Depo taraması (aşağıda)"],
        ["En az yetki (GRANT)", "Önce tüm tablo/fonksiyon yetkileri geri alınır; yalnızca gerekli SELECT ve rpc_* EXECUTE yetkileri `authenticated` role verilir. İç fonksiyonlar (`_move`, `_to_base` …) istemciden çağrılamaz.", "API-07"],
-       ["Row Level Security", "Tüm tablolarda açık. Okuma: depo yetkisine göre (stok), kendi kayıtları (hareket), sorumlu için tümü. Stok/hareket/transfer/sayım için yazma politikası yok.", "TC-20, TC-23, API-06, API-09"],
+       ["Row Level Security", "Tüm tablolarda açık. Okuma: depo yetkisine göre (stok), kendi kayıtları (hareket), sorumlu ve yönetici için tümü. Stok/hareket/transfer/sayım için yazma politikası yok.", "TC-20, TC-23, API-06, API-09"],
+       ["Hesap oluşturma", "Yönetici ekranı ayrı, oturum tutmayan bir istemciyle signUp çağırır; hesap PASİF doğar ve rol/depo yetkisi yalnız `rpc_user_set_access` (yalnız yönetici) ile verilir. Gizli anahtar gerekmez; bunun için Supabase’de e-posta doğrulaması kapalı olmalıdır (DEPLOY.md).", "TC-27, TC-31, SD-14"],
        ["Rol yükseltme", "Rol yalnızca veritabanı yöneticisince/sorumlu tarafından değiştirilir; kayıt sırasında gelen `role` metadata’sı yok sayılır; yeni hesap pasif doğar.", "TC-21, TC-27"],
        ["Güvenli fonksiyonlar", "SECURITY DEFINER fonksiyonlar `search_path` sabitlenerek yazılmıştır; kimlik `auth.uid()` ile alınır, istemciden kimlik parametresi alınmaz.", "TC-19, TC-22"],
        ["Arama girdisi", "Arama metni harf/rakam/boşluk/tire/nokta ile sınırlandırılır (filtre enjeksiyonunu önlemek için).", "Kod incelemesi"]],
@@ -39,7 +44,7 @@ function s7() {
     table(["Adım", "Durum", "Açıklama"],
       [["1. Gereksinimleri tanımla", { t: "Tamam", fill: "E3F4EC" }, "Bölüm 1–4"],
        ["2. Yapay zekâ destekli ortamda isteği tanımla", { t: "Tamam", fill: "E3F4EC" }, "Bölüm 8 (AI Development Log)"],
-       ["3. Arayüzü geliştir", { t: "Tamam (kod)", fill: "E3F4EC" }, "10 sayfa; TypeScript ve üretim derlemesi başarılı. Tarayıcıda elle gezinme/otomasyon testi yapılmadı"],
+       ["3. Arayüzü geliştir", { t: "Tamam (kod)", fill: "E3F4EC" }, "11 sayfa; TypeScript ve üretim derlemesi başarılı. Tarayıcıda elle gezinme/otomasyon testi yapılmadı"],
        ["4. Supabase’e bağla", { t: "Ekip yapacak", fill: "FFF3D6" }, "Şema, seed ve demo kullanıcı betikleri hazır (`db/`); proje oluşturma ve betiklerin çalıştırılması `docs/DEPLOY.md` adımlarıyla yapılır"],
        ["5. Test et", { t: "Kısmen", fill: "FFF3D6" }, "Veritabanı ve HTTP katmanı otomatik test edildi (Bölüm 9). Gerçek bulut ortamı ve telefon testi ekip tarafından yapılacak"],
        ["6. GitHub’a gönder", { t: "Ekip yapacak", fill: "FFF3D6" }, "Yerel git geçmişi hazırlandı; uzak depoya `git push` ekipçe yapılır"],
@@ -86,6 +91,15 @@ function s8() {
     ["AI-11", "Claude (Anthropic)", "Arayüzü tarayıcı olmadan görebilmeniz için tek dosyalık çalışan demo hazırla ve doğrula.",
       "`Depo_Stok_Demo.html`: iş kurallarının tarayıcıda simülasyonu. Doğrulamada test düzeneği hatası çıktı (script metni sayfa metnine karıştığı için bir kontrol yanlış başarısız oldu); demo kodu değil test düzeltildi.",
       "**Kabul.** Demo gerçek Supabase’e bağlı değildir ve ekranda ‘DEMO’ olarak etiketlidir.", "jsdom ile 27 kontrol (roller, birimler, idempotency, transfer, sayım, iptal, ekranlar) geçti."],
+    ["AI-12", "Claude (Anthropic)", "SwiftStock isteminin yeni şartlarını uygula: üç rol (yönetici ayrı), personelin yalnız kendi hareketleri, kapsamlı dashboard, filtreli geçmiş, kurumsal tema, geri tuşu.",
+      "Rol modeli yeniden tasarlandı: yönetici yalnız izler ve kullanıcıları yönetir; stok işlemleri yalnız personele; ürün/depo yazma yetkisi tamamen kaldırıldı; `v_alerts`, `v_stock_by_*`, `v_daily_movements` görünümleri; `rpc_user_set_access` yönetici-only ve rol atayabilir.",
+      "**Kabul, çelişkiyle.** İstem ‘demo şifrelerini ver’ ve ‘şifreleri kaynak kodda saklama’ derken çelişiyordu; şifreler depoda tutulmadı, ekibe ayrı verilir. Ürün kartı ekranı ‘gereksiz özellik ekleme’ kuralı gereği kaldırıldı.", "SD-01…SD-17 (yeni seed ve üç rol testi) ve eski paketin yeni kurallara uyarlanmış hali: 31/31."],
+    ["AI-13", "Claude (Anthropic)", "Eski testleri yeni kataloğa taşı ve kilit testini koru.",
+      "Eşleme sırasında TC-29’un kilidi yanlış rafa bağlandı (var olmayan satır): test kilitsiz geçmeye başlamadı, tam tersine kilit hiç tutulmadığı için **başarısız oldu**.",
+      "**Hata test düzeneğinde bulundu ve düzeltildi.** Testin gerçekten kilidi sınadığı, yanlış eşlemenin hemen hata verdiği görüldü; bu da testin etkinliğinin ek bir kanıtıdır.", "TC-29 ve tüm paket 31/31 (3 ardışık çalıştırma)."],
+    ["AI-14", "Claude (Anthropic)", "Yeni tek dosyalık demoyu üç rol, geri tuşu ve seed verisiyle yaz ve doğrula.",
+      "jsdom testinde bir kontrol başarısız oldu: noktalı kullanıcı adı (`yeni.kisi`) test yardımcısında yanlış çözümlendi.",
+      "**Test yardımcısı düzeltildi, demo koduna dokunulmadı.** Ürün kodundaki hata değil, testteki ifadeydi.", "Demo: 50/50 kontrol."],
   ];
   const out = [
     H1("8. AI Development Log"),
@@ -103,8 +117,8 @@ function s8() {
 }
 
 function s9() {
-  const key = ["TC-03", "TC-04", "TC-05", "TC-28", "TC-29", "TC-08", "TC-11", "TC-12", "TC-18", "TC-20", "TC-27", "TC-31"];
-  const pick = DB.filter((r) => key.includes(r.id));
+  const key = ["TC-03", "TC-04", "TC-05", "TC-28", "TC-29", "TC-08", "TC-11", "TC-12", "TC-18", "TC-20", "TC-27", "TC-31", "SD-04", "SD-09", "SD-12", "SD-14", "API-15"];
+  const pick = ALL.filter((r) => key.includes(r.id));
   return [
     H1("9. Test ve Doğrulama"),
     H2("9.1 Test stratejisi"),
@@ -112,8 +126,11 @@ function s9() {
     H2("9.2 Sonuç özeti"),
     table(["Katman", "Test sayısı", "Geçen", "Kalan", "Çalıştırma"],
       [["Veritabanı (iş kuralı, güvenlik, eşzamanlılık)", String(DB.length), String(nDB), String(DB.length - nDB), "`python3 tests/run_db_tests.py`"],
+       ["Seed, demo etkinlik ve üç rol (yönetici/sorumlu/personel)", String(SEED.length), String(SEED.filter((r) => r.passed).length), String(SEED.filter((r) => !r.passed).length), "`python3 tests/run_seed_tests.py`"],
        ["HTTP/API uçtan uca (PostgREST + supabase-js + uygulama kodu)", String(API.length), String(nAPI), String(API.length - nAPI), "`app/tests/run_e2e.sh`"],
-       ["TypeScript tip denetimi ve Next.js üretim derlemesi", "2", "2", "0", "`npx tsc --noEmit`, `next build`"]],
+       ["Kalıcılık (PostgreSQL yeniden başlatma)", String(PT.length), String(PT.filter((r) => r.passed).length), String(PT.filter((r) => !r.passed).length), "`python3 tests/run_persistence_test.py`"],
+       ["Arayüz demosu (jsdom, 3 rol, geri tuşu, kurallar)", "50", "50", "0", "`node tests/demo_jsdom_test.js`"],
+       ["TypeScript tip denetimi ve Next.js üretim derlemesi (11 sayfa)", "2", "2", "0", "`npx tsc --noEmit`, `next build`"]],
       [5400, 1300, 1000, 1000, 5870], { size: 18 }),
     P("Kararlılık: veritabanı test paketi (31 test) son şemayla art arda **5 kez** çalıştırıldı, 5’inde de tüm testler geçti (eşzamanlılık testlerinde dalgalanma gözlenmedi).", { before: 100 }),
     H2("9.3 Seçilmiş testler (beklenen ve gerçekleşen)"),
@@ -134,7 +151,7 @@ function s9() {
     H2("9.5 Test edilmeyen / ölçülmeyen konular"),
     BUL("**Performans:** yalnızca yerel ortamda ölçüldü (Bölüm 9.5b); bulut, mobil ağ ve yüksek yük altındaki gecikme ölçülmedi."),
     BUL("**Giriş akışı:** Supabase Auth (GoTrue) bu testlerde yoktu; JWT’ler yerelde imzalandı. Giriş ekranı ve gerçek oturum yenileme canlıda denenmelidir."),
-    BUL("**Tarayıcı arayüzü:** Otomatik gerçek-tarayıcı testi yapılamadı (tarayıcı indirmesi ortamda engelliydi). Sayfalar derlendi ve tip denetiminden geçti; tek dosyalık arayüz demosu (`docs/Depo_Stok_Demo.html`) ayrıca 27 jsdom kontrolüyle sınandı. Gerçek uygulamanın gerçek tarayıcıda elle gezinmesi ekip tarafından yapılmalıdır."),
+    BUL("**Tarayıcı arayüzü:** Otomatik gerçek-tarayıcı testi yapılamadı (tarayıcı indirmesi ortamda engelliydi). Sayfalar derlendi ve tip denetiminden geçti; tek dosyalık arayüz demosu (`docs/Depo_Stok_Demo.html`) ayrıca 50 jsdom kontrolüyle sınandı (üç rol, geri tuşu, kurallar). Gerçek uygulamanın gerçek tarayıcıda elle gezinmesi ekip tarafından yapılmalıdır."),
     BUL("**Gerçek bulut ortamı:** Supabase bulut projesi, Vercel dağıtımı, farklı cihazlar ve ağlar test edilmedi."),
     H2("9.5b Performans ölçümü (yerel)"),
     P("Ölçüm `app/tests/run_bench.sh` ile aynı makinede PostgreSQL + PostgREST üzerinden yapıldı; **ağ gecikmesi içermez**, bulut veya telefon sonuçlarını temsil etmez. Yalnızca veritabanı ve kural zincirinin maliyetini gösterir."),
@@ -195,13 +212,13 @@ function s11() {
   return [
     H1("11. Sonuç ve Değerlendirme"),
     H2("11.1 Neler başarıldı?"),
-    BUL("Gereksinimden teste kadar izlenebilir bir zincir kuruldu: 17 işlevsel + 10 işlevsel olmayan gereksinim, 14 iş kuralı, 16 senaryo, 10 kabul ölçütü."),
+    BUL("Gereksinimden teste kadar izlenebilir bir zincir kuruldu: 21 işlevsel + 11 işlevsel olmayan gereksinim, 16 iş kuralı, 18 senaryo, 14 kabul ölçütü, 22 senaryolu test matrisi."),
     BUL(`Stok bütünlüğü üç katmanda savunuldu (arayüz kontrolü, fonksiyon içi kural, veritabanı kısıtı) ve ${DB.length + API.length} otomatik testle doğrulandı; mutasyon testiyle testlerin etkinliği gösterildi.`),
     BUL("Güvenlik, ‘istemciye güvenme’ ilkesiyle tasarlandı: gizli anahtar yok, yazma yetkisi yok, rol istemciden alınmıyor, yeni hesap pasif."),
     H2("11.2 Sınırlılıklar (dürüst değerlendirme)"),
     BUL("Canlı yayın, gerçek cihaz testi ve tarayıcı otomasyonu bu çalışmada yapılmadı; ilgili ekip adımları Bölüm 7.4 ve 9.6’dadır."),
     BUL("Çevrimdışı çalışma ve işlem kuyruğu yoktur; bağlantı kopmasında güvenli yeniden gönderim vardır."),
-    BUL("Kullanıcı etkinleştirme ve depo ataması uygulamadan yapılır; ancak **rol değişikliği** ve depo/raf kartı yönetimi için ekran yoktur (rol bilerek yalnız veritabanında değişir; depo/raf seed ile yüklenir)."),
+    BUL("Ürün ve depo tanımları için yönetim ekranı yoktur; istem gereği veritabanından yönetilir (db/ betikleri). Rol değişikliği yalnız yönetici ekranından yapılır; ilk yönetici hesabı SQL ile atanır."),
     BUL("Kamera ile barkod/QR okutma uygulanmadı; barkod metin olarak aranır."),
     BUL("Yetkili ama yanlış raf/birim seçimi sistemce saptanamaz (SEN-06, SEN-10); onay ekranı ve geçmiş izleme ile azaltılır."),
         BUL("Performans yalnızca yerelde ölçüldü; bulut/mobil ağ ve çok büyük veri hacmi için sayfalama, ek indeks ve yük testi gerekebilir."),
@@ -225,7 +242,7 @@ function s11() {
 }
 
 function ekA() {
-  const all = [...DB.map((r) => ({ ...r, layer: "DB" })), ...API.map((r) => ({ ...r, layer: "API", scenario: r.scenario || "" }))];
+  const all = [...DB, ...SEED, ...API, ...PT].map((r) => ({ ...r, scenario: r.scenario || "" }));
   return [
     H1("Ek A – Tüm Test Sonuçları (Beklenen ve Gerçekleşen)"),
     P(`Toplam ${all.length} test: ${all.filter((r) => r.passed).length} geçti, ${all.filter((r) => !r.passed).length} kaldı. Tablo, test çıktı dosyalarından (\`tests/results.json\`, \`tests/api_results.json\`) otomatik üretilmiştir; elle düzenlenmemiştir.`),
