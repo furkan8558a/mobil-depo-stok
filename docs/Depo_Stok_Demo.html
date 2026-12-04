@@ -313,7 +313,7 @@ const NAV = [
   ['count', 'Sayım ve Düzeltme', 'count', ['sorumlu']], ['history', 'Hareket Geçmişi', 'clock', ALL], ['alerts', 'Uyarılar', 'alert', ['sorumlu', 'yonetici', 'satin_alma']], ['reports', 'Raporlar', 'report', ['yonetici']], ['users', 'Kullanıcı Yönetimi', 'users', ['yonetici']]];
 const SUB = { trnew: ['Yeni transfer talebi', 'transfers', ['personel', 'sorumlu']], trdet: ['Transfer detayı', 'transfers', ['personel', 'sorumlu', 'yonetici']], prnew: ['Yeni satın alma talebi', 'purchases', ['personel', 'sorumlu']], prdet: ['Talep / sipariş detayı', 'purchases', ALL] };
 const TITLE = { ...Object.fromEntries(NAV.map(n => [n[0], n[1]])), ...Object.fromEntries(Object.entries(SUB).map(([k, v]) => [k, v[0]])) };
-let S = { u: null, tab: 'home', stack: [], note: null, step: 'form', f: {}, key: crypto.randomUUID(), net: false, menu: false, sel: null, q: '', h: {}, tf: {}, pf: {}, ptab: 'tum', err: '' };
+let S = { u: null, lr: null, tab: 'home', stack: [], note: null, step: 'form', f: {}, key: crypto.randomUUID(), net: false, menu: false, sel: null, q: '', h: {}, tf: {}, pf: {}, ptab: 'tum', err: '' };
 const $ = s => document.querySelector(s), v = id => (document.getElementById(id) || {}).value;
 
 const call = (fn, a) => { try { const r = { ok: 1, ...rules(S.u && DB.users[S.u.id], fn, a) }; save(); return r; } catch (e) { if (e.code) return { ok: 0, ...e }; throw e; } };
@@ -523,9 +523,11 @@ function hist(rows, full) {
 function render(keep) {
   const act = document.activeElement, id = act && act.id, pos = act && act.selectionStart;
   if (!S.u) {
-    $('#app').innerHTML = `<div class="dm">DEMO – tarayıcıda çalışan simülasyon; gerçek sistem Supabase kullanır</div><div class="login"><div class="box" onkeydown="if(event.key==='Enter')login()"><div class="brand"><span class="logo" style="color:#fff">${I('box')}</span>SwiftStock</div><p class="sub">Mobil Depo ve Stok Takip Sistemi</p>
-    ${S.err ? `<div class="n er" role="alert">${esc(S.err)}</div>` : ''}<label for="lu">Kullanıcı adı</label><input id="lu" autocomplete="username" autocapitalize="none" required><label for="lp">Şifre</label><input id="lp" type="password" autocomplete="current-password" required><button type="button" class="b" onclick="login()">Giriş yap</button>
-    <p class="mu" style="margin-top:14px">Rolünüz hesabınıza göre otomatik belirlenir.</p><details class="mu"><summary style="cursor:pointer;font-weight:600">Demo hesapları (yalnızca bu simülasyon için)</summary><table style="margin-top:8px">${Object.values(DB.users).map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(x.pw)}</td><td>${RL[x.role]}</td></tr>`).join('')}</table></details></div></div>`; return;
+    const hdr = `<div class="dm">DEMO – tarayıcıda çalışan simülasyon; gerçek sistem Supabase kullanır</div><div class="login"><div class="box"><div class="brand"><span class="logo" style="color:#fff">${I('box')}</span>SwiftStock</div><p class="sub">Mobil Depo ve Stok Takip Sistemi</p>`;
+    if (!S.lr) { $('#app').innerHTML = hdr + `<h2 style="margin:6px 0 10px">Rolünüzü seçin</h2>${Object.entries(RL).map(([k, x], i) => `<button type="button" class="b ${i ? 'g' : ''}" style="${i ? 'margin-top:10px' : ''}" onclick="S.lr='${k}';S.err='';render()">${x}</button>`).join('')}</div></div>`; return; }
+    const names = Object.values(DB.users).filter(x => x.role === S.lr).map(x => x.id).join(', ');
+    $('#app').innerHTML = hdr + `<h2 style="margin:6px 0 10px">${RL[S.lr]} girişi</h2>${S.err ? `<div class="n er" role="alert">${esc(S.err)}</div>` : ''}<div onkeydown="if(event.key==='Enter')login()"><label for="lu">Kullanıcı adı</label><input id="lu" autocomplete="username" autocapitalize="none" placeholder="örn. ${esc(names.split(', ')[0] || '')}"></div><p class="mu">Demoda şifre istenmez. Bu roldeki kullanıcılar: <b>${esc(names)}</b></p><button type="button" class="b" onclick="login()">Giriş yap</button><button type="button" class="b g" onclick="S.lr=null;S.err='';render()">Rolü değiştir</button></div></div>`;
+    return;
   }
   const u = S.u, items = NAV.filter(x => x[3].includes(u.role)), act2 = (SUB[S.tab] || [])[1] || S.tab;
   $('#app').innerHTML = `<aside class="side ${S.menu ? 'open' : ''}"><div class="brand"><span class="logo">${I('box')}</span>SwiftStock</div><nav class="nav">${items.map(x => `<button class="${act2 === x[0] ? 'on' : ''}" onclick="S.stack=[];S.tab='';go('${x[0]}')">${I(x[2])}${x[1]}${x[0] === 'alerts' && alerts() ? `<span class="bd">${alerts()}</span>` : ''}</button>`).join('')}</nav><div class="sf">${esc(u.name)}<br>${RL[u.role]}</div></aside><div class="scrim ${S.menu ? 'open' : ''}" onclick="S.menu=0;render()"></div>
@@ -536,9 +538,10 @@ function render(keep) {
 }
 // ---- işleyiciler ----
 function login() {
-  const un = v('lu').trim().toLowerCase(), pw = v('lp'), x = DB.users[un] || DB.users[Object.keys(DB.users).find(k => k.split('.')[0] === un)];
-  if (!x || x.pw !== pw || !x.on) { S.err = !x || x.pw !== pw ? 'Kullanıcı adı veya şifre hatalı.' : 'Hesabınız pasif. Yönetici ile görüşün.'; return render(); }
-  S.err = ''; S.u = { id: x.id, name: x.name, role: x.role, wh: x.wh, dept: x.dept }; S.tab = 'home'; S.stack = []; S.note = null; render();
+  const un = (v('lu') || '').trim().toLowerCase(), x = DB.users[un] || DB.users[Object.keys(DB.users).find(k => k.split('.')[0] === un)];
+  if (!x || x.role !== S.lr) { S.err = 'Bu kullanıcı adı seçtiğiniz rolde kayıtlı değil.'; return render(); }
+  if (!x.on) { S.err = 'Hesabınız pasif. Yönetici ile görüşün.'; return render(); }
+  S.err = ''; S.lr = null; S.u = { id: x.id, name: x.name, role: x.role, wh: x.wh, dept: x.dept }; S.tab = 'home'; S.stack = []; S.note = null; render();
 }
 function logout() { S.u = null; S.tab = 'home'; S.stack = []; S.f = {}; render(); }
 function resetDemo() { seed(); save(null); S.u = null; S.err = ''; render(); }

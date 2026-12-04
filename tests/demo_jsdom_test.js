@@ -6,20 +6,21 @@ const dom = new JSDOM(html, { url: 'http://localhost/', runScripts: 'dangerously
 const w = dom.window, d = w.document, E = s => w.eval(s);
 const txt = () => d.querySelector('#app').textContent.replace(/\s+/g, ' ');
 let pass = 0, fail = 0; const ok = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); c ? pass++ : fail++; };
-const login = (u, p) => { E('S.u=null;render()'); d.getElementById('lu').value = u; d.getElementById('lp').value = p; d.querySelector('.login .b').click(); };
+const login = (u, role) => { E('S.u=null;S.lr=null;render()'); E(`S.lr='${role || E("DB.users['"+u+"']?DB.users['"+u+"'].role:'personel'")}';render()`); d.getElementById('lu').value = u; d.querySelector('.login .b').click(); };
 const PW = { 'ahmet.yilmaz': 'Ahmet#2026', 'elif.demir': 'Elif#2026', 'mehmet.kaya': 'Mehmet#2026', 'can.aksoy': 'Can#2026', 'ayse.celik': 'Ayse#2026' };
-const as = k => login(k, PW[k]); const nav = () => [...d.querySelectorAll('.nav button')].map(b => b.textContent.replace(/\d+$/, '').trim());
+const as = k => login(k); const nav = () => [...d.querySelectorAll('.nav button')].map(b => b.textContent.replace(/\d+$/, '').trim());
 const key = () => 'k' + Math.random().toString(36).slice(2, 14);
 const R = (u, fn, a) => E(`(()=>{try{return {ok:1,...rules(DB.users['${u}'],'${fn}',${JSON.stringify({ key: key(), ...a })})}}catch(e){return {ok:0,code:e.code}}})()`);
 const stock = k => E(`DB.stock['${k}']||0`), tr = i => E(`DB.tr[${i - 1}].st`), pr = i => E(`DB.pr[${i - 1}].st`);
 
 // --- giriş ekranı ---
-E('S.u=null;render()');
-ok('giriş: tek form (kullanıcı adı + şifre), "Personel 1/2" düğmesi yok', !!d.getElementById('lu') && !!d.getElementById('lp') && d.querySelectorAll('.login button').length === 1 && !/Personel 1|Personel 2/.test(txt()));
-login('ahmet.yilmaz', 'yanlis'); ok('yanlış şifre reddedilir ve oturum açılmaz', E('S.u') === null && txt().includes('hatalı'));
-login('olmayan', 'x'); ok('olmayan kullanıcı aynı genel hatayı alır', E('S.u') === null && txt().includes('Kullanıcı adı veya şifre hatalı'));
-as('ahmet.yilmaz'); ok('doğru şifre: personel olarak giriş (rol hesaptan)', E('S.u.role') === 'personel' && txt().includes('Ahmet'));
-as('can.aksoy'); ok('Can Aksoy satın alma rolüyle girer', E('S.u.role') === 'satin_alma');
+E('S.u=null;S.lr=null;render()');
+ok('giriş: önce 4 rol düğmesi', d.querySelectorAll('.login .b').length === 4 && /Satın Alma Personeli/.test(txt()) && !d.getElementById('lp'));
+E("S.lr='personel';render()"); ok('rol seçilince kullanıcı adı istenir, şifre istenmez', !!d.getElementById('lu') && !d.getElementById('lp'));
+login('mehmet.kaya', 'personel'); ok('başka rolün kullanıcısı seçilen rolde reddedilir', E('S.u') === null && txt().includes('rolde kayıtlı değil'));
+login('olmayan', 'personel'); ok('olmayan kullanıcı reddedilir', E('S.u') === null);
+login('ahmet.yilmaz', 'personel'); ok('doğru rol + kullanıcı adı: giriş', E('S.u.role') === 'personel' && txt().includes('Ahmet'));
+login('can.aksoy', 'satin_alma'); ok('Can Aksoy satın alma rolüyle girer', E('S.u.role') === 'satin_alma');
 // --- menüler ---
 as('ahmet.yilmaz'); ok('personel menüsü', nav().includes('Stok Girişi') && nav().includes('Depolar Arası Transfer') && nav().includes('Satın Alma ve Siparişler') && !nav().includes('Tedarikçiler') && !nav().includes('Kullanıcı Yönetimi'));
 as('can.aksoy'); ok('satın alma menüsü: tedarikçi var, stok girişi yok', nav().includes('Tedarikçiler') && !nav().includes('Stok Girişi') && !nav().includes('Depolar Arası Transfer'));

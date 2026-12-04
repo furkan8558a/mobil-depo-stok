@@ -75,7 +75,7 @@ Tarayıcıda canlı adrese gidin; ikinci cihazda (telefon) aynısını yapın. S
 
 | # | Senaryo | Nasıl denenir? | Beklenen |
 |---|---|---|---|
-| 1–4 | Dört rolle giriş | `ahmet.yilmaz`, `mehmet.kaya`, `can.aksoy`, `ayse.celik` + şifreler | Her biri kendi paneline girer; menüler role göre farklı (rol hesaptan gelir, giriş formu tek) |
+| 1–4 | Dört rolle giriş | `ahmet.yilmaz`, `mehmet.kaya`, `can.aksoy`, `ayse.celik` + şifreler | Her biri kendi paneline girer; menüler role göre farklı (önce rol seçilir, sonra kullanıcı adı + şifre; seçilen rolle hesap rolü uyuşmazsa giriş reddedilir) |
 | 4 | Yetkili depo | Ahmet ile Stok Girişi → depo listesinde yalnız **Ana Depo** | Bakım-Onarım Ara Deposu seçilemez |
 | 5 | Ürün arama | Stok Sorgula → "rulman", "RLM-6204", olmayan "XYZ99" | 2 sonuç, 1 sonuç, "ürün bulunamadı" uyarısı |
 | 6–7 | Giriş / çıkış | Ahmet: Ana Depo, A-01-02, Rulman 6204 → **10 adet çıkış** | Stok **60 → 50**; yeni stok gösterilir; geçmişte "Ahmet Yılmaz" |
