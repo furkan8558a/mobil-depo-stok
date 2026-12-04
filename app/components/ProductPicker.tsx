@@ -32,7 +32,7 @@ export default function ProductPicker({ onSelect, selected }: { onSelect: (p: Pr
   if (selected) {
     return (
       <div className="picked">
-        <div><strong>{selected.sku}</strong><div>{selected.name}</div><div className="muted">Temel birim: {selected.base_unit}</div></div>
+        <div><strong>{selected.sku}</strong><div>{selected.name}</div><div className="muted">Ölçü birimi: {selected.base_unit}</div></div>
         <button type="button" className="btn small ghost" onClick={() => { onSelect(null); setTerm(""); }}>Değiştir</button>
       </div>
     );

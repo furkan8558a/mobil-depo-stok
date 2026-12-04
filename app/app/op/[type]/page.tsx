@@ -3,46 +3,41 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import Shell from "@/components/Shell";
 import ProductPicker, { Product } from "@/components/ProductPicker";
-import LocationSelect from "@/components/LocationSelect";
+import WarehouseShelfSelect from "@/components/WarehouseShelfSelect";
 import { callRpc, newKey } from "@/lib/rpc";
+import { num } from "@/lib/format";
 
 const CFG: Record<string, { title: string; fn: string; save: string }> = {
-  in: { title: "Stok girişi", fn: "rpc_stock_in", save: "Girişi kaydet" },
-  out: { title: "Stok çıkışı", fn: "rpc_stock_out", save: "Çıkışı kaydet" },
-  transfer: { title: "Transfer başlat", fn: "rpc_transfer_start", save: "Transferi başlat" },
+  in: { title: "Stok Girişi", fn: "rpc_stock_in", save: "Girişi kaydet" },
+  out: { title: "Stok Çıkışı", fn: "rpc_stock_out", save: "Çıkışı kaydet" },
+  transfer: { title: "Transfer Başlat", fn: "rpc_transfer_start", save: "Transferi başlat" },
 };
-
 type Note = { kind: "ok" | "err" | "warn"; text: string } | null;
 
 export default function Operation() {
   const { type } = useParams<{ type: string }>();
   const cfg = CFG[type];
-  const [loc, setLoc] = useState("");
-  const [toLoc, setToLoc] = useState("");
-  const [locLabel, setLocLabel] = useState("");
-  const [toLabel, setToLabel] = useState("");
+  const [loc, setLoc] = useState(""); const [locLabel, setLocLabel] = useState("");
+  const [toLoc, setToLoc] = useState(""); const [toLabel, setToLabel] = useState("");
   const [product, setProduct] = useState<Product | null>(null);
-  const [qty, setQty] = useState("");
-  const [unit, setUnit] = useState("");
-  const [noteTxt, setNoteTxt] = useState("");
+  const [qty, setQty] = useState(""); const [unit, setUnit] = useState(""); const [noteTxt, setNoteTxt] = useState("");
   const [step, setStep] = useState<"form" | "confirm">("form");
-  const [key, setKey] = useState(newKey());   // islem anahtari: basarili olana kadar AYNI kalir -> yeniden gonderim guvenli
+  const [key, setKey] = useState(newKey());   // başarıya kadar aynı: yeniden gönderim güvenli (çift kayıt oluşmaz)
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note>(null);
 
   if (!cfg) return <Shell title="İşlem"><div className="notice err">Bilinmeyen işlem türü.</div></Shell>;
-
+  const tr = type === "transfer";
   const unitNow = unit || product?.base_unit || "";
   const qn = Number(qty.replace(",", "."));
 
   function review() {
     setNote(null);
-    if (!loc) return setNote({ kind: "err", text: "Önce raf seçin." });
-    if (type === "transfer" && !toLoc) return setNote({ kind: "err", text: "Hedef rafı seçin." });
+    if (!loc) return setNote({ kind: "err", text: tr ? "Önce kaynak depo ve rafı seçin." : "Önce depo ve rafı seçin." });
+    if (tr && !toLoc) return setNote({ kind: "err", text: "Hedef depo ve rafı seçin." });
     if (!product) return setNote({ kind: "err", text: "Ürünü arayıp seçin." });
     if (!qty || !isFinite(qn) || qn <= 0) return setNote({ kind: "err", text: "Miktar sıfırdan büyük bir sayı olmalı." });
-    if (!product.allow_decimal && unitNow === product.base_unit && !Number.isInteger(qn))
-      return setNote({ kind: "err", text: `${product.sku} için kesirli ${product.base_unit} girilemez.` });
+    if (!product.allow_decimal && unitNow === product.base_unit && !Number.isInteger(qn)) return setNote({ kind: "err", text: `${product.sku} için kesirli ${product.base_unit} girilemez.` });
     setStep("confirm");
   }
 
@@ -50,30 +45,28 @@ export default function Operation() {
     if (!product) return;
     setBusy(true); setNote(null);
     const base = { p_product: product.id, p_qty: qn, p_unit: unitNow, p_key: key, p_note: noteTxt || null };
-    const args = type === "transfer" ? { ...base, p_from: loc, p_to: toLoc } : { ...base, p_location: loc };
-    const r = await callRpc(cfg.fn, args);
+    const r = await callRpc(cfg.fn, tr ? { ...base, p_from: loc, p_to: toLoc } : { ...base, p_location: loc });
     setBusy(false);
     if (r.ok) {
       const bal = r.data?.balance_after;
-      setNote({ kind: "ok", text: r.duplicate
-        ? "Bu işlem daha önce kaydedilmişti; tekrar işlenmedi. Güncel bakiye: " + bal
-        : type === "transfer" ? "Transfer başlatıldı; ürün yolda. Hedef depo teslim alınca stoğa eklenecek."
-        : `Kaydedildi. Rafın yeni stoku: ${bal}` });
+      setNote({ kind: "ok", text: r.duplicate ? `Bu işlem daha önce kaydedilmişti; tekrar işlenmedi. Güncel bakiye: ${num(bal)}`
+        : tr ? "Transfer başlatıldı; ürün yolda. Hedef depo teslim alınca stoğa eklenecek."
+        : `Kaydedildi. Rafın yeni stok miktarı: ${num(bal)} ${product.base_unit}` });
       setProduct(null); setQty(""); setUnit(""); setNoteTxt(""); setStep("form"); setKey(newKey());
     } else {
       setNote({ kind: r.uncertain ? "warn" : "err", text: r.message });
-      if (!r.uncertain) setStep("form");   // kesin hata: duzeltip tekrar; belirsiz: ayni anahtarla tekrar gonder
+      if (!r.uncertain) setStep("form");   // kesin hata: düzelt; belirsiz: aynı anahtarla yeniden gönder
     }
   }
 
   return (
-    <Shell title={cfg.title}>
-      <h1>{cfg.title}</h1>
+    <Shell title={cfg.title} roles={["personel"]}>
+      <h1 className="pagetitle">{cfg.title}</h1>
       {note && <div className={"notice " + note.kind} role={note.kind === "err" ? "alert" : "status"}>{note.text}</div>}
       {step === "form" ? (
         <div className="card">
-          <LocationSelect label={type === "transfer" ? "Kaynak raf" : "Raf"} value={loc} onChange={(id, l) => { setLoc(id); setLocLabel(l); }} onlyMine />
-          {type === "transfer" && <LocationSelect label="Hedef raf" value={toLoc} onChange={(id, l) => { setToLoc(id); setToLabel(l); }} onlyMine={false} exclude={loc} />}
+          <WarehouseShelfSelect label={tr ? "Kaynak depo ve raf" : "Depo ve raf"} value={loc} onChange={(id, t) => { setLoc(id); setLocLabel(t); }} mine />
+          {tr && <WarehouseShelfSelect label="Hedef depo ve raf" value={toLoc} onChange={(id, t) => { setToLoc(id); setToLabel(t); }} mine={false} exclude={loc} />}
           <div style={{ marginTop: 12 }}><ProductPicker selected={product} onSelect={(p) => { setProduct(p); setUnit(""); }} /></div>
           {product && (
             <>
@@ -82,10 +75,10 @@ export default function Operation() {
                 <input id="q" className="inp" inputMode="decimal" placeholder="0" value={qty} onChange={(e) => setQty(e.target.value)} />
                 <select className="inp" aria-label="Birim" value={unitNow} onChange={(e) => setUnit(e.target.value)}>
                   <option value={product.base_unit}>{product.base_unit}</option>
-                  {(product.product_units ?? []).map((u) => <option key={u.unit} value={u.unit}>{u.unit} (={Number(u.factor)} {product.base_unit})</option>)}
+                  {(product.product_units ?? []).map((u) => <option key={u.unit} value={u.unit}>{u.unit} (={num(u.factor)} {product.base_unit})</option>)}
                 </select>
               </div>
-              <label className="lbl" htmlFor="n">Açıklama (isteğe bağlı)</label>
+              <label className="lbl" htmlFor="n">Açıklama {type === "out" ? "" : "(isteğe bağlı)"}</label>
               <input id="n" className="inp" maxLength={200} value={noteTxt} onChange={(e) => setNoteTxt(e.target.value)} />
             </>
           )}
@@ -93,14 +86,14 @@ export default function Operation() {
         </div>
       ) : (
         <div className="card">
-          <strong>Kaydetmeden önce kontrol edin</strong>
-          <table><tbody>
-            <tr><td>{type === "transfer" ? "Kaynak raf" : "Raf"}</td><td><strong>{locLabel}</strong></td></tr>
+          <b>Kaydetmeden önce kontrol edin</b>
+          <div className="tablewrap"><table><tbody>
+            <tr><td>{tr ? "Kaynak" : "Depo / raf"}</td><td><b>{locLabel}</b></td></tr>
+            {tr && <tr><td>Hedef</td><td><b>{toLabel}</b><div className="muted">Teslim alınana kadar “Yolda” görünür</div></td></tr>}
             <tr><td>Ürün</td><td>{product?.sku} – {product?.name}</td></tr>
-            <tr><td>Miktar</td><td><strong>{qty} {unitNow}</strong></td></tr>
-            {type === "transfer" && <tr><td>Hedef raf</td><td><strong>{toLabel}</strong><div className="muted">Teslim alınana kadar “yolda” görünür</div></td></tr>}
+            <tr><td>Miktar</td><td><b>{qty} {unitNow}</b></td></tr>
             {noteTxt && <tr><td>Açıklama</td><td>{noteTxt}</td></tr>}
-          </tbody></table>
+          </tbody></table></div>
           <button className="btn" disabled={busy} onClick={submit}>{busy ? "Kaydediliyor…" : cfg.save}</button>
           <button className="btn ghost" disabled={busy} onClick={() => setStep("form")}>Geri dön ve düzelt</button>
         </div>
