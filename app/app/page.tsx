@@ -54,8 +54,8 @@ export default function Dashboard() {
       {err && <div className="notice err">Veriler alınamadı. Bağlantınızı kontrol edip sayfayı yenileyin.</div>}
       {role === "personel" && (
         <div className="actions" style={{ marginBottom: 14 }}>
-          <Link className="tile main" href="/op/in"><Icon name="in" />Stok Girişi</Link>
-          <Link className="tile main" href="/op/out"><Icon name="out" />Stok Çıkışı</Link>
+          <Link className="tile primary" href="/op/in"><Icon name="in" />Stok Girişi</Link>
+          <Link className="tile primary" href="/op/out"><Icon name="out" />Stok Çıkışı</Link>
           <Link className="tile" href="/transfers"><Icon name="swap" />Depolar Arası Transfer</Link>
           <Link className="tile" href="/purchases"><Icon name="cart" />Satın Alma ve Siparişler</Link>
           <Link className="tile" href="/stock"><Icon name="search" />Stok Sorgula</Link>
@@ -63,8 +63,8 @@ export default function Dashboard() {
       )}
       {role === "sorumlu" && (
         <div className="actions" style={{ marginBottom: 14 }}>
-          <Link className="tile main" href="/transfers"><Icon name="swap" />Depolar Arası Transfer</Link>
-          <Link className="tile main" href="/purchases"><Icon name="cart" />Satın Alma ve Siparişler</Link>
+          <Link className="tile primary" href="/transfers"><Icon name="swap" />Depolar Arası Transfer</Link>
+          <Link className="tile primary" href="/purchases"><Icon name="cart" />Satın Alma ve Siparişler</Link>
           <Link className="tile" href="/count"><Icon name="count" />Sayım ve Düzeltme</Link>
           <Link className="tile" href="/alerts"><Icon name="alert" />Uyarılar</Link>
           <Link className="tile" href="/history"><Icon name="clock" />Tüm Hareketler</Link>
@@ -72,15 +72,15 @@ export default function Dashboard() {
       )}
       {buyer && (
         <div className="actions" style={{ marginBottom: 14 }}>
-          <Link className="tile main" href="/purchases"><Icon name="cart" />Satın Alma ve Siparişler</Link>
-          <Link className="tile main" href="/suppliers"><Icon name="truck" />Tedarikçiler</Link>
+          <Link className="tile primary" href="/purchases"><Icon name="cart" />Satın Alma ve Siparişler</Link>
+          <Link className="tile primary" href="/suppliers"><Icon name="truck" />Tedarikçiler</Link>
           <Link className="tile" href="/stock"><Icon name="search" />Tüm Depo Stokları</Link>
           <Link className="tile" href="/alerts"><Icon name="alert" />Uyarılar</Link>
         </div>
       )}
       {role === "yonetici" && (
         <div className="actions" style={{ marginBottom: 14 }}>
-          <Link className="tile main" href="/users"><Icon name="users" />Kullanıcı Yönetimi</Link>
+          <Link className="tile primary" href="/users"><Icon name="users" />Kullanıcı Yönetimi</Link>
           <Link className="tile" href="/reports"><Icon name="report" />Raporlar</Link>
           <Link className="tile" href="/transfers"><Icon name="swap" />Transferleri İzle</Link>
           <Link className="tile" href="/purchases"><Icon name="cart" />Satın Almayı İzle</Link>

@@ -53,7 +53,7 @@ h2 { font-size: 15px; margin: 24px 0 10px; color: var(--ink-2); text-transform: 
 .actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
 .tile { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; font-weight: 700; min-height: 72px; box-shadow: var(--shadow); }
 .tile .ico { width: 28px; height: 28px; padding: 6px; box-sizing: content-box; border-radius: 12px; background: var(--blue-soft); color: var(--blue); }
-.tile.main { background: linear-gradient(135deg, var(--navy-2), var(--blue-2)); color: #fff; border-color: transparent; } .tile.main .ico { background: rgba(255, 255, 255, .18); color: #fff; }
+.tile.primary { background: linear-gradient(135deg, var(--navy-2), var(--blue-2)); color: #fff; border-color: transparent; } .tile.primary .ico { background: rgba(255, 255, 255, .18); color: #fff; }
 .notice { border-radius: 12px; padding: 12px 14px; margin: 12px 0; font-size: 15px; border: 1px solid transparent; }
 .notice.ok { background: var(--ok-bg); color: var(--ok); border-color: #a7f3d0; } .notice.err { background: var(--err-bg); color: var(--err); border-color: #fecaca; } .notice.warn { background: var(--warn-bg); color: var(--warn); border-color: #fde68a; }
 .banner { margin: 0; border-radius: 0; text-align: center; }
