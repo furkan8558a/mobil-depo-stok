@@ -6,7 +6,7 @@ const dom = new JSDOM(html, { url: 'http://localhost/', runScripts: 'dangerously
 const w = dom.window, d = w.document, E = s => w.eval(s);
 const txt = () => d.querySelector('#app').textContent.replace(/\s+/g, ' ');
 let pass = 0, fail = 0; const ok = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); c ? pass++ : fail++; };
-const login = (u, p) => { E('S.u=null;render()'); d.getElementById('lu').value = u; d.getElementById('lp').value = p; d.querySelector('.login form').dispatchEvent(new w.Event('submit', { cancelable: true })); };
+const login = (u, p) => { E('S.u=null;render()'); d.getElementById('lu').value = u; d.getElementById('lp').value = p; d.querySelector('.login .b').click(); };
 const PW = { 'ahmet.yilmaz': 'Ahmet#2026', 'elif.demir': 'Elif#2026', 'mehmet.kaya': 'Mehmet#2026', 'can.aksoy': 'Can#2026', 'ayse.celik': 'Ayse#2026' };
 const as = k => login(k, PW[k]); const nav = () => [...d.querySelectorAll('.nav button')].map(b => b.textContent.replace(/\d+$/, '').trim());
 const key = () => 'k' + Math.random().toString(36).slice(2, 14);
