@@ -106,7 +106,7 @@ export default function PurchaseDetail() {
         <div className="btnrow"><button className="btn" disabled={busy} onClick={() => act("rpc_pr_approve", { p_id: id }, "Talep onaylandı.")}>Talebi onayla</button></div></div>}
       {boss && ["talep", "onaylandi", "tedarikci_secildi", "siparis_olusturuldu"].includes(st) && (
         <div className="card">{!cancel ? <button className="btn ghost small" onClick={() => setCancel(true)}>Talebi iptal et…</button> : (
-          <><label className="lbl" style={{ marginTop: 0 }} htmlFor="cr">İptal gerekçesi (zorunlu)</label><input id="cr" className="inp" value={reason} onChange={(e) => setReason(e.target.value)} />
+          <><label className="lbl" style={{ marginTop: 0 }} htmlFor="cr">İptal gerekçesi (zorunlu)<span className="req" title="Zorunlu alan" aria-label="zorunlu" /></label><input id="cr" className="inp" value={reason} onChange={(e) => setReason(e.target.value)} />
             <div className="btnrow"><button className="btn danger" disabled={busy} onClick={() => act("rpc_pr_cancel", { p_id: id, p_reason: reason }, "Talep iptal edildi.", () => setCancel(false))}>İptal et</button><button className="btn ghost" onClick={() => setCancel(false)}>Vazgeç</button></div></>)}</div>
       )}
 
@@ -129,7 +129,7 @@ export default function PurchaseDetail() {
               <h2>Teklif ekle / güncelle</h2>
               <div className="filters">
                 <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="qs">Tedarikçi</label><select id="qs" className="inp" value={qf.supplier} onChange={(e) => setQf({ ...qf, supplier: e.target.value })}><option value="">Seçin…</option>{suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
-                <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="qp">Birim fiyat (₺)</label><input id="qp" className="inp" inputMode="decimal" value={qf.price} onChange={(e) => setQf({ ...qf, price: e.target.value })} /></div>
+                <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="qp">Birim fiyat (₺)<span className="req" title="Zorunlu alan" aria-label="zorunlu" /></label><input id="qp" className="inp" inputMode="decimal" value={qf.price} onChange={(e) => setQf({ ...qf, price: e.target.value })} /></div>
                 <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="qd">Teslimat süresi (gün)</label><input id="qd" className="inp" inputMode="numeric" value={qf.days} onChange={(e) => setQf({ ...qf, days: e.target.value })} /></div>
                 <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="qn">Not</label><input id="qn" className="inp" value={qf.note} onChange={(e) => setQf({ ...qf, note: e.target.value })} /></div>
               </div>
@@ -143,8 +143,8 @@ export default function PurchaseDetail() {
       {buyer && st === "tedarikci_secildi" && (
         <div className="card"><h2 style={{ marginTop: 0 }}>Sipariş oluştur — {r.supplier_name}</h2>
           <div className="filters">
-            <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="oq">Sipariş miktarı ({r.base_unit})</label><input id="oq" className="inp" inputMode="decimal" value={of.qty} onChange={(e) => setOf({ ...of, qty: e.target.value })} /></div>
-            <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="op">Birim fiyat (₺)</label><input id="op" className="inp" inputMode="decimal" value={of.price || String(quotes.find((q) => q.is_selected)?.unit_price ?? "")} onChange={(e) => setOf({ ...of, price: e.target.value })} /></div>
+            <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="oq">Sipariş miktarı ({r.base_unit})<span className="req" title="Zorunlu alan" aria-label="zorunlu" /></label><input id="oq" className="inp" inputMode="decimal" value={of.qty} onChange={(e) => setOf({ ...of, qty: e.target.value })} /></div>
+            <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="op">Birim fiyat (₺)<span className="req" title="Zorunlu alan" aria-label="zorunlu" /></label><input id="op" className="inp" inputMode="decimal" value={of.price || String(quotes.find((q) => q.is_selected)?.unit_price ?? "")} onChange={(e) => setOf({ ...of, price: e.target.value })} /></div>
             <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="od">Sipariş tarihi</label><input id="od" type="date" className="inp" value={of.order} onChange={(e) => setOf({ ...of, order: e.target.value })} /></div>
             <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="oe">Teslimat tarihi</label><input id="oe" type="date" className="inp" min={of.order} value={of.expected} onChange={(e) => setOf({ ...of, expected: e.target.value })} /></div>
           </div>
@@ -172,7 +172,7 @@ export default function PurchaseDetail() {
               <div className="filters" style={{ marginTop: 10 }}>
                 <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="es">Tedarikçi</label><select id="es" className="inp" value={of.supplier} onChange={(e) => setOf({ ...of, supplier: e.target.value })}>{suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
                 <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="eq">Miktar</label><input id="eq" className="inp" inputMode="decimal" value={of.qty} onChange={(e) => setOf({ ...of, qty: e.target.value })} /></div>
-                <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="ep">Birim fiyat (₺)</label><input id="ep" className="inp" inputMode="decimal" value={of.price} onChange={(e) => setOf({ ...of, price: e.target.value })} /></div>
+                <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="ep">Birim fiyat (₺)<span className="req" title="Zorunlu alan" aria-label="zorunlu" /></label><input id="ep" className="inp" inputMode="decimal" value={of.price} onChange={(e) => setOf({ ...of, price: e.target.value })} /></div>
                 <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="ee">Teslimat tarihi</label><input id="ee" type="date" className="inp" value={of.expected} onChange={(e) => setOf({ ...of, expected: e.target.value })} /></div>
               </div>
               <label className="lbl" htmlFor="ed">Açıklama</label><input id="ed" className="inp" value={of.desc} onChange={(e) => setOf({ ...of, desc: e.target.value })} />
@@ -189,7 +189,7 @@ export default function PurchaseDetail() {
             <tr><td className="muted">Gelen ürün</td><td><b>{r.sku} – {r.product_name}</b></td><td className="muted">Sipariş miktarı</td><td><b>{num(ordered)} {r.base_unit}</b></td></tr>
             <tr><td className="muted">Mal kabulü yapan</td><td>{profile?.full_name}</td><td className="muted">Teslim tarihi</td><td>{gr.date}</td></tr></tbody></table></div>
           <div className="grid2">
-            <div><label className="lbl" htmlFor="gq">Teslim alınan miktar ({r.base_unit})</label><input id="gq" className="inp" inputMode="decimal" value={gr.recv} onChange={(e) => setGr({ ...gr, recv: e.target.value })} /></div>
+            <div><label className="lbl" htmlFor="gq">Teslim alınan miktar ({r.base_unit})<span className="req" title="Zorunlu alan" aria-label="zorunlu" /></label><input id="gq" className="inp" inputMode="decimal" value={gr.recv} onChange={(e) => setGr({ ...gr, recv: e.target.value })} /></div>
             <div><label className="lbl" htmlFor="gd">Hasarlı miktar ({r.base_unit})</label><input id="gd" className="inp" inputMode="decimal" value={gr.dmg} onChange={(e) => setGr({ ...gr, dmg: e.target.value })} /></div>
           </div>
           <div className="notice" style={{ background: "var(--blue-soft)", color: "var(--navy)", borderColor: "#bfd2fb" }}>Stoğa eklenecek (kabul edilen): <b>{num(accepted)} {r.base_unit}</b>{isFinite(recvN) && recvN < ordered ? <> · Eksik teslimat: <b>{num(ordered - recvN)}</b></> : null}{dmgN > 0 ? <> · Hasarlı: <b>{num(dmgN)}</b></> : null}</div>

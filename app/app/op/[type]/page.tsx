@@ -72,7 +72,7 @@ export default function Operation() {
           <div style={{ marginTop: 12 }}><ProductPicker selected={product} onSelect={(p) => { setProduct(p); setUnit(""); }} /></div>
           {product && (
             <>
-              <label className="lbl" htmlFor="q">Miktar</label>
+              <label className="lbl" htmlFor="q">Miktar<span className="req" title="Zorunlu alan" aria-label="zorunlu" /></label>
               <div className="qty">
                 <input id="q" className="inp" autoFocus inputMode="decimal" placeholder="0" value={qty} onChange={(e) => setQty(e.target.value)} />
                 <select className="inp" aria-label="Birim" value={unitNow} onChange={(e) => setUnit(e.target.value)}>

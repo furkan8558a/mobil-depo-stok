@@ -104,3 +104,6 @@ h2 { font-size: 15px; margin: 24px 0 10px; color: var(--ink-2); text-transform: 
 /* Zorunlu alan işareti: etiketin yanında küçük kırmızı nokta */
 .req { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #dc2626; margin-left: 6px; vertical-align: middle; }
 .reqnote { font-size: 13px; color: var(--muted, #475569); margin: 0 0 8px; } .reqnote .req { margin: 0 6px 1px 0; }
+
+.picklist { max-height: 280px; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; margin-top: 8px; }
+.scanrow { flex-wrap: wrap; }

@@ -14,6 +14,7 @@ export default function ProductPicker({ onSelect, selected }: { onSelect: (p: Pr
   const [busy, setBusy] = useState(false);
   const [searched, setSearched] = useState(false);
   const [scan, setScan] = useState(false);
+  const [all, setAll] = useState<Product[] | null>(null);   // "Listeden seç": tüm aktif ürünler (fare ile seçmek için)
   const [msg, setMsg] = useState("");
   const SEL = "id, sku, name, base_unit, allow_decimal, critical_level, product_units(unit, factor)";
 
@@ -29,6 +30,13 @@ export default function ProductPicker({ onSelect, selected }: { onSelect: (p: Pr
     if (rows.length === 1) { onSelect(rows[0]); setTerm(""); setList([]); return; }
     if (rows.length === 0) { setMsg(`“${c}” barkodu veya ürün kodu kayıtlı değil. Kodu kontrol edin; yeni ürünü yönetici tanımlamalıdır.`); return; }
     setList(rows); setSearched(true);
+  }
+
+  async function toggleAll() {
+    if (all) { setAll(null); return; }
+    setBusy(true);
+    const { data } = await supabase.from("products").select(SEL).eq("is_active", true).order("name").limit(500);
+    setBusy(false); setAll(((data as any) ?? []) as Product[]);
   }
 
   useEffect(() => {
@@ -57,13 +65,22 @@ export default function ProductPicker({ onSelect, selected }: { onSelect: (p: Pr
   }
   return (
     <div>
-      <label className="lbl" htmlFor="pp">Barkod, ürün kodu veya adı</label>
+      <label className="lbl" htmlFor="pp">Barkod, ürün kodu veya adı<span className="req" title="Zorunlu alan" aria-label="zorunlu" /></label>
       <div className="scanrow">
         <input id="pp" className="inp" inputMode="search" autoComplete="off" placeholder="Barkodu okutun veya yazın (örn. 8690000000012)" value={term}
           onChange={(e) => { setTerm(e.target.value); setMsg(""); }}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); lookup(term); } }} />
         <button type="button" className="btn small" onClick={() => setScan(true)} aria-label="Kamerayla barkod tara">Kamera</button>
+        <button type="button" className="btn small ghost" onClick={toggleAll} aria-expanded={!!all}>{all ? "Listeyi kapat" : "Listeden seç"}</button>
       </div>
+      {all && (
+        <ul className="results picklist" aria-label="Tüm ürünler">
+          {all.length === 0 && <li className="muted" style={{ padding: 10 }}>Kayıtlı ürün yok.</li>}
+          {all.map((p) => (
+            <li key={p.id}><button type="button" className="row" onClick={() => { onSelect(p); setAll(null); }}><strong>{p.sku}</strong><span>{p.name}</span></button></li>
+          ))}
+        </ul>
+      )}
       {scan && <BarcodeScanner onClose={() => setScan(false)} onCode={(code) => { setScan(false); setTerm(code); lookup(code); }} />}
       {msg && <div className="notice warn" role="alert">{msg}</div>}
       {busy && <p className="muted">Aranıyor…</p>}

@@ -79,14 +79,14 @@ export default function NewPurchase() {
         )}
         {product && (
           <div className="grid2">
-            <div><label className="lbl" htmlFor="q">Talep edilen miktar</label><input id="q" className="inp" inputMode="decimal" placeholder="0" value={qty} onChange={(e) => setQty(e.target.value)} /></div>
+            <div><label className="lbl" htmlFor="q">Talep edilen miktar<span className="req" title="Zorunlu alan" aria-label="zorunlu" /></label><input id="q" className="inp" inputMode="decimal" placeholder="0" value={qty} onChange={(e) => setQty(e.target.value)} /></div>
             <div><label className="lbl" htmlFor="u">Ölçü birimi</label>
               <select id="u" className="inp" value={unitNow} onChange={(e) => setUnit(e.target.value)}>
                 <option value={product.base_unit}>{product.base_unit}</option>
                 {(product.product_units ?? []).map((u) => <option key={u.unit} value={u.unit}>{u.unit} (={num(u.factor)} {product.base_unit})</option>)}</select></div>
           </div>
         )}
-        <label className="lbl" htmlFor="rs">Talep nedeni</label>
+        <label className="lbl" htmlFor="rs">Talep nedeni<span className="req" title="Zorunlu alan" aria-label="zorunlu" /></label>
         <input id="rs" className="inp" maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Örn. Ana depo ve bakım-onarım deposunda stok yok" />
         <div className="grid2">
           <div><label className="lbl" htmlFor="pr">Öncelik</label><select id="pr" className="inp" value={prio} onChange={(e) => setPrio(e.target.value)}>{Object.entries(PRIORITY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>

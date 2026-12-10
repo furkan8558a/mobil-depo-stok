@@ -22,7 +22,7 @@ export default function WarehouseShelfSelect({ label, value, onChange, mine, exc
   const shelves = locs.filter((l) => l.warehouse_id === wh && l.id !== exclude);
   return (
     <div>
-      <label className="lbl">{label}</label>
+      <label className="lbl">{label}<span className="req" title="Zorunlu alan" aria-label="zorunlu" /></label>
       <div className="cols">
         <select className="inp" aria-label={label + " – depo"} value={wh} onChange={(e) => { setWh(e.target.value); onChange("", ""); }}>
           <option value="">Depo seçin…</option>

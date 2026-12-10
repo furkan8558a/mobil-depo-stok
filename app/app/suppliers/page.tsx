@@ -39,7 +39,7 @@ export default function Suppliers() {
         <form className="card" onSubmit={save} style={{ marginTop: 12 }}>
           <h2 style={{ marginTop: 0 }}>{f.id ? "Tedarikçiyi düzenle" : "Yeni tedarikçi"}</h2>
           <div className="filters">
-            <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="sn">Firma adı</label><input id="sn" className="inp" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
+            <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="sn">Firma adı<span className="req" title="Zorunlu alan" aria-label="zorunlu" /></label><input id="sn" className="inp" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
             <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="sc">Yetkili kişi</label><input id="sc" className="inp" value={f.contact} onChange={(e) => setF({ ...f, contact: e.target.value })} /></div>
             <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="sp">Telefon</label><input id="sp" className="inp" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></div>
             <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="se">E-posta</label><input id="se" className="inp" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>

@@ -87,7 +87,7 @@ export default function NewTransfer() {
           )}
           {product && (
             <>
-              <label className="lbl" htmlFor="q">Transfer edilecek miktar</label>
+              <label className="lbl" htmlFor="q">Transfer edilecek miktar<span className="req" title="Zorunlu alan" aria-label="zorunlu" /></label>
               <div className="qty">
                 <input id="q" className="inp" inputMode="decimal" placeholder="0" value={qty} onChange={(e) => setQty(e.target.value)} />
                 <select className="inp" aria-label="Birim" value={unitNow} onChange={(e) => setUnit(e.target.value)}>

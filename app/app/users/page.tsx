@@ -65,12 +65,12 @@ export default function Users() {
       <form className="card" onSubmit={create}>
         <h2 style={{ marginTop: 0 }}>Yeni kullanıcı hesabı</h2>
         <div className="filters">
-          <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="nn">Ad soyad</label><input id="nn" className="inp" required value={nu.name} onChange={(e) => setNu({ ...nu, name: e.target.value })} /></div>
-          <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="nu">Kullanıcı adı veya e-posta</label><input id="nu" className="inp" required autoCapitalize="none" value={nu.user} onChange={(e) => setNu({ ...nu, user: e.target.value })} placeholder="ör. ali.veli" /></div>
-          <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="np">Geçici şifre</label><input id="np" className="inp" type="password" required minLength={8} autoComplete="new-password" value={nu.pw} onChange={(e) => setNu({ ...nu, pw: e.target.value })} /></div>
+          <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="nn">Ad soyad<span className="req" title="Zorunlu alan" aria-label="zorunlu" /></label><input id="nn" className="inp" required value={nu.name} onChange={(e) => setNu({ ...nu, name: e.target.value })} /></div>
+          <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="nu">Kullanıcı adı veya e-posta<span className="req" title="Zorunlu alan" aria-label="zorunlu" /></label><input id="nu" className="inp" required autoCapitalize="none" value={nu.user} onChange={(e) => setNu({ ...nu, user: e.target.value })} placeholder="ör. ali.veli" /></div>
+          <div><label className="lbl" style={{ marginTop: 0 }} htmlFor="np">Geçici şifre<span className="req" title="Zorunlu alan" aria-label="zorunlu" /></label><input id="np" className="inp" type="password" required minLength={8} autoComplete="new-password" value={nu.pw} onChange={(e) => setNu({ ...nu, pw: e.target.value })} /></div>
         </div>
         <div className="filters">
-          <div><label className="lbl" htmlFor="nr">Rol</label>
+          <div><label className="lbl" htmlFor="nr">Rol<span className="req" title="Zorunlu alan" aria-label="zorunlu" /></label>
             <select id="nr" className="inp" value={nu.role} onChange={(e) => setNu({ ...nu, role: e.target.value as Role })}>{(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select></div>
           <div><label className="lbl" htmlFor="nd">Bağlı olduğu departman</label><input id="nd" className="inp" value={nu.dept} onChange={(e) => setNu({ ...nu, dept: e.target.value })} /></div>
           <div><label className="lbl">Hesap durumu</label><label style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 48 }}><input type="checkbox" style={{ width: 22, height: 22 }} checked={nu.active} onChange={(e) => setNu({ ...nu, active: e.target.checked })} /> Aktif olarak oluştur</label></div>
@@ -90,7 +90,7 @@ export default function Users() {
             {me ? <div className="notice warn">Kendi hesabınızın rolünü veya durumunu değiştiremezsiniz.</div> : (
               <>
                 <div className="filters">
-                  <div><label className="lbl" htmlFor={"r" + u.id}>Rol</label>
+                  <div><label className="lbl" htmlFor={"r" + u.id}>Rol<span className="req" title="Zorunlu alan" aria-label="zorunlu" /></label>
                     <select id={"r" + u.id} className="inp" value={e.role} onChange={(x) => setEdit({ ...edit, [u.id]: { ...e, role: x.target.value as Role } })}>
                       {(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select></div>
                   <div><label className="lbl" htmlFor={"d" + u.id}>Bağlı olduğu departman</label><input id={"d" + u.id} className="inp" value={e.dept} onChange={(x) => setEdit({ ...edit, [u.id]: { ...e, dept: x.target.value } })} /></div>

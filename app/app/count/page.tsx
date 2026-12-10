@@ -50,11 +50,11 @@ export default function Count() {
         {product && loc && (
           <>
             <p>Sistem stoğu ({locLabel}): <b>{sys === null ? "…" : num(sys)} {product.base_unit}</b></p>
-            <label className="lbl" htmlFor="c">Fiziksel sayım sonucu ({product.base_unit})</label>
+            <label className="lbl" htmlFor="c">Fiziksel sayım sonucu ({product.base_unit})<span className="req" title="Zorunlu alan" aria-label="zorunlu" /></label>
             <input id="c" className="inp" inputMode="decimal" value={counted} onChange={(e) => setCounted(e.target.value)} />
             {diff !== null && diff !== 0 && <div className="notice warn">Fark: <b>{diff > 0 ? "+" : ""}{num(diff)} {product.base_unit}</b> — gerekçe yazmanız zorunludur.</div>}
             {diff === 0 && <div className="notice ok">Sayım sistemle uyumlu; düzeltme gerekmez.</div>}
-            <label className="lbl" htmlFor="rs">Gerekçe {diff ? "(zorunlu)" : ""}</label>
+            <label className="lbl" htmlFor="rs">Gerekçe {diff ? <>(zorunlu)<span className="req" title="Zorunlu alan" aria-label="zorunlu" /></> : ""}</label>
             <input id="rs" className="inp" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Örn. fire, sızıntı, hatalı giriş" />
             <button className="btn" disabled={busy || diff === null} onClick={submit}>{busy ? "Kaydediliyor…" : "Sayımı onayla ve kaydet"}</button>
           </>

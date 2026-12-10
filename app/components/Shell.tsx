@@ -24,6 +24,9 @@ const NAV: Item[] = [
   { href: "/account", label: "Hesabım", icon: "users", roles: ALL },
 ];
 
+// Bilgi girilen ekranlarda "● Zorunlu alan" açıklaması gösterilir
+const FORM_PATHS = ["/op", "/transfers/new", "/purchases/new", "/count", "/users", "/suppliers"];
+
 export default function Shell({ children, title, roles }: { children: ReactNode; title: string; roles?: Role[] }) {
   const { loading, signedIn, profile, signOut } = useAuth();
   const router = useRouter();
@@ -76,7 +79,7 @@ export default function Shell({ children, title, roles }: { children: ReactNode;
           <button className="iconbtn" onClick={signOut} aria-label="Çıkış yap"><Icon name="logout" /></button>
         </header>
         {!online && <div className="notice warn banner">İnternet bağlantısı yok. Stok işlemleri bağlantı gelene kadar gönderilemez.</div>}
-        <main className="page">{allowed ? children : <div className="notice err">Bu sayfaya erişim yetkiniz yok. Rolünüz: {ROLE_LABEL[profile.role]}.</div>}</main>
+        <main className="page">{allowed && FORM_PATHS.some((f) => path === f || path.startsWith(f + "/")) && <p className="reqnote"><span className="req" aria-hidden="true" />Zorunlu alan</p>}{allowed ? children : <div className="notice err">Bu sayfaya erişim yetkiniz yok. Rolünüz: {ROLE_LABEL[profile.role]}.</div>}</main>
       </div>
     </>
   );
