@@ -244,7 +244,7 @@
     "scenario": "SEN-05",
     "name": "Deterministik kilit testi: harici islem satiri kilitleyip stoku 10->3 yaparken B (8 cikis) beklemeli ve GUNCEL stogu gormeli",
     "expected": "B >= 1.3 sn bekler; E_INSUFFICIENT_STOCK (Mevcut: 3); stok 3 kalir (A'nin degisikligi ezilmez)",
-    "actual": "bekleme=1.51 sn; E_INSUFFICIENT_STOCK; stok=3",
+    "actual": "bekleme=1.50 sn; E_INSUFFICIENT_STOCK; stok=3",
     "passed": true
   },
   {

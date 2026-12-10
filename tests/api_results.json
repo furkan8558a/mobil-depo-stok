@@ -129,7 +129,7 @@
     "id": "API-17",
     "name": "Hareket gecmisi: personel yalniz kendi kullanicisini, sorumlu birden cok kullaniciyi (adlariyla) gorur",
     "expected": "personel: 1 kullanici (kendisi); sorumlu: >= 3",
-    "actual": "personel=1 (true); sorumlu=4",
+    "actual": "personel=1 (true); sorumlu=3",
     "passed": true
   },
   {

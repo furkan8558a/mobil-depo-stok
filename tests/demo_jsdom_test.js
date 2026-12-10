@@ -104,6 +104,13 @@ E('seed();save(null)'); { const b = stock('R4|A-01-02');
   ok('T-C3 "diğer" için açıklama zorunlu', R('ahmet.yilmaz', 'out', { l: 'A-01-02', p: 'R4', q: 1, unit: 'adet', rs: 'diger', note: 'a' }).code === 'E_REASON_REQUIRED');
   ok('T-C4 geçerli neden: çıkış yapılır ve kayıtta saklanır', R('ahmet.yilmaz', 'out', { l: 'A-01-02', p: 'R4', q: 1, unit: 'adet', rs: 'fire_hurda' }).ok && stock('R4|A-01-02') === b - 1 && E('DB.tx[0].rs') === 'fire_hurda');
   as('ahmet.yilmaz'); E("go('out')"); ok('T-C5 arayüz: çıkış ekranında "Çıkış nedeni" zorunlu alan işaretiyle görünür', (E("S.f.p='R4';S.f.l='A-01-02';render()"), !!d.getElementById('rsel') && d.querySelector('#app .req') !== null)); }
+// Madde 15 + arayüz iyileştirmeleri
+as('ahmet.yilmaz'); E("go('account')");
+ok('T-H1 Hesabım sayfası açılır ve menüde görünür', /Hesabım/.test(d.querySelector('h1.pt')?.textContent || '') && [...d.querySelectorAll('.nav button')].some(b => /Hesabım/.test(b.textContent)));
+ok('T-H2 şifre politikası: kısa/harfsiz/rakamsız/aynı şifre reddedilir, uygun şifre kabul edilir', E("pwCheck('abc1','x')") !== '' && E("pwCheck('12345678','x')") !== '' && E("pwCheck('abcdefgh','x')") !== '' && E("pwCheck('abcd1234','abcd1234')") !== '' && E("pwCheck('Depo2026x','123')") === '');
+E("mfaStart()"); ok('T-H3 2FA kurulumu: yanlış kod reddedilir, 123456 ile açılır, kapatılır', (d.getElementById('mfac').value = '000000', E("mfaConfirm()"), E("S.u.mfa") !== true) && (d.getElementById('mfac').value = '123456', E("mfaConfirm()"), E("S.u.mfa") === true) && (E("mfaOff()"), E("S.u.mfa") === false));
+E("go('in')"); E("S.pl=1;render()"); ok('T-H4 ürün seçimi: "Listeden seç" ile 20 ürün listelenir, fareyle seçilir', d.querySelectorAll('.picklist .row').length === 20 && (d.querySelectorAll('.picklist .row')[0].click(), !!E("S.f.p")));
+ok('T-H5 zorunlu alan işareti (kırmızı nokta) ve açıklaması görünür', d.querySelectorAll('.req').length >= 3 && /Zorunlu alan/.test(d.querySelector('.reqnote')?.textContent || ''));
 // kalıcılık
 E('save(null)'); const snap = w.localStorage.getItem('swiftstock-demo-v2'); ok('veri localStorage içinde saklanır', !!snap && JSON.parse(snap).DB.pr.length >= 5);
 const dom2 = new JSDOM(html, { url: 'http://localhost/', runScripts: 'dangerously', beforeParse(x) { x.localStorage.setItem('swiftstock-demo-v2', snap); x.scrollTo = () => { }; if (!x.crypto.randomUUID) x.crypto.randomUUID = () => Math.random().toString(36).slice(2); } });
