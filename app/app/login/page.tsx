@@ -7,12 +7,14 @@ import Icon from "@/components/Icon";
 
 export default function Login() {
   const router = useRouter();
-  const { signedIn, inactive, clearInactive } = useAuth();
+  const { signedIn, inactive, clearInactive, mfaPending, refresh } = useAuth();
   const [role, setRole] = useState<string | null>(null);
   const [user, setUser] = useState("");
   const [password, setPassword] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState("");
+  const [factorId, setFactorId] = useState<string | null>(null);
 
   useEffect(() => { if (signedIn) router.replace("/"); }, [signedIn, router]);
   useEffect(() => { try { const m = sessionStorage.getItem("loginMsg"); if (m) { setMsg(m); sessionStorage.removeItem("loginMsg"); } } catch { /* yok say */ } }, []);
@@ -28,9 +30,25 @@ export default function Login() {
         await supabase.auth.signOut(); setBusy(false); setMsg(m); return;
       }
     }
+    if (!error && data.user) {   // 2FA açık hesap: şifreden sonra doğrulama kodu istenir
+      const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+        const { data: f } = await supabase.auth.mfa.listFactors();
+        setFactorId(f?.totp?.[0]?.id ?? null); setBusy(false); return;
+      }
+    }
     setBusy(false);
     if (error) setMsg(/fetch|network/i.test(error.message) ? "Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin." : "Kullanıcı adı veya şifre hatalı.");
   }
+
+  async function verify(e: FormEvent) {
+    e.preventDefault(); if (!factorId) return; setBusy(true); setMsg(null);
+    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: code.trim() });
+    setBusy(false);
+    if (error) { setMsg("Doğrulama kodu hatalı veya süresi dolmuş. Telefondaki güncel kodu girin."); return; }
+    setCode(""); await refresh();
+  }
+  async function cancelMfa() { await supabase.auth.signOut(); setFactorId(null); setCode(""); setPassword(""); setMsg(null); await refresh(); }
 
   return (
     <main className="login">
@@ -39,7 +57,17 @@ export default function Login() {
         <p className="sub">Mobil Depo ve Stok Takip Sistemi</p>
         {!configured && <div className="notice err">Yapılandırma eksik: Supabase ortam değişkenleri tanımlı değil.</div>}
         {inactive && <div className="notice warn" role="alert">Hesabınız pasif durumda veya henüz etkinleştirilmemiş. Yöneticinizle görüşün.</div>}
-        {!role ? (
+        {factorId || mfaPending ? (
+        <form onSubmit={verify}>
+          <h2 style={{ fontSize: 18, margin: "8px 0 4px" }}>İki aşamalı doğrulama</h2>
+          <p className="sub" style={{ margin: "0 0 8px" }}>Telefonunuzdaki doğrulama uygulamasında SwiftStock için görünen 6 haneli kodu girin.</p>
+          <label className="lbl" htmlFor="otp">Doğrulama kodu<span className="req" title="Zorunlu alan" aria-label="zorunlu" /></label>
+          <input id="otp" className="inp" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="123456" />
+          {msg && <div className="notice err" role="alert">{msg}</div>}
+          <button className="btn" disabled={busy || code.length !== 6}>{busy ? "Doğrulanıyor…" : "Doğrula ve gir"}</button>
+          <button type="button" className="btn ghost" style={{ marginTop: 10 }} onClick={cancelMfa}>Vazgeç</button>
+        </form>
+        ) : !role ? (
           <div>
             <h2 style={{ fontSize: 18, margin: "8px 0 4px" }}>Rolünüzü seçin</h2>
             {msg && <div className="notice err" role="alert">{msg}</div>}

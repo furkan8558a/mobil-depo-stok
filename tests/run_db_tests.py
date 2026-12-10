@@ -141,6 +141,28 @@ record("TC-02b", "Madde 6", "Stok cikisinda neden zorunlu; 'diger' icin aciklama
        x1 == ("err", "E_REASON_REQUIRED") and x2 == ("err", "E_REASON_REQUIRED") and x3 == ("err", "E_REASON_REQUIRED") and x4[0] == "ok"
        and rc == "fire_hurda" and ntx() == n0 + 1 and stock("RLM-6204", "A-01-02") == b0 - 1)
 
+# TC-02c Madde 15: 2FA acik hesap kod girmeden (aal1) islem yapamaz; aal2 ile yapar; 2FA'siz hesap etkilenmez
+q("insert into auth.mfa_factors(user_id,status) values (%s,'verified')", (str(P_ANA),))
+def call_aal(uid, aal, fn, *args):
+    conn = connect()
+    try:
+        cur = conn.cursor(); cur.execute("set local role authenticated")
+        cur.execute("select set_config('request.jwt.claims', %s, true)", (json.dumps({"sub": str(uid), "aal": aal}),))
+        ph = ",".join(["%s"] * len(args)); cur.execute(f"select public.{fn}({ph})", args); r = cur.fetchone()[0]; conn.commit(); return ("ok", r)
+    except Exception as e:
+        conn.rollback(); return ("err", err_code(e))
+    finally:
+        conn.close()
+n0 = ntx()
+a1 = call_aal(P_ANA, "aal1", "rpc_stock_out", PID["RLM-6204"], LOC["A-01-02"], 1, "adet", key(), None, "tuketim")
+a2 = call_aal(P_ANA, "aal2", "rpc_stock_out", PID["RLM-6204"], LOC["A-01-02"], 1, "adet", key(), None, "tuketim")
+q("delete from auth.mfa_factors where user_id=%s", (str(P_ANA),))
+a3 = call_aal(P_ANA, "aal1", "rpc_stock_out", PID["RLM-6204"], LOC["A-01-02"], 1, "adet", key(), None, "tuketim")
+record("TC-02c", "Madde 15", "2FA acik hesap kod girmeden islem yapamaz; kodla yapar; 2FA kapaliysa normal calisir",
+       "aal1+2FA: E_UNAUTHENTICATED; aal2: ok; 2FA kapali aal1: ok (toplam 2 yeni hareket)",
+       f"{a1}, {a2[0]}, {a3[0]}, yeni hareket={ntx()-n0}",
+       a1 == ("err", "E_UNAUTHENTICATED") and a2[0] == "ok" and a3[0] == "ok" and ntx() == n0 + 2)
+
 # TC-03 SEN-02 Cikis > stok
 b0 = stock("RLM-6204", "A-01-02"); n0 = ntx()
 st, r = call(P_ANA, "rpc_stock_out", PID["RLM-6204"], LOC["A-01-02"], 9999, "adet", key(), None, "tuketim")

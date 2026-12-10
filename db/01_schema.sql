@@ -276,7 +276,11 @@ create trigger on_auth_user_created after insert on auth.users
 -- ---------- YARDIMCI FONKSİYONLAR (yetki) ----------
 
 create function public.app_role() returns text language sql stable security definer set search_path = public as $$
+  -- 2FA acik (dogrulanmis TOTP faktoru var) ise oturum aal2 (kod girilmis) olmadan rol DONMEZ:
+  -- sifre dogru olsa bile kod girilmeden hicbir veri/islem yetkisi verilmez (arayuz atlansa da DB engeller).
   select role from public.profiles where id = auth.uid() and is_active
+    and ( coalesce(auth.jwt() ->> 'aal', 'aal1') = 'aal2'
+          or not exists (select 1 from auth.mfa_factors f where f.user_id = auth.uid() and f.status = 'verified') )
 $$;
 
 create function public.can_use_warehouse(p_wh uuid) returns boolean language sql stable security definer set search_path = public as $$

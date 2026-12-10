@@ -21,6 +21,7 @@ const NAV: Item[] = [
   { href: "/alerts", label: "Uyarılar", icon: "alert", roles: ["sorumlu", "satin_alma", "yonetici"] },
   { href: "/reports", label: "Raporlar", icon: "report", roles: ["yonetici"] },
   { href: "/users", label: "Kullanıcı Yönetimi", icon: "users", roles: ["yonetici"] },
+  { href: "/account", label: "Hesabım", icon: "users", roles: ALL },
 ];
 
 export default function Shell({ children, title, roles }: { children: ReactNode; title: string; roles?: Role[] }) {
@@ -71,7 +72,7 @@ export default function Shell({ children, title, roles }: { children: ReactNode;
           {path !== "/" && <button className="iconbtn" onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))} aria-label="Geri"><Icon name="back" />Geri</button>}
           <h1>{title}</h1>
           <Link href={alertHref} className="iconbtn" aria-label={`Bildirimler (${alerts})`}><Icon name="bell" />{alerts > 0 && <span className="dot">{alerts}</span>}</Link>
-          <div className="chip"><b>{profile.full_name}</b><small>{ROLE_LABEL[profile.role]}</small></div>
+          <Link href="/account" className="chip" aria-label="Hesabım" title="Hesabım"><b>{profile.full_name}</b><small>{ROLE_LABEL[profile.role]}</small></Link>
           <button className="iconbtn" onClick={signOut} aria-label="Çıkış yap"><Icon name="logout" /></button>
         </header>
         {!online && <div className="notice warn banner">İnternet bağlantısı yok. Stok işlemleri bağlantı gelene kadar gönderilemez.</div>}

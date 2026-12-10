@@ -24,11 +24,19 @@
     "passed": true
   },
   {
+    "id": "TC-02c",
+    "scenario": "Madde 15",
+    "name": "2FA acik hesap kod girmeden islem yapamaz; kodla yapar; 2FA kapaliysa normal calisir",
+    "expected": "aal1+2FA: E_UNAUTHENTICATED; aal2: ok; 2FA kapali aal1: ok (toplam 2 yeni hareket)",
+    "actual": "('err', 'E_UNAUTHENTICATED'), ok, ok, yeni hareket=2",
+    "passed": true
+  },
+  {
     "id": "TC-03",
     "scenario": "SEN-02",
     "name": "Mevcut stoktan buyuk cikis engellenir",
     "expected": "E_INSUFFICIENT_STOCK, stok ve hareket sayisi degismez",
-    "actual": "E_INSUFFICIENT_STOCK, stok=44, yeni hareket=0",
+    "actual": "E_INSUFFICIENT_STOCK, stok=42, yeni hareket=0",
     "passed": true
   },
   {
@@ -92,7 +100,7 @@
     "scenario": "SEN-08, SEN-09",
     "name": "Transfer iptali: personel reddedilir, gerekcesiz reddedilir, sorumlu iptal edince stok kaynaga doner",
     "expected": "E_FORBIDDEN_ROLE; E_REASON_REQUIRED; ok ve stok +3",
-    "actual": "E_FORBIDDEN_ROLE; E_REASON_REQUIRED; ok, stok 41->44",
+    "actual": "E_FORBIDDEN_ROLE; E_REASON_REQUIRED; ok, stok 39->42",
     "passed": true
   },
   {
@@ -124,7 +132,7 @@
     "scenario": "SEN-06",
     "name": "Atanmamis depoda islem yapilamaz",
     "expected": "E_FORBIDDEN_WAREHOUSE, stok degismez",
-    "actual": "E_FORBIDDEN_WAREHOUSE, stok 74->74",
+    "actual": "E_FORBIDDEN_WAREHOUSE, stok 72->72",
     "passed": true
   },
   {
@@ -164,7 +172,7 @@
     "scenario": "SEN-13",
     "name": "Personel tarayicidan tablolara dogrudan yazmayi dener (RLS/GRANT)",
     "expected": "6 deneme de engellenir; rol 'personel' kalir, stok 99999 olmaz",
-    "actual": "engellenen=6/6, rol=personel, stok=74",
+    "actual": "engellenen=6/6, rol=personel, stok=72",
     "passed": true
   },
   {
@@ -228,7 +236,7 @@
     "scenario": "SEN-03",
     "name": "Ayni islem anahtariyla FARKLI icerik reddedilir; ayni icerik duplicate doner",
     "expected": "ilk ok; farkli icerik E_KEY_REUSED; ayni icerik duplicate=true; stok yalniz +3",
-    "actual": "ok; E_KEY_REUSED; duplicate=True; stok 74->77",
+    "actual": "ok; E_KEY_REUSED; duplicate=True; stok 72->75",
     "passed": true
   },
   {
