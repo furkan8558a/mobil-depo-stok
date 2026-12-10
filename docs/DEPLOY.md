@@ -1,6 +1,6 @@
 # SwiftStock – Yayınlama ve Doğrulama Kılavuzu (adım adım)
 
-> Bu adımlar **sizin hesaplarınızla** yapılır (benim bu hesaplara erişimim yok). Teknik bilgi gerekmez; her adımın sonunda **"Kontrol"** satırı vardır — görmüyorsanız bir sonraki adıma geçmeyin. Panel menü adları zamanla değişebilir; farklı görürseniz aynı işi yapan menüyü arayın. Ücretsiz plan kotalarını (ör. kullanılmayan projenin duraklatılması) Supabase/Vercel panelinden teslimden önce kontrol edin.
+> Bu adımlar ekibin kendi hesaplarıyla yapılır. Her adımın sonunda bir **Kontrol** satırı vardır; sonucu görmeden bir sonraki adıma geçmeyin.
 >
 > **Tahmini süre:** ilk kez yapanlar için 60–90 dakika.
 
@@ -22,8 +22,9 @@ Kontrol: ayarlar kaydedildi.
 **1-3. SQL dosyalarını çalıştırın** (*SQL Editor → New query*). Her dosyanın içeriğini kopyalayıp yapıştırın ve **Run** deyin; **sırayı bozmayın**:
 1. `db/01_schema.sql` → tablolar, kurallar, güvenlik (RLS), fonksiyonlar, görünümler
 2. `db/02_seed.sql` → 2 depo, 11 raf, 20 ürün, açılış stokları
+3. Sonradan eklenen değişiklikler (sırayla): `db/04_ekstra_urun_su.sql`, `db/05_barkod_duzelt.sql`, `db/06_madde4_teslim_rafi.sql`, `db/07_madde6_cikis_nedeni.sql`, `db/08_madde15_2fa.sql`. Not: 03 numaralı demo kullanıcı betiği 1-5 adımında çalışır; 04-08, 01-03'ten sonra çalıştırılır. 2FA için *Authentication → Multi-Factor* altında TOTP açık olmalıdır.
 > `db/00_local_supabase_shim.sql` ve `reset_local.sh` **yalnız yerel testtir; çalıştırmayın.**
-Kontrol: `select count(*) from products;` → 6.
+Kontrol: `select count(*) from products;` → 20.
 
 **1-4. Dört demo hesabı oluşturun** (*Authentication → Users → Add user → Create new user*; **Auto Confirm User** kutusunu işaretleyin). E-posta ve şifreleri `Demo_Hesaplari.txt` dosyasından alın:
 `ahmet.yilmaz@swiftstock.test`, `elif.demir@swiftstock.test`, `mehmet.kaya@swiftstock.test`, `can.aksoy@swiftstock.test`, `ayse.celik@swiftstock.test`.
@@ -60,7 +61,7 @@ git push -u origin main
 ```
 3. Kontrol: GitHub'da dosyalar ve ~17 commit görünür. `git ls-files | grep -i env` → yalnızca `app/.env.example`. **`Demo_Hesaplari.txt` depoya girmemelidir.**
 4. Öğretim elemanına erişim: *Settings → Collaborators* (özel depo ise).
-5. Kendi katkılarınızı gösteren birkaç commit ekleyin (ör. README'ye canlı bağlantı).
+5. Her ekip üyesi kendi katkısını gösteren commit'ler atmalıdır (ör. README'ye canlı bağlantı).
 
 ## Faz 4 — Vercel ile yayın (10 dk)
 1. Vercel → *Add New → Project* → GitHub deponuzu seçin → *Import*.
@@ -103,7 +104,6 @@ Kullanıcı yönetimi: Ayşe → Kullanıcı Yönetimi → yeni hesap (rol ve de
 3. Bölüm 9.6 tablosunu ve test matrisindeki "Kısmen/Yapılmadı" satırlarını canlı sonuçlarınızla güncelleyin.
 4. AI Development Log: kendi etkileşimlerinizi ekleyin, "Ekip onayı" sütununu doldurun.
 5. Raporu EDS'deki örnek rapor biçimine uyarlayın.
-6. `docs/Savunma_Rehberi.docx` ile provanızı yapın.
 
 ## Sorun giderme
 | Belirti | Neden / çözüm |
