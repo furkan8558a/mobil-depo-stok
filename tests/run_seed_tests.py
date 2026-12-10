@@ -55,7 +55,7 @@ rec("SD-03", "Katalog: 2 depo (ikincisi 'Bakim-Onarim Ara Deposu'), 11 raf, 20 u
 
 # Istemin ornegi: Rulman 6204, A-01-02 = 60; personel 10 cikis -> 50
 pid = one("select id from products where sku='RLM-6204'"); lid = one("select id from locations where code='A-01-02'")
-before = stock('RLM-6204', 'A-01-02'); r = call(U['ahmet'], "rpc_stock_out", str(pid), str(lid), 10, "adet", "seed-test-ornek-out", None)
+before = stock('RLM-6204', 'A-01-02'); r = call(U['ahmet'], "rpc_stock_out", str(pid), str(lid), 10, "adet", "seed-test-ornek-out", None, "tuketim")
 rec("SD-04", "Istem ornegi: Rulman 6204 A-01-02 stok 60; personel 10 adet cikis -> 50", "60 -> 50", f"{before:.0f} -> {stock('RLM-6204','A-01-02'):.0f}", before == 60 and r[0] == "ok" and stock('RLM-6204', 'A-01-02') == 50)
 call(U['ahmet'], "rpc_stock_in", str(pid), str(lid), 10, "adet", "seed-test-ornek-geri", "Test: ornek geri alma")   # stoku 60'a dondur
 
@@ -87,10 +87,10 @@ rec("SD-11", "Yonetici ve sorumlu tum depolari gorur", "ANA+BOA", f"yonetici={ay
 # yonetici, sorumlu ve satin alma personeli stok islemi YAPAMAZ (personel yapar); yonetici talep/sayim/iptal de yapamaz
 l1 = one("select id from locations where code='A-01-01'"); l2 = one("select id from locations where code='B-01-01'"); tid = one("select id from transfers where status='sevkiyatta' limit 1")
 def trq(u, k): return call(U[u], "rpc_transfer_request", str(pid), str(lid), str(l2), 1, "adet", "diger", None, None, k)
-res = {"yon-giris": call(U['ayse'], "rpc_stock_in", str(pid), str(lid), 1, "adet", "seed-test-yon-in1", None), "yon-cikis": call(U['ayse'], "rpc_stock_out", str(pid), str(lid), 1, "adet", "seed-test-yon-out", None),
+res = {"yon-giris": call(U['ayse'], "rpc_stock_in", str(pid), str(lid), 1, "adet", "seed-test-yon-in1", None), "yon-cikis": call(U['ayse'], "rpc_stock_out", str(pid), str(lid), 1, "adet", "seed-test-yon-out", None, "tuketim"),
        "yon-transfer": trq('ayse', "seed-test-yon-tr1"), "yon-sayim": call(U['ayse'], "rpc_count_adjust", str(pid), str(lid), 5, "x yy", "seed-test-yon-cnt"),
        "yon-iptal": call(U['ayse'], "rpc_transfer_cancel", str(tid), "deneme gerekce"), "sor-giris": call(U['mehmet'], "rpc_stock_in", str(pid), str(lid), 1, "adet", "seed-test-sor-in1", None),
-       "sor-cikis": call(U['mehmet'], "rpc_stock_out", str(pid), str(lid), 1, "adet", "seed-test-sor-out", None), "sor-teslim": call(U['mehmet'], "rpc_transfer_receive", str(tid)),
+       "sor-cikis": call(U['mehmet'], "rpc_stock_out", str(pid), str(lid), 1, "adet", "seed-test-sor-out", None, "tuketim"), "sor-teslim": call(U['mehmet'], "rpc_transfer_receive", str(tid)),
        "satin-giris": call(U['can'], "rpc_stock_in", str(pid), str(lid), 1, "adet", "seed-test-can-in1", None), "satin-transfer": trq('can', "seed-test-can-tr1"),
        "personel-onay": call(U['ahmet'], "rpc_transfer_approve", str(tid))}
 rec("SD-12", "Yonetici, sorumlu ve satin alma personeli stok islemi yapamaz; yonetici transfer/sayim/iptal yapamaz; personel transfer onaylayamaz", "11 x E_FORBIDDEN_ROLE", {k: v[1] for k, v in res.items()}, all(v == ("err", "E_FORBIDDEN_ROLE") for v in res.values()))

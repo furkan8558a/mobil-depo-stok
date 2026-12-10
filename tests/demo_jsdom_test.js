@@ -97,6 +97,13 @@ E("S.f={};scanCode('8690000009999','p')"); ok('barkod: kayıtsız barkod uyarı 
 E("S.f={};S.scanIdx=0;camScan('p')"); ok('barkod: kamera simülasyonu sıradaki ürünü seçer', E('S.f.p') === Object.keys(E('P'))[1]);
 ok('barkod: 20 ürünün hepsinin benzersiz barkodu var', E("new Set(Object.values(P).map(x=>x.bc)).size") === 20 && E("Object.values(P).every(x=>/^8690000000\\d{3}$/.test(x.bc))"));
 ok('barkod: tüm barkodlar geçerli EAN-13 (kontrol hanesi doğru)', E("Object.values(P).every(x=>{const d=x.bc;let s=0;for(let i=0;i<12;i++)s+=+d[i]*(i%2?3:1);return (10-s%10)%10===+d[12]})"));
+// Madde 6: çıkış nedeni zorunlu
+E('seed();save(null)'); { const b = stock('R4|A-01-02');
+  ok('T-C1 neden yoksa çıkış reddedilir', R('ahmet.yilmaz', 'out', { l: 'A-01-02', p: 'R4', q: 1, unit: 'adet' }).code === 'E_REASON_REQUIRED' && stock('R4|A-01-02') === b);
+  ok('T-C2 geçersiz neden reddedilir', R('ahmet.yilmaz', 'out', { l: 'A-01-02', p: 'R4', q: 1, unit: 'adet', rs: 'x' }).code === 'E_REASON_REQUIRED');
+  ok('T-C3 "diğer" için açıklama zorunlu', R('ahmet.yilmaz', 'out', { l: 'A-01-02', p: 'R4', q: 1, unit: 'adet', rs: 'diger', note: 'a' }).code === 'E_REASON_REQUIRED');
+  ok('T-C4 geçerli neden: çıkış yapılır ve kayıtta saklanır', R('ahmet.yilmaz', 'out', { l: 'A-01-02', p: 'R4', q: 1, unit: 'adet', rs: 'fire_hurda' }).ok && stock('R4|A-01-02') === b - 1 && E('DB.tx[0].rs') === 'fire_hurda');
+  as('ahmet.yilmaz'); E("go('out')"); ok('T-C5 arayüz: çıkış ekranında "Çıkış nedeni" zorunlu alan işaretiyle görünür', (E("S.f.p='R4';S.f.l='A-01-02';render()"), !!d.getElementById('rsel') && d.querySelector('#app .req') !== null)); }
 // kalıcılık
 E('save(null)'); const snap = w.localStorage.getItem('swiftstock-demo-v2'); ok('veri localStorage içinde saklanır', !!snap && JSON.parse(snap).DB.pr.length >= 5);
 const dom2 = new JSDOM(html, { url: 'http://localhost/', runScripts: 'dangerously', beforeParse(x) { x.localStorage.setItem('swiftstock-demo-v2', snap); x.scrollTo = () => { }; if (!x.crypto.randomUUID) x.crypto.randomUUID = () => Math.random().toString(36).slice(2); } });

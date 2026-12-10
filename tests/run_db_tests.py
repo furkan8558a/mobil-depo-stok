@@ -124,21 +124,34 @@ record("TC-01", "Ana akis", "Personel stok girisi yapar; stok artar, hareket kul
 
 # TC-02 Normal: stok cikisi
 b0 = stock("RLM-6204", "A-01-02")
-st, r = call(P_ANA, "rpc_stock_out", PID["RLM-6204"], LOC["A-01-02"], 5, "adet", key(), None)
+st, r = call(P_ANA, "rpc_stock_out", PID["RLM-6204"], LOC["A-01-02"], 5, "adet", key(), None, "tuketim")
 record("TC-02", "Ana akis", "Personel stok cikisi yapar; stok azalir", "stok 70 -> 65",
        f"stok {b0:.0f} -> {stock('RLM-6204','A-01-02'):.0f}", st == "ok" and stock("RLM-6204", "A-01-02") == b0 - 5)
 
+# TC-02b Madde 6: cikis nedeni zorunlu
+b0 = stock("RLM-6204", "A-01-02"); n0 = ntx()
+x1 = call(P_ANA, "rpc_stock_out", PID["RLM-6204"], LOC["A-01-02"], 1, "adet", key(), None)                       # neden yok
+x2 = call(P_ANA, "rpc_stock_out", PID["RLM-6204"], LOC["A-01-02"], 1, "adet", key(), None, "bilinmeyen")          # gecersiz neden
+x3 = call(P_ANA, "rpc_stock_out", PID["RLM-6204"], LOC["A-01-02"], 1, "adet", key(), "x", "diger")                # diger + aciklama yok
+kk = key(); x4 = call(P_ANA, "rpc_stock_out", PID["RLM-6204"], LOC["A-01-02"], 1, "adet", kk, "Fire tespiti", "fire_hurda")
+rc = one("select reason_code from stock_transactions where idempotency_key=%s", (kk,)); hv = one("select reason_code from v_history where id=(select id from stock_transactions where idempotency_key=%s)", (kk,)) if False else rc
+record("TC-02b", "Madde 6", "Stok cikisinda neden zorunlu; 'diger' icin aciklama zorunlu; neden kayda islenir",
+       "E_REASON_REQUIRED x3 (stok ve hareket sabit); gecerli neden ok ve reason_code=fire_hurda",
+       f"{x1[1]}, {x2[1]}, {x3[1]}; {x4[0]}, reason_code={rc}, yeni hareket={ntx()-n0}, stok {b0:.0f}->{stock('RLM-6204','A-01-02'):.0f}",
+       x1 == ("err", "E_REASON_REQUIRED") and x2 == ("err", "E_REASON_REQUIRED") and x3 == ("err", "E_REASON_REQUIRED") and x4[0] == "ok"
+       and rc == "fire_hurda" and ntx() == n0 + 1 and stock("RLM-6204", "A-01-02") == b0 - 1)
+
 # TC-03 SEN-02 Cikis > stok
 b0 = stock("RLM-6204", "A-01-02"); n0 = ntx()
-st, r = call(P_ANA, "rpc_stock_out", PID["RLM-6204"], LOC["A-01-02"], 9999, "adet", key(), None)
+st, r = call(P_ANA, "rpc_stock_out", PID["RLM-6204"], LOC["A-01-02"], 9999, "adet", key(), None, "tuketim")
 record("TC-03", "SEN-02", "Mevcut stoktan buyuk cikis engellenir", "E_INSUFFICIENT_STOCK, stok ve hareket sayisi degismez",
        f"{r}, stok={stock('RLM-6204','A-01-02'):.0f}, yeni hareket={ntx()-n0}",
        (st, r) == ("err", "E_INSUFFICIENT_STOCK") and stock("RLM-6204", "A-01-02") == b0 and ntx() == n0)
 
 # TC-04 SEN-03/04 Ayni anahtarla ardisik tekrar (cift tiklama / baglanti kopup yeniden gonderim)
 k = key(); b0 = stock("CIV-M10", "A-01-01"); n0 = ntx()
-r1 = call(P_ANA, "rpc_stock_out", PID["CIV-M10"], LOC["A-01-01"], 100, "adet", k, None)
-r2 = call(P_ANA, "rpc_stock_out", PID["CIV-M10"], LOC["A-01-01"], 100, "adet", k, None)
+r1 = call(P_ANA, "rpc_stock_out", PID["CIV-M10"], LOC["A-01-01"], 100, "adet", k, None, "tuketim")
+r2 = call(P_ANA, "rpc_stock_out", PID["CIV-M10"], LOC["A-01-01"], 100, "adet", k, None, "tuketim")
 record("TC-04", "SEN-03, SEN-04", "Ayni islem anahtariyla ikinci gonderim stogu tekrar dusmez",
        "ikinci cagri duplicate=true; stok yalniz 1 kez -100; tek hareket kaydi",
        f"duplicate={r2[1].get('duplicate') if r2[0]=='ok' else r2}, stok {b0:.0f}->{stock('CIV-M10','A-01-01'):.0f}, hareket={ntx()-n0}",
@@ -148,7 +161,7 @@ record("TC-04", "SEN-03, SEN-04", "Ayni islem anahtariyla ikinci gonderim stogu 
 # TC-05 SEN-03 Esanli ayni anahtar (10 es zamanli istek)
 k = key(); b0 = stock("SMN-M10", "A-01-01"); n0 = ntx(); out = []
 def w1():
-    out.append(call(P_ANA, "rpc_stock_out", PID["SMN-M10"], LOC["A-01-01"], 50, "adet", k, None))
+    out.append(call(P_ANA, "rpc_stock_out", PID["SMN-M10"], LOC["A-01-01"], 50, "adet", k, None, "tuketim"))
 ths = [threading.Thread(target=w1) for _ in range(10)]
 [t.start() for t in ths]; [t.join() for t in ths]
 okc = sum(1 for s, r in out if s == "ok"); newc = sum(1 for s, r in out if s == "ok" and not r["duplicate"])
@@ -160,7 +173,7 @@ record("TC-05", "SEN-03, SEN-04", "10 es zamanli ayni anahtarli istek: yalniz bi
 # TC-06 SEN-05 Son stok icin iki kullanici ayni anda
 call(SOR, "rpc_count_adjust", PID["RLM-6205"], LOC["A-01-02"], 10, "Test hazirligi: sayim ile stok 10'a esitlendi", key())   # defteri bozmadan yasal yoldan
 out = []
-def w2(u): out.append(call(u, "rpc_stock_out", PID["RLM-6205"], LOC["A-01-02"], 8, "adet", key(), None))
+def w2(u): out.append(call(u, "rpc_stock_out", PID["RLM-6205"], LOC["A-01-02"], 8, "adet", key(), None, "tuketim"))
 ths = [threading.Thread(target=w2, args=(u,)) for u in (P_ANA, P_ANA2)]
 [t.start() for t in ths]; [t.join() for t in ths]
 codes = sorted(r if s == "err" else "ok" for s, r in out)
@@ -174,7 +187,7 @@ b0 = stock("CIV-M10", "B-01-01"); out = []
 def w3(i):
     u = P_MAM
     fn = "rpc_stock_in" if i % 2 == 0 else "rpc_stock_out"
-    out.append((fn, call(u, fn, PID["CIV-M10"], LOC["B-01-01"], 3, "adet", key(), None)))
+    out.append((fn, call(u, fn, PID["CIV-M10"], LOC["B-01-01"], 3, "adet", key(), None, *(["tuketim"] if fn == "rpc_stock_out" else []))))
 ths = [threading.Thread(target=w3, args=(i,)) for i in range(40)]
 [t.start() for t in ths]; [t.join() for t in ths]
 ins = sum(1 for f, (s, r) in out if f == "rpc_stock_in" and s == "ok"); outs = sum(1 for f, (s, r) in out if f == "rpc_stock_out" and s == "ok")
@@ -243,12 +256,12 @@ record("TC-13", "SEN-11", "Sifir, negatif, asiri buyuk ve bos miktar reddedilir"
        " ; ".join(x[1] if x[0] == "err" else "ok" for x in rs), all(x == ("err", "E_BAD_QTY") for x in rs))
 
 # TC-14 SEN-01 Bilinmeyen urun
-st, r = call(P_ANA, "rpc_stock_out", str(uuid.uuid4()), LOC["A-01-02"], 1, "adet", key(), None)
+st, r = call(P_ANA, "rpc_stock_out", str(uuid.uuid4()), LOC["A-01-02"], 1, "adet", key(), None, "tuketim")
 record("TC-14", "SEN-01", "Sistemde olmayan urun icin islem reddedilir", "E_PRODUCT_NOT_FOUND", r, (st, r) == ("err", "E_PRODUCT_NOT_FOUND"))
 
 # TC-15 SEN-06 Yetkisiz depoda islem (MAM personeli ANA'da)
 b0 = stock("RLM-6204", "A-01-02")
-st, r = call(P_MAM, "rpc_stock_out", PID["RLM-6204"], LOC["A-01-02"], 1, "adet", key(), None)
+st, r = call(P_MAM, "rpc_stock_out", PID["RLM-6204"], LOC["A-01-02"], 1, "adet", key(), None, "tuketim")
 record("TC-15", "SEN-06", "Atanmamis depoda islem yapilamaz", "E_FORBIDDEN_WAREHOUSE, stok degismez", f"{r}, stok {b0:.0f}->{stock('RLM-6204','A-01-02'):.0f}",
        (st, r) == ("err", "E_FORBIDDEN_WAREHOUSE") and stock("RLM-6204", "A-01-02") == b0)
 
@@ -370,7 +383,7 @@ cA = connect(); cu = cA.cursor()
 cu.execute("select quantity from stock where product_id=%s and location_id=%s for update", (str(PID["RLM-6205"]), str(LOC["A-01-02"])))   # kilit
 res = {}
 def wb():
-    t0 = time.time(); res["r"] = call(P_ANA2, "rpc_stock_out", PID["RLM-6205"], LOC["A-01-02"], 8, "adet", key(), None); res["dt"] = time.time() - t0
+    t0 = time.time(); res["r"] = call(P_ANA2, "rpc_stock_out", PID["RLM-6205"], LOC["A-01-02"], 8, "adet", key(), None, "tuketim"); res["dt"] = time.time() - t0
 th = threading.Thread(target=wb); th.start(); time.sleep(1.5)
 cu.execute("update stock set quantity=3, updated_at=now() where product_id=%s and location_id=%s", (str(PID["RLM-6205"]), str(LOC["A-01-02"])))
 cu.execute("insert into stock_transactions(tx_type,product_id,location_id,delta,balance_after,user_id,note) values ('cikis',%s,%s,-7,3,%s,'TC-29 harici degisiklik')",

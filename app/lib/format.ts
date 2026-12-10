@@ -35,3 +35,7 @@ export const saNo = (n: number) => "SA-" + String(n).padStart(4, "0");
 export const spNo = (n: number) => "SP-" + String(n).padStart(4, "0");
 export const todayIst = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
 export const dayLabel = (iso: string) => { const [, m, d] = iso.split("-"); return `${d}.${m}`; };
+
+// Stok çıkış nedenleri (zorunlu)
+export const OUT_REASON: Record<string, string> = { is_emri_ariza: "İş emri / arıza-bakım", tuketim: "Üretim / tüketim", fire_hurda: "Fire / hurda", numune: "Numune", diger: "Diğer (açıklama zorunlu)" };
+export const OUT_REASON_SHORT: Record<string, string> = { is_emri_ariza: "İş emri / arıza-bakım", tuketim: "Üretim / tüketim", fire_hurda: "Fire / hurda", numune: "Numune", diger: "Diğer" };

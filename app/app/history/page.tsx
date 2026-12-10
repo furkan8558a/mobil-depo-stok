@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Shell from "@/components/Shell";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
-import { TX_LABEL, dt, num } from "@/lib/format";
+import { TX_LABEL, OUT_REASON_SHORT, dt, num } from "@/lib/format";
 
 export default function History() {
   const { profile } = useAuth();
@@ -51,7 +51,7 @@ export default function History() {
       {!loading && rows.length === 0 && <div className="notice warn">Bu filtrelere uyan kayıt bulunamadı.</div>}
       <div className="card tablewrap" style={{ padding: 0 }}><table><thead><tr><th>Tarih / saat</th><th>İşlem</th><th>Neden / kayıt</th><th>Ürün</th><th>Depo / raf</th><th>Miktar</th><th>Bakiye</th><th>Kullanıcı</th><th>Açıklama</th></tr></thead>
         <tbody>{rows.map((r) => (
-          <tr key={r.id}><td>{dt(r.created_at)}</td><td><span className={"pill " + (Number(r.delta) > 0 ? "in" : Number(r.delta) < 0 ? "out" : "neutral")}>{TX_LABEL[r.tx_type]}</span></td><td>{r.ref_no ? <b>{r.ref_no}</b> : <span className="muted">—</span>}</td>
+          <tr key={r.id}><td>{dt(r.created_at)}</td><td><span className={"pill " + (Number(r.delta) > 0 ? "in" : Number(r.delta) < 0 ? "out" : "neutral")}>{TX_LABEL[r.tx_type]}</span></td><td>{r.ref_no ? <b>{r.ref_no}</b> : r.reason_code ? <span title="Çıkış nedeni">{OUT_REASON_SHORT[r.reason_code] ?? r.reason_code}</span> : <span className="muted">—</span>}</td>
             <td><b>{r.sku}</b><div className="muted">{r.product_name}</div></td><td>{r.warehouse_name} / {r.location_code}</td>
             <td className={Number(r.delta) >= 0 ? "pos" : "neg"}>{Number(r.delta) > 0 ? "+" : ""}{num(r.delta)} {r.base_unit}</td><td>{num(r.balance_after)}</td>
             <td><b>{r.user_name ?? "Sistem"}</b></td><td className="muted">{r.note}</td></tr>))}</tbody></table></div>

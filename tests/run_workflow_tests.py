@@ -243,7 +243,7 @@ z = {
  "yonetici tedarikci": call(YON, "rpc_supplier_save", None, "Hack Ltd", None, None, None, None, True),
  "sorumlu teklif": call(SOR, "rpc_quote_add", rid, S1, 10, 5, None),
  "satin stok girisi": call(SATIN, "rpc_stock_in", PID["RLM-6205"], LOC["A-01-02"], 1, "adet", key(), None),
- "satin stok cikisi": call(SATIN, "rpc_stock_out", PID["RLM-6205"], LOC["A-01-02"], 1, "adet", key(), None),
+ "satin stok cikisi": call(SATIN, "rpc_stock_out", PID["RLM-6205"], LOC["A-01-02"], 1, "adet", key(), None, "tuketim"),
  "satin sayim": call(SATIN, "rpc_count_adjust", PID["RLM-6205"], LOC["A-01-02"], 1, "x yy", key()),
  "satin mal kabul": call(SATIN, "rpc_goods_receive", rid, LOC["A-01-02"], 1, 0, None, None),
 }

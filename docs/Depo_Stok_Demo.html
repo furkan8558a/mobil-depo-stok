@@ -84,6 +84,7 @@ const P = {
 };
 const RL = { personel: 'Depo Personeli', sorumlu: 'Depo Sorumlusu', satin_alma: 'Satın Alma Personeli', yonetici: 'Yönetici' };
 const TX = { acilis: 'Açılış bakiyesi', giris: 'Stok girişi', cikis: 'Stok çıkışı', transfer_cikis: 'Transfer sevkiyatı (kaynak çıkışı)', transfer_giris: 'Transfer teslim alma (hedef girişi)', transfer_iade: 'Transfer iptali (iade)', sayim_duzeltme: 'Sayım düzeltme', mal_kabul: 'Mal kabul (satın alma)' };
+const OUT_RS = { is_emri_ariza: 'İş emri / arıza-bakım', tuketim: 'Üretim / tüketim', fire_hurda: 'Fire / hurda', numune: 'Numune', diger: 'Diğer (açıklama zorunlu)' };
 const TR_STEPS = ['talep', 'onaylandi', 'hazirlaniyor', 'sevkiyatta', 'teslim_alindi'];
 const TR_LB = { talep: 'Talep Oluşturuldu', onaylandi: 'Onaylandı', hazirlaniyor: 'Hazırlanıyor', sevkiyatta: 'Sevkiyatta', teslim_alindi: 'Teslim Alındı / Tamamlandı', iptal: 'İptal Edildi' };
 const TR_SH = { talep: 'Talep', onaylandi: 'Onay', hazirlaniyor: 'Hazırlık', sevkiyatta: 'Sevkiyat', teslim_alindi: 'Teslim', iptal: 'İptal' };
@@ -128,11 +129,11 @@ function rules(u, fn, a) {
     let f = 1; if (a.unit && a.unit !== p.u) { f = p.un[a.unit]; if (!f) E('E_BAD_UNIT', `${p.sku} için “${a.unit}” birimi tanımlı değil (temel birim: ${p.u}).`); }
     const b = q * f; if (!p.dec && b !== Math.trunc(b)) E('E_BAD_QTY', `${p.sku} için kesirli miktar girilemez.`); return b;
   };
-  const move = (type, p, l, d, note, key, ref) => {
+  const move = (type, p, l, d, note, key, ref, rs) => {
     const k = p + '|' + l, cur = DB.stock[k] || 0;
     if (cur + d < 0) E('E_INSUFFICIENT_STOCK', `Yetersiz stok, işlem yapılmadı. Mevcut: ${nf(cur)}, istenen: ${nf(-d)}.`);
     DB.stock[k] = fmt(cur + d);
-    const t = { id: DB.tx.length + 1, type, p, l, d, bal: DB.stock[k], user: u.name, uid: u.id, note, at: now(), ref: ref || '' };
+    const t = { id: DB.tx.length + 1, type, p, l, d, bal: DB.stock[k], user: u.name, uid: u.id, note, at: now(), ref: ref || '', rs: rs || '' };
     DB.tx.unshift(t); if (key) DB.keys[u.id + key] = t; return t;
   };
   const key = () => { if (!a.key || a.key.length < 8) E('E_BAD_KEY', 'İşlem anahtarı geçersiz.'); return DB.keys[u.id + a.key]; };
@@ -142,7 +143,8 @@ function rules(u, fn, a) {
   // --- stok girişi / çıkışı / sayım ---
   if (fn === 'in' || fn === 'out') {
     need('personel'); acc(a.l); const d = key(); if (d) return { dup: 1, bal: d.bal };
-    const b = base(); return { bal: move(fn === 'in' ? 'giris' : 'cikis', a.p, a.l, fn === 'in' ? b : -b, a.note, a.key).bal };
+    if (fn === 'out') { if (!(a.rs in OUT_RS)) E('E_REASON_REQUIRED', 'Çıkış nedeni seçmek zorunludur.'); if (a.rs === 'diger' && (a.note || '').trim().length < 3) E('E_REASON_REQUIRED', '“Diğer” nedeni için açıklama yazmak zorunludur.'); }
+    const b = base(); return { bal: move(fn === 'in' ? 'giris' : 'cikis', a.p, a.l, fn === 'in' ? b : -b, a.note, a.key, '', fn === 'out' ? a.rs : '').bal };
   }
   if (fn === 'count') {
     need('sorumlu'); acc(a.l); const p = P[a.p], c = +a.q;
@@ -287,7 +289,7 @@ function seed() {
   const c = (u, f, a) => rules(U(u), f, { ...a, key: K() });
   const d = h => dayIst(Date.now() - h * HR);
   at(72, () => c('ahmet.yilmaz', 'in', { l: 'A-01-02', p: 'R4', q: 20, unit: 'adet', note: 'Tedarikçi irsaliyesi ile giriş' }));
-  at(48, () => c('ahmet.yilmaz', 'out', { l: 'A-01-01', p: 'CV', q: 50, unit: 'adet', note: 'Hat-2 bakım çalışması' }));
+  at(48, () => c('ahmet.yilmaz', 'out', { l: 'A-01-01', p: 'CV', q: 50, unit: 'adet', note: 'Hat-2 bakım çalışması', rs: 'is_emri_ariza' }));
   at(28, () => c('elif.demir', 'in', { l: 'B-01-02', p: 'BG', q: 10, unit: 'adet', note: 'Bakım kiti tamamlama' }));
   // TR-1 tamamlandı; TR-2 sevkiyatta ve 24 saati aşmış; TR-3 onaylandı; TR-4 talep; TR-5 iptal
   const tr = (h, u, a) => at(h, () => { const r = c(u, 'treq', a); return r.tr; });
@@ -316,7 +318,7 @@ function seed() {
   at(163, () => c('can.aksoy', 'ordcreate', { id: s3, q: 300, price: 22, odate: d(163), edate: d(48), desc: 'Acil sipariş' })); at(162, () => c('can.aksoy', 'orddv', { id: s3, to: 'siparis_verildi' }));
   const s4 = pr(8, 'ahmet.yilmaz', { p: 'CV', q: 1000, unit: 'adet', reason: 'Cıvata M10 stoğu kritik seviyenin altında', prio: 'yuksek', needed: d(-10 * 24) }); at(6, () => c('mehmet.kaya', 'prapprove', { id: s4 }));
   pr(2, 'ahmet.yilmaz', { p: 'SM', q: 600, unit: 'adet', reason: 'Somun M10 stoğu azaldı', prio: 'normal', needed: d(-14 * 24) });
-  c('ahmet.yilmaz', 'out', { l: 'A-01-01', p: 'SM', q: 20, unit: 'adet', note: 'Pres bakım' });
+  c('ahmet.yilmaz', 'out', { l: 'A-01-01', p: 'SM', q: 20, unit: 'adet', note: 'Pres bakım', rs: 'is_emri_ariza' });
   DB.keys = {};
 }
 
@@ -435,8 +437,8 @@ function stock(u, r) {
 
 function io(u, r, n, f) {
   const T = { in: ['Stok Girişi', 'Girişi kaydet'], out: ['Stok Çıkışı', 'Çıkışı kaydet'] }[S.tab], p = P[f.p];
-  if (S.step === 'confirm') return `<h1 class="pt">${T[0]}</h1>${n}<div class="card"><b>Kaydetmeden önce kontrol edin</b><div class="tw"><table><tr><td>Depo / raf</td><td><b>${loc(f.l)}</b></td></tr><tr><td>Ürün</td><td>${p.sku} – ${p.name}</td></tr><tr><td>Miktar</td><td><b>${f.q} ${f.unit}</b></td></tr>${f.note ? `<tr><td>Açıklama</td><td>${esc(f.note)}</td></tr>` : ''}</table></div><button class="b" onclick="submit()">${T[1]}</button><button class="b g" onclick="S.step='form';render()">Geri dön ve düzelt</button></div>`;
-  return `<h1 class="pt">${T[0]}</h1>${n}<div class="card">${pickLoc('l', 'Depo ve raf', f.l, 0)}${prodSel(f.p, 'p')}${p ? `<label>Miktar</label><div class="qty"><input inputmode="decimal" placeholder="0" value="${esc(f.q || '')}" oninput="S.f.q=this.value">${unitSel(p)}</div><label>Açıklama ${S.tab === 'out' ? '' : '(isteğe bağlı)'}</label><input value="${esc(f.note || '')}" oninput="S.f.note=this.value">` : ''}<button class="b" onclick="review()">Gözden geçir</button></div>`;
+  if (S.step === 'confirm') return `<h1 class="pt">${T[0]}</h1>${n}<div class="card"><b>Kaydetmeden önce kontrol edin</b><div class="tw"><table><tr><td>Depo / raf</td><td><b>${loc(f.l)}</b></td></tr><tr><td>Ürün</td><td>${p.sku} – ${p.name}</td></tr><tr><td>Miktar</td><td><b>${f.q} ${f.unit}</b></td></tr>${S.tab === 'out' ? `<tr><td>Çıkış nedeni</td><td>${OUT_RS[f.rs]}</td></tr>` : ''}${f.note ? `<tr><td>Açıklama</td><td>${esc(f.note)}</td></tr>` : ''}</table></div><button class="b" onclick="submit()">${T[1]}</button><button class="b g" onclick="S.step='form';render()">Geri dön ve düzelt</button></div>`;
+  return `<h1 class="pt">${T[0]}</h1>${n}<div class="card">${pickLoc('l', 'Depo ve raf', f.l, 0)}${prodSel(f.p, 'p')}${p ? `<label>Miktar</label><div class="qty"><input inputmode="decimal" placeholder="0" value="${esc(f.q || '')}" oninput="S.f.q=this.value">${unitSel(p)}</div>${S.tab === 'out' ? `<label for="rsel">Çıkış nedeni<span class="req" title="Zorunlu alan"></span></label><select id="rsel" onchange="S.f.rs=this.value;render()"><option value="">Neden seçin…</option>${Object.entries(OUT_RS).map(([k, x]) => `<option value="${k}" ${f.rs === k ? 'selected' : ''}>${x}</option>`).join('')}</select>` : ''}<label>Açıklama ${S.tab === 'out' && f.rs === 'diger' ? '<span class="req" title="Zorunlu alan"></span>' : '(isteğe bağlı)'}</label><input value="${esc(f.note || '')}" oninput="S.f.note=this.value">` : ''}<button class="b" onclick="review()">Gözden geçir</button></div>`;
 }
 
 // ---- Transferler ----
@@ -553,7 +555,7 @@ function users(u, r, n) {
 }
 function hist(rows, full) {
   if (!rows.length) return '<p class="mu" style="padding:16px">Henüz işlem yok.</p>';
-  return `<div class="tw"><table><thead><tr><th>Tarih / saat</th><th>İşlem</th><th>Ref.</th><th>Ürün</th><th>Depo / raf</th><th>Miktar</th>${full ? '<th>Bakiye</th>' : ''}<th>Kullanıcı</th>${full ? '<th>Açıklama</th>' : ''}</tr></thead><tbody>${rows.map(t => `<tr><td>${dtf(t.at)}</td><td><span class="pill ${t.d > 0 ? 'ok' : t.d < 0 ? 'er' : 'nu'}">${TX[t.type]}</span></td><td>${t.ref || '—'}</td><td><b>${P[t.p].sku}</b>${full ? `<div class="mu">${P[t.p].name}</div>` : ''}</td><td>${WH[L[t.l]]} / ${t.l}</td><td class="${t.d >= 0 ? 'pos' : 'neg'}">${t.d > 0 ? '+' : ''}${nf(t.d)} ${P[t.p].u}</td>${full ? `<td>${nf(t.bal)}</td>` : ''}<td><b>${t.user}</b></td>${full ? `<td class="mu">${esc(t.note)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="tw"><table><thead><tr><th>Tarih / saat</th><th>İşlem</th><th>Ref.</th><th>Ürün</th><th>Depo / raf</th><th>Miktar</th>${full ? '<th>Bakiye</th>' : ''}<th>Kullanıcı</th>${full ? '<th>Açıklama</th>' : ''}</tr></thead><tbody>${rows.map(t => `<tr><td>${dtf(t.at)}</td><td><span class="pill ${t.d > 0 ? 'ok' : t.d < 0 ? 'er' : 'nu'}">${TX[t.type]}</span></td><td>${t.ref || (t.rs ? (OUT_RS[t.rs] || '').replace(' (açıklama zorunlu)', '') : '—')}</td><td><b>${P[t.p].sku}</b>${full ? `<div class="mu">${P[t.p].name}</div>` : ''}</td><td>${WH[L[t.l]]} / ${t.l}</td><td class="${t.d >= 0 ? 'pos' : 'neg'}">${t.d > 0 ? '+' : ''}${nf(t.d)} ${P[t.p].u}</td>${full ? `<td>${nf(t.bal)}</td>` : ''}<td><b>${t.user}</b></td>${full ? `<td class="mu">${esc(t.note)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
 }
 function render(keep) {
   const act = document.activeElement, id = act && act.id, pos = act && act.selectionStart;
@@ -584,10 +586,11 @@ const cur = () => { const x = DB.users[S.u.id]; S.u = { id: x.id, name: x.name, 
 function review() {
   const f = S.f; f.unit = f.unit || (P[f.p] || {}).u;
   if (!f.l) return note('er', 'Önce depo ve rafı seçin.'), render(); if (!f.p) return note('er', 'Ürünü seçin.'), render();
-  const q = num(f.q); if (!f.q || !(q > 0)) return note('er', 'Miktar sıfırdan büyük bir sayı olmalı.'), render(); f.q = q; S.note = null; S.step = 'confirm'; render();
+  const q = num(f.q); if (!f.q || !(q > 0)) return note('er', 'Miktar sıfırdan büyük bir sayı olmalı.'), render(); f.q = q;
+  if (S.tab === 'out' && !(f.rs in OUT_RS)) return note('er', 'Çıkış nedenini seçin.'), render(); if (S.tab === 'out' && f.rs === 'diger' && (f.note || '').trim().length < 3) return note('er', '“Diğer” nedeni için açıklama yazın.'), render(); S.note = null; S.step = 'confirm'; render();
 }
 function submit() {
-  const f = S.f, r = call(S.tab, { l: f.l, p: f.p, q: f.q, unit: f.unit, note: f.note, key: S.key });
+  const f = S.f, r = call(S.tab, { l: f.l, p: f.p, q: f.q, unit: f.unit, note: f.note, rs: f.rs, key: S.key });
   if (S.net && r.ok && !r.dup) { S.net = false; note('wa', 'Bağlantı kesildi veya sunucu yanıt vermedi. İşlemin kaydedilip kaydedilmediği belirsiz. Aynı işlemi tekrar göndermek güvenlidir; çift kayıt oluşmaz.'); return render(); }
   if (r.ok) { note('ok', r.dup ? `Bu işlem daha önce kaydedilmişti; tekrar işlenmedi. Güncel bakiye: ${nf(r.bal)}` : `Kaydedildi. Rafın yeni stok miktarı: ${nf(r.bal)}`); S.f = {}; S.step = 'form'; S.key = crypto.randomUUID(); } else { note('er', r.msg); S.step = 'form'; } render();
 }

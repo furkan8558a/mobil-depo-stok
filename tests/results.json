@@ -16,11 +16,19 @@
     "passed": true
   },
   {
+    "id": "TC-02b",
+    "scenario": "Madde 6",
+    "name": "Stok cikisinda neden zorunlu; 'diger' icin aciklama zorunlu; neden kayda islenir",
+    "expected": "E_REASON_REQUIRED x3 (stok ve hareket sabit); gecerli neden ok ve reason_code=fire_hurda",
+    "actual": "E_REASON_REQUIRED, E_REASON_REQUIRED, E_REASON_REQUIRED; ok, reason_code=fire_hurda, yeni hareket=1, stok 45->44",
+    "passed": true
+  },
+  {
     "id": "TC-03",
     "scenario": "SEN-02",
     "name": "Mevcut stoktan buyuk cikis engellenir",
     "expected": "E_INSUFFICIENT_STOCK, stok ve hareket sayisi degismez",
-    "actual": "E_INSUFFICIENT_STOCK, stok=45, yeni hareket=0",
+    "actual": "E_INSUFFICIENT_STOCK, stok=44, yeni hareket=0",
     "passed": true
   },
   {
@@ -84,7 +92,7 @@
     "scenario": "SEN-08, SEN-09",
     "name": "Transfer iptali: personel reddedilir, gerekcesiz reddedilir, sorumlu iptal edince stok kaynaga doner",
     "expected": "E_FORBIDDEN_ROLE; E_REASON_REQUIRED; ok ve stok +3",
-    "actual": "E_FORBIDDEN_ROLE; E_REASON_REQUIRED; ok, stok 42->45",
+    "actual": "E_FORBIDDEN_ROLE; E_REASON_REQUIRED; ok, stok 41->44",
     "passed": true
   },
   {
@@ -116,7 +124,7 @@
     "scenario": "SEN-06",
     "name": "Atanmamis depoda islem yapilamaz",
     "expected": "E_FORBIDDEN_WAREHOUSE, stok degismez",
-    "actual": "E_FORBIDDEN_WAREHOUSE, stok 75->75",
+    "actual": "E_FORBIDDEN_WAREHOUSE, stok 74->74",
     "passed": true
   },
   {
@@ -156,7 +164,7 @@
     "scenario": "SEN-13",
     "name": "Personel tarayicidan tablolara dogrudan yazmayi dener (RLS/GRANT)",
     "expected": "6 deneme de engellenir; rol 'personel' kalir, stok 99999 olmaz",
-    "actual": "engellenen=6/6, rol=personel, stok=75",
+    "actual": "engellenen=6/6, rol=personel, stok=74",
     "passed": true
   },
   {
@@ -220,7 +228,7 @@
     "scenario": "SEN-03",
     "name": "Ayni islem anahtariyla FARKLI icerik reddedilir; ayni icerik duplicate doner",
     "expected": "ilk ok; farkli icerik E_KEY_REUSED; ayni icerik duplicate=true; stok yalniz +3",
-    "actual": "ok; E_KEY_REUSED; duplicate=True; stok 75->78",
+    "actual": "ok; E_KEY_REUSED; duplicate=True; stok 74->77",
     "passed": true
   },
   {
@@ -228,7 +236,7 @@
     "scenario": "SEN-05",
     "name": "Deterministik kilit testi: harici islem satiri kilitleyip stoku 10->3 yaparken B (8 cikis) beklemeli ve GUNCEL stogu gormeli",
     "expected": "B >= 1.3 sn bekler; E_INSUFFICIENT_STOCK (Mevcut: 3); stok 3 kalir (A'nin degisikligi ezilmez)",
-    "actual": "bekleme=1.50 sn; E_INSUFFICIENT_STOCK; stok=3",
+    "actual": "bekleme=1.51 sn; E_INSUFFICIENT_STOCK; stok=3",
     "passed": true
   },
   {

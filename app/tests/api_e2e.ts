@@ -80,7 +80,7 @@ async function main() {
     r2.ok && (await stock("RLM-6204", "A-01-02")) === b0 + 40);
 
   // API-03 Yetersiz stok: kullaniciya gosterilecek metin
-  const r3 = await callRpc("rpc_stock_out", { p_product: prod.rlm, p_location: loc.a0102, p_qty: 99999, p_unit: "adet", p_key: newKey(), p_note: null }, 15000, cPA);
+  const r3 = await callRpc("rpc_stock_out", { p_product: prod.rlm, p_location: loc.a0102, p_qty: 99999, p_unit: "adet", p_key: newKey(), p_note: null, p_reason: "tuketim" }, 15000, cPA);
   rec("API-03", "Yetersiz stok hatasi HTTP uzerinden gelir ve Turkce mesaja cevrilir (SEN-02)", "code=E_INSUFFICIENT_STOCK, mesaj 'Yetersiz stok' icerir",
     r3.ok ? "ok?!" : `${r3.code}: ${r3.message}`, !r3.ok && r3.code === "E_INSUFFICIENT_STOCK" && r3.message.includes("Yetersiz stok"));
 
@@ -88,8 +88,8 @@ async function main() {
   const lossy = async (u: any, i: any) => { await stripPrefix(u, i); throw new TypeError("Failed to fetch"); };
   const cLossy = client(jwt(PA, "authenticated"), lossy);
   const key = newKey(); const bb = await stock("CIV-M10", "A-01-01");
-  const lost = await callRpc("rpc_stock_out", { p_product: prod.civ, p_location: loc.a0101, p_qty: 10, p_unit: "adet", p_key: key, p_note: null }, 15000, cLossy);
-  const retry = await callRpc("rpc_stock_out", { p_product: prod.civ, p_location: loc.a0101, p_qty: 10, p_unit: "adet", p_key: key, p_note: null }, 15000, cPA);
+  const lost = await callRpc("rpc_stock_out", { p_product: prod.civ, p_location: loc.a0101, p_qty: 10, p_unit: "adet", p_key: key, p_note: null, p_reason: "tuketim" }, 15000, cLossy);
+  const retry = await callRpc("rpc_stock_out", { p_product: prod.civ, p_location: loc.a0101, p_qty: 10, p_unit: "adet", p_key: key, p_note: null, p_reason: "tuketim" }, 15000, cPA);
   const after = await stock("CIV-M10", "A-01-01");
   rec("API-04", "Yanit kaybi sonrasi ayni anahtarla yeniden gonderim stogu bir kez dusurur (SEN-03/04)",
     "ilk: belirsiz(NETWORK); tekrar: ok+duplicate; stok yalniz -10",
@@ -182,6 +182,16 @@ async function main() {
       && (await stock("CIV-M10", "B-02-01")) === sBefore[0] + 1 && (await stock("CIV-M10", "B-01-01")) === sBefore[1]
       && (v19.data as any)?.[0]?.received_code === "B-02-01" && (v19.data as any)?.[0]?.to_code === "B-01-01");
 
+  // API-20 Cikis nedeni (madde 6): HTTP uzerinden zorunlu; neden gecmiste gorunur
+  const nr = await callRpc("rpc_stock_out", { p_product: prod.civ, p_location: loc.a0101, p_qty: 1, p_unit: "adet", p_key: newKey(), p_note: null }, 15000, cPA);
+  const dg = await callRpc("rpc_stock_out", { p_product: prod.civ, p_location: loc.a0101, p_qty: 1, p_unit: "adet", p_key: newKey(), p_note: "", p_reason: "diger" }, 15000, cPA);
+  const okr = await callRpc("rpc_stock_out", { p_product: prod.civ, p_location: loc.a0101, p_qty: 1, p_unit: "adet", p_key: newKey(), p_note: "E2E", p_reason: "numune" }, 15000, cPA);
+  const hr = await cPA.from("v_history").select("reason_code, tx_type").eq("tx_type", "cikis").eq("reason_code", "numune").limit(1);
+  rec("API-20", "Stok cikisinda neden zorunlu (HTTP): nedensiz ve aciklamasiz 'diger' reddedilir; gecerli neden kayda islenir ve gecmiste gorunur",
+    "E_REASON_REQUIRED; E_REASON_REQUIRED; ok; v_history.reason_code=numune",
+    `${nr.ok ? "ok?!" : nr.code}; ${dg.ok ? "ok?!" : dg.code}; ${okr.ok}; ${(hr.data as any)?.[0]?.reason_code}`,
+    !nr.ok && nr.code === "E_REASON_REQUIRED" && !dg.ok && dg.code === "E_REASON_REQUIRED" && okr.ok && (hr.data as any)?.[0]?.reason_code === "numune");
+
   // API-11 Sayim: personel reddedilir, sorumlu basarili
   const cnt1 = await callRpc("rpc_count_adjust", { p_product: prod.yag, p_location: await id("select id from locations where code='A-02-01'"), p_counted: 200, p_reason: "x", p_key: newKey() }, 15000, cPA);
   const cnt2 = await callRpc("rpc_count_adjust", { p_product: prod.yag, p_location: await id("select id from locations where code='A-02-01'"), p_counted: 97.5, p_reason: "Fire tespiti", p_key: newKey() }, 15000, cSor);
@@ -200,8 +210,8 @@ async function main() {
   // API-13 HTTP uzerinden es zamanli iki personel cikisi (stok 10, 8'er) (SEN-05)
   await callRpc("rpc_count_adjust", { p_product: prod.civ, p_location: loc.m0101, p_counted: 10, p_reason: "E2E hazirlik", p_key: newKey() }, 15000, cSor);
   const two = await Promise.all([
-    callRpc("rpc_stock_out", { p_product: prod.civ, p_location: loc.m0101, p_qty: 8, p_unit: "adet", p_key: newKey(), p_note: null }, 15000, cPM),
-    callRpc("rpc_stock_out", { p_product: prod.civ, p_location: loc.m0101, p_qty: 8, p_unit: "adet", p_key: newKey(), p_note: null }, 15000, cPM2),
+    callRpc("rpc_stock_out", { p_product: prod.civ, p_location: loc.m0101, p_qty: 8, p_unit: "adet", p_key: newKey(), p_note: null, p_reason: "tuketim" }, 15000, cPM),
+    callRpc("rpc_stock_out", { p_product: prod.civ, p_location: loc.m0101, p_qty: 8, p_unit: "adet", p_key: newKey(), p_note: null, p_reason: "tuketim" }, 15000, cPM2),
   ]);
   const codes = two.map((r) => (r.ok ? "ok" : r.code)).sort();
   rec("API-13", "HTTP uzerinden es zamanli iki personel cikisi (stok 10, 8'er) (SEN-05)", "[E_INSUFFICIENT_STOCK, ok]; son stok 2",
@@ -209,7 +219,7 @@ async function main() {
 
   // API-15 Yonetici HTTP uzerinden: her seyi OKUR, hicbir stok islemi YAPAMAZ (Ayse Celik rolu)
   const yo = await Promise.all([callRpc("rpc_stock_in", { p_product: prod.rlm, p_location: loc.a0102, p_qty: 1, p_unit: "adet", p_key: newKey(), p_note: null }, 15000, cYon),
-    callRpc("rpc_stock_out", { p_product: prod.rlm, p_location: loc.a0102, p_qty: 1, p_unit: "adet", p_key: newKey(), p_note: null }, 15000, cYon),
+    callRpc("rpc_stock_out", { p_product: prod.rlm, p_location: loc.a0102, p_qty: 1, p_unit: "adet", p_key: newKey(), p_note: null, p_reason: "tuketim" }, 15000, cYon),
     callRpc("rpc_transfer_request", { p_product: prod.rlm, p_from: loc.a0102, p_to: loc.m0101, p_qty: 1, p_unit: "adet", p_reason: "diger", p_note: null, p_requested: null, p_key: newKey() }, 15000, cYon),
     callRpc("rpc_count_adjust", { p_product: prod.rlm, p_location: loc.a0102, p_counted: 5, p_reason: "deneme", p_key: newKey() }, 15000, cYon)]);
   const yRead = await cYon.from("v_stock_overview").select("warehouse_code"); const yH = await cYon.from("v_history").select("user_id").limit(500); const yCrit = await cYon.from("v_critical_stock").select("sku");

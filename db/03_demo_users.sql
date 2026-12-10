@@ -94,7 +94,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', u_ahmet)::text, true);
   r := public.rpc_stock_in(p_r4, l_a2, 20, 'adet', 'seed-ahmet-in-rlm6204', 'Tedarikçi irsaliyesi ile giriş');   -- A-01-02: 40 -> 60
   update public.stock_transactions set created_at = now() - interval '72 hours' where id = (r->>'transaction_id')::uuid;
-  r := public.rpc_stock_out(p_civ, l_a1, 50, 'adet', 'seed-ahmet-out-civ10', 'Hat-2 bakım çalışması');
+  r := public.rpc_stock_out(p_civ, l_a1, 50, 'adet', 'seed-ahmet-out-civ10', 'Hat-2 bakım çalışması', 'is_emri_ariza');
   update public.stock_transactions set created_at = now() - interval '48 hours' where id = (r->>'transaction_id')::uuid;
   perform set_config('request.jwt.claims', json_build_object('sub', u_elif)::text, true);
   r := public.rpc_stock_in(p_bag, l_b2, 10, 'adet', 'seed-elif-in-bag', 'Bakım kiti tamamlama');
@@ -194,7 +194,7 @@ begin
 
   -- Bugun: Ahmet somun cikisi
   perform set_config('request.jwt.claims', json_build_object('sub', u_ahmet)::text, true);
-  perform public.rpc_stock_out(p_smn, l_a1, 20, 'adet', 'seed-ahmet-out-smn', 'Pres bakım');
+  perform public.rpc_stock_out(p_smn, l_a1, 20, 'adet', 'seed-ahmet-out-smn', 'Pres bakım', 'is_emri_ariza');
 
   alter table public.stock_transactions enable trigger tx_no_update_delete;
   alter table public.transfer_events    enable trigger trev_immutable;

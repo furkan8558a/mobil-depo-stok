@@ -84,6 +84,13 @@
     "passed": true
   },
   {
+    "id": "API-20",
+    "name": "Stok cikisinda neden zorunlu (HTTP): nedensiz ve aciklamasiz 'diger' reddedilir; gecerli neden kayda islenir ve gecmiste gorunur",
+    "expected": "E_REASON_REQUIRED; E_REASON_REQUIRED; ok; v_history.reason_code=numune",
+    "actual": "E_REASON_REQUIRED; E_REASON_REQUIRED; true; numune",
+    "passed": true
+  },
+  {
     "id": "API-11",
     "name": "Sayim duzeltme: personel yetkisiz (Turkce mesaj), sorumlu basarili (SEN-07/09)",
     "expected": "E_FORBIDDEN_ROLE; ok diff=-2.5",
@@ -122,7 +129,7 @@
     "id": "API-17",
     "name": "Hareket gecmisi: personel yalniz kendi kullanicisini, sorumlu birden cok kullaniciyi (adlariyla) gorur",
     "expected": "personel: 1 kullanici (kendisi); sorumlu: >= 3",
-    "actual": "personel=1 (true); sorumlu=3",
+    "actual": "personel=1 (true); sorumlu=4",
     "passed": true
   },
   {
