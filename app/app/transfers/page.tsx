@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Shell from "@/components/Shell";
 import Stepper, { StepEvent } from "@/components/Stepper";
 import Icon from "@/components/Icon";
+import ReceivePanel from "@/components/ReceivePanel";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { callRpc } from "@/lib/rpc";
@@ -21,6 +22,7 @@ export default function Transfers() {
   const [open, setOpen] = useState<string | null>(null);
   const [note, setNote] = useState<Note>(null);
   const [cancelId, setCancelId] = useState<string | null>(null);
+  const [rcvId, setRcvId] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -45,7 +47,7 @@ export default function Transfers() {
     setBusyId(id); setNote(null);
     const r = await callRpc(fn, args);
     setBusyId(null);
-    if (r.ok) { setCancelId(null); setReason(""); }
+    if (r.ok) { setCancelId(null); setReason(""); setRcvId(null); }
     setNote(r.ok ? { kind: "ok", text: r.duplicate ? "Bu işlem daha önce yapılmıştı; tekrar uygulanmadı (stok bir kez güncellenir)." : ok } : { kind: r.uncertain ? "warn" : "err", text: r.message });
     load();
   }
@@ -108,10 +110,14 @@ export default function Transfers() {
               {role === "sorumlu" && t.status === "talep" && <button className="btn" disabled={busy} onClick={() => act(t.id, "rpc_transfer_approve", { p_id: t.id }, "Talep onaylandı. Stok henüz değişmedi.")}>Onayla</button>}
               {srcOk && t.status === "onaylandi" && <button className="btn" disabled={busy} onClick={() => act(t.id, "rpc_transfer_prepare", { p_id: t.id }, "Hazırlık başladı. Stok henüz değişmedi.")}>Hazırlamaya Başla</button>}
               {srcOk && t.status === "hazirlaniyor" && <button className="btn" disabled={busy} onClick={() => act(t.id, "rpc_transfer_ship", { p_id: t.id }, "Sevkiyata çıktı; kaynak depo stoğu azaldı, ürün “Transferdeki stok”ta.")}>Sevkiyata Çıkar</button>}
-              {dstOk && t.status === "sevkiyatta" && <button className="btn" disabled={busy} onClick={() => act(t.id, "rpc_transfer_receive", { p_transfer_id: t.id }, "Teslim alındı; hedef depo stoğuna eklendi.")}>Teslim Alındı</button>}
+              {dstOk && t.status === "sevkiyatta" && rcvId !== t.id && <button className="btn" disabled={busy} onClick={() => setRcvId(t.id)}>Teslim Alındı…</button>}
               <button className="btn ghost" onClick={() => setOpen(isOpen ? null : t.id)}>{isOpen ? "Detayı gizle" : "Detay ve aşamalar"}</button>
               {role === "sorumlu" && !["teslim_alindi", "iptal"].includes(t.status) && cancelId !== t.id && <button className="btn ghost" onClick={() => { setCancelId(t.id); setReason(""); }}>İptal et…</button>}
             </div>
+            {rcvId === t.id && dstOk && t.status === "sevkiyatta" && (
+              <ReceivePanel warehouseId={t.to_warehouse_id} plannedCode={t.to_code} busy={busy} onCancel={() => setRcvId(null)}
+                onConfirm={(loc) => act(t.id, "rpc_transfer_receive", { p_transfer_id: t.id, p_location: loc }, "Teslim alındı; ürün seçilen rafa eklendi.")} />
+            )}
             {cancelId === t.id && (
               <div>
                 <label className="lbl" htmlFor={"r" + t.id}>İptal gerekçesi (zorunlu){t.status === "sevkiyatta" ? " — ürün kaynak rafa iade edilir" : ""}</label>
@@ -128,6 +134,7 @@ export default function Transfers() {
                   <tr><td className="muted">Açıklama</td><td colSpan={3}>{t.note || "—"}</td></tr>
                   {cancelled && <tr><td className="muted">İptal gerekçesi</td><td colSpan={3}>{t.cancel_reason}</td></tr>}
                   {t.status === "teslim_alindi" && <tr><td className="muted">Teslim alan</td><td>{t.received_by_name}</td><td className="muted">Teslim tarihi</td><td>{dt(t.received_at)}</td></tr>}
+                  {t.status === "teslim_alindi" && <tr><td className="muted">Teslim edilen raf</td><td colSpan={3}>{t.to_warehouse_name} / {t.received_code ?? t.to_code}{t.received_code && t.received_code !== t.to_code ? ` (talepteki raf: ${t.to_code})` : ""}</td></tr>}
                 </tbody></table></div>
               </div>
             )}

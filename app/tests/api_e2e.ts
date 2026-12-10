@@ -165,6 +165,23 @@ async function main() {
       && s0 - mid2[0] === 100 && mid2[1] === d0 && Number((transit.data as any)?.[0]?.qty) === 100 && !wrong.ok && wrong.code === "E_FORBIDDEN_WAREHOUSE" && (od.data as any)?.[0]?.is_overdue === true
       && rcv.ok && rcv2.ok && rcv2.duplicate && (await stock("CIV-M10", "B-01-01")) === d0 + 100 && gone.data?.length === 0 && evs.data?.length === 5);
 
+  // API-19 Transferde teslim rafi secimi (madde 4): baska depodaki raf reddedilir, hedef depodaki secilen rafa eklenir
+  const t19 = await callRpc("rpc_transfer_request", { p_product: prod.civ, p_from: loc.a0101, p_to: loc.m0101, p_qty: 1, p_unit: "adet", p_reason: "stok_dengeleme", p_note: "E2E raf", p_requested: null, p_key: newKey() }, 15000, cPM);
+  const tid19 = t19.ok ? t19.data.transfer_id : null;
+  await callRpc("rpc_transfer_approve", { p_id: tid19 }, 15000, cSor); await callRpc("rpc_transfer_prepare", { p_id: tid19 }, 15000, cPA); await callRpc("rpc_transfer_ship", { p_id: tid19 }, 15000, cPA);
+  const b19 = await id("select id from locations where code='B-02-01'");
+  const sBefore = [await stock("CIV-M10", "B-02-01"), await stock("CIV-M10", "B-01-01")];
+  const bad19 = await callRpc("rpc_transfer_receive", { p_transfer_id: tid19, p_location: loc.a0101 }, 15000, cPM);   // baska depodaki raf
+  const ok19 = await callRpc("rpc_transfer_receive", { p_transfer_id: tid19, p_location: b19 }, 15000, cPM);
+  const dup19 = await callRpc("rpc_transfer_receive", { p_transfer_id: tid19, p_location: b19 }, 15000, cPM);
+  const v19 = await cSor.from("v_transfers_all").select("status,received_code,to_code").eq("id", tid19);
+  rec("API-19", "Transferde teslim rafi secimi: baska depodaki raf reddedilir (E_BAD_LOCATION), secilen raf stoga eklenir, kayitta teslim rafi gorunur",
+    "E_BAD_LOCATION; ok; tekrar duplicate; B-02-01 +1, B-01-01 sabit; received_code=B-02-01, to_code=B-01-01",
+    `${bad19.ok ? "ok?!" : bad19.code}; ${ok19.ok}; ${dup19.ok && dup19.duplicate}; B-02-01 ${sBefore[0]}->${await stock("CIV-M10", "B-02-01")}, B-01-01 ${sBefore[1]}->${await stock("CIV-M10", "B-01-01")}; ${(v19.data as any)?.[0]?.received_code}, ${(v19.data as any)?.[0]?.to_code}`,
+    t19.ok && !bad19.ok && bad19.code === "E_BAD_LOCATION" && ok19.ok && dup19.ok && dup19.duplicate === true
+      && (await stock("CIV-M10", "B-02-01")) === sBefore[0] + 1 && (await stock("CIV-M10", "B-01-01")) === sBefore[1]
+      && (v19.data as any)?.[0]?.received_code === "B-02-01" && (v19.data as any)?.[0]?.to_code === "B-01-01");
+
   // API-11 Sayim: personel reddedilir, sorumlu basarili
   const cnt1 = await callRpc("rpc_count_adjust", { p_product: prod.yag, p_location: await id("select id from locations where code='A-02-01'"), p_counted: 200, p_reason: "x", p_key: newKey() }, 15000, cPA);
   const cnt2 = await callRpc("rpc_count_adjust", { p_product: prod.yag, p_location: await id("select id from locations where code='A-02-01'"), p_counted: 97.5, p_reason: "Fire tespiti", p_key: newKey() }, 15000, cSor);

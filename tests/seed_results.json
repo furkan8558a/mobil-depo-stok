@@ -132,7 +132,7 @@
     "scenario": "Seed/Roller",
     "name": "Dashboard gorunumleri veri uretir (gunluk giris/cikis, birim bazli toplam, depo bazli stok)",
     "expected": "birden fazla gun; adet ve lt toplamlari",
-    "actual": "gun=3, giris=3, cikis=3; [('adet', Decimal('5012.000')), ('kg', Decimal('57.000')), ('lt', Decimal('520.000')), ('mt', Decimal('450.000'))]",
+    "actual": "gun=4, giris=3, cikis=3; [('adet', Decimal('5012.000')), ('kg', Decimal('57.000')), ('lt', Decimal('520.000')), ('mt', Decimal('450.000'))]",
     "passed": true
   },
   {

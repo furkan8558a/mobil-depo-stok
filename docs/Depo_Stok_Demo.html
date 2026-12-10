@@ -51,6 +51,7 @@ input,select{width:100%;min-height:48px;padding:10px 14px;font-size:16px;border:
 .info{background:var(--soft);color:var(--navy);border:1px solid #bfd2fb}a.cardlink{display:block;text-decoration:none;color:inherit;cursor:pointer}a.cardlink:hover{border-color:var(--blue)}
 .pill.ne{background:var(--soft);color:var(--blue)}.kpi.l{cursor:pointer}.kpi.l:hover{border-color:var(--blue)}
 .scanrow{display:flex;gap:8px;align-items:stretch}.scanrow input{flex:1;min-width:0}.scanrow .b{width:auto;margin:0;padding:0 14px;white-space:nowrap}
+.req{display:inline-block;width:7px;height:7px;border-radius:50%;background:#dc2626;margin-left:6px;vertical-align:middle}.reqnote{font-size:13px;color:var(--ink2);margin:0 0 8px}.reqnote .req{margin:0 6px 1px 0}
 </style></head><body><div id="app"></div>
 <script>
 // ===== SwiftStock DEMO: tarayıcıda çalışan simülasyon (gerçek veritabanı DEĞİL) =====
@@ -176,7 +177,8 @@ function rules(u, fn, a) {
   }
   if (fn === 'trecv') {
     need('personel'); const [t, dup] = tlock(a.id, 'sevkiyatta', 'teslim_alindi'); if (!mineWh(L[t.to])) E('E_FORBIDDEN_WAREHOUSE', 'Bu transferi teslim alma yetkiniz yok (hedef depo yetkisi gerekir).'); if (dup) return { dup: 1 };
-    move('transfer_giris', t.p, t.to, t.q, trn(t.id) + ' teslim alındı', null, trn(t.id)); t.st = 'teslim_alindi'; t.rcv = u.name; t.rat = now(); ev(t, 'teslim_alindi'); return {};
+    const rl = a.l || t.to; if (!(rl in L)) E('E_LOCATION_NOT_FOUND', 'Raf/konum bulunamadı.'); if (L[rl] !== L[t.to]) E('E_BAD_LOCATION', 'Teslim rafı, transferin hedef deposunda olmalıdır.');
+    move('transfer_giris', t.p, rl, t.q, trn(t.id) + ' teslim alındı', null, trn(t.id)); t.st = 'teslim_alindi'; t.rl = rl; t.rcv = u.name; t.rat = now(); ev(t, 'teslim_alindi'); return {};
   }
   if (fn === 'tcancel') {
     need('sorumlu'); reason3(a.reason); const t = DB.tr.find(x => x.id === a.id); if (!t) E('E_TRANSFER_NOT_FOUND', 'Transfer kaydı bulunamadı.');
@@ -443,9 +445,13 @@ function trActions(t) {
   if (r === 'sorumlu' && t.st === 'talep') b.push(`<button class="b" onclick="tact('tapprove',${t.id},'Talep onaylandı.')">Talebi onayla</button>`);
   if (r === 'personel' && t.st === 'onaylandi' && wh.includes(L[t.from])) b.push(`<button class="b" onclick="tact('tprep',${t.id},'Hazırlık başladı.')">Hazırlamaya başla</button>`);
   if (r === 'personel' && t.st === 'hazirlaniyor' && wh.includes(L[t.from])) b.push(`<button class="b" onclick="tact('tship',${t.id},'Sevkiyata çıkarıldı; ürün kaynak raftan düşüldü, transit stokta.')">Sevkiyata çıkar (stoktan düş)</button>`);
-  if (r === 'personel' && t.st === 'sevkiyatta' && wh.includes(L[t.to])) b.push(`<button class="b" onclick="tact('trecv',${t.id},'Teslim alındı; hedef raf stoğuna eklendi.')">Teslim al (stoğa ekle)</button>`);
+  let rp = '';
+  if (r === 'personel' && t.st === 'sevkiyatta' && wh.includes(L[t.to])) {
+    if (S.rcv !== t.id) b.push(`<button class="b" onclick="S.rcv=${t.id};render()">Teslim al…</button>`);
+    else rp = `<div style="flex:1;min-width:240px"><label for="rv${t.id}">Teslim edilen raf<span class="req" title="Zorunlu alan"></span></label><select id="rv${t.id}">${Object.keys(L).filter(k => L[k] === L[t.to]).map(k => `<option value="${k}" ${k === t.to ? 'selected' : ''}>${k}${k === t.to ? ' (talepteki raf)' : ''}</option>`).join('')}</select><div class="br"><button class="b" onclick="trecvGo(${t.id})">Teslim aldım, stoğa ekle</button><button class="b g" onclick="S.rcv=null;render()">Vazgeç</button></div></div>`;
+  }
   const x = r === 'sorumlu' && trOpen(t) ? `<div style="flex:1;min-width:240px"><label for="r${t.id}">İptal gerekçesi (zorunlu)</label><input id="r${t.id}"><button class="b d" onclick="tcanc(${t.id})">İptal et${t.st === 'sevkiyatta' ? ' ve kaynak rafa iade et' : ''}</button></div>` : '';
-  return b.length || x ? `<div class="br">${b.join('')}</div>${x}` : '';
+  return b.length || x || rp ? `<div class="br">${b.join('')}</div>${rp}${x}` : '';
 }
 function transfers(u, r, n) {
   const F = S.tf; let rows = trVis().slice().reverse();
@@ -465,7 +471,7 @@ function trnew(u, r, n, f) {
 function trdet(u, r, n) {
   const t = DB.tr.find(x => x.id === S.sel); if (!t) return '<div class="n er">Transfer bulunamadı.</div>';
   return `<h1 class="pt">${trn(t.id)} ${trPill(t)}</h1><p class="sub">${P[t.p].sku} – ${P[t.p].name} · ${nf(t.q)} ${P[t.p].u}</p>${n}<div class="card">${stepper(TR_STEPS, TR_LB, t.st, t)}</div>
-  <div class="card"><div class="g2"><div><div class="mu">Kaynak</div><b>${loc(t.from)}</b></div><div><div class="mu">Hedef</div><b>${loc(t.to)}</b></div><div><div class="mu">Neden</div><b>${TR_REASON[t.reason]}</b></div><div><div class="mu">Talep tarihi</div><b>${dOnly(t.rdate)}</b></div><div><div class="mu">Talep eden</div><b>${esc(t.by)}</b></div><div><div class="mu">Teslim alan / iptal eden</div><b>${esc(t.rcv || '—')}</b></div></div>${t.note ? `<p class="mu">Not: ${esc(t.note)}</p>` : ''}${t.cancel ? `<div class="n er">İptal gerekçesi: ${esc(t.cancel)}</div>` : ''}${trLate(t) ? '<div class="n wa">24 saatten uzun süredir sevkiyatta. Hedef depoyla görüşün.</div>' : ''}${t.st === 'sevkiyatta' ? '<div class="n info">Ürün şu an <b>transit stokta</b>: kaynak raftan düşüldü, hedefe henüz eklenmedi.</div>' : ''}${trActions(t)}</div>
+  <div class="card"><div class="g2"><div><div class="mu">Kaynak</div><b>${loc(t.from)}</b></div><div><div class="mu">Hedef</div><b>${loc(t.to)}</b></div><div><div class="mu">Neden</div><b>${TR_REASON[t.reason]}</b></div><div><div class="mu">Talep tarihi</div><b>${dOnly(t.rdate)}</b></div><div><div class="mu">Talep eden</div><b>${esc(t.by)}</b></div><div><div class="mu">Teslim alan / iptal eden</div><b>${esc(t.rcv || '—')}</b></div>${t.st === 'teslim_alindi' && t.rl ? `<div><div class="mu">Teslim edilen raf</div><b>${loc(t.rl)}${t.rl !== t.to ? ' (talepteki raf: ' + t.to + ')' : ''}</b></div>` : ''}</div>${t.note ? `<p class="mu">Not: ${esc(t.note)}</p>` : ''}${t.cancel ? `<div class="n er">İptal gerekçesi: ${esc(t.cancel)}</div>` : ''}${trLate(t) ? '<div class="n wa">24 saatten uzun süredir sevkiyatta. Hedef depoyla görüşün.</div>' : ''}${t.st === 'sevkiyatta' ? '<div class="n info">Ürün şu an <b>transit stokta</b>: kaynak raftan düşüldü, hedefe henüz eklenmedi.</div>' : ''}${trActions(t)}</div>
   <div class="card"><h2 style="margin-top:0">Aşama geçmişi</h2><div class="tw"><table>${t.ev.map(e => `<tr><td>${dtf(e.at)}</td><td><b>${TR_LB[e.st]}</b></td><td>${esc(e.by)}</td><td class="mu">${esc(e.note)}</td></tr>`).join('')}</table></div></div>`;
 }
 
@@ -589,6 +595,7 @@ function treq() {
   const f = S.f, r = call('treq', { l: f.l, to: f.to, p: f.p, q: num(f.q), unit: f.unit, reason: v('trr'), date: v('trd'), note: v('trn'), key: S.key });
   if (r.ok) { S.key = crypto.randomUUID(); S.stack.pop(); S.tab = 'trdet'; S.sel = r.tr; S.f = {}; note('ok', r.dup ? 'Bu talep daha önce oluşturulmuştu; yeniden oluşturulmadı.' : 'Talep oluşturuldu. Stok değişmedi; sorumlu onayı bekleniyor.'); } else { f.reason = v('trr'); f.note = v('trn'); note('er', r.msg); } render();
 }
+function trecvGo(id) { const sel = document.getElementById('rv' + id); const r = call('trecv', { id, l: sel ? sel.value : '' }); S.rcv = null; note(r.ok ? 'ok' : 'er', r.ok ? (r.dup ? 'Bu işlem zaten yapılmıştı; tekrar işlenmedi.' : 'Teslim alındı; ürün seçilen rafa eklendi.') : r.msg); render(); }
 function tact(fn, id, ok) { const r = call(fn, { id }); note(r.ok ? 'ok' : 'er', r.ok ? (r.dup ? 'Bu işlem zaten yapılmıştı; tekrar işlenmedi.' : ok) : r.msg); render(); }
 function tcanc(id) { const r = call('tcancel', { id, reason: v('r' + id) }); note(r.ok ? 'ok' : 'er', r.ok ? 'Transfer iptal edildi.' : r.msg); render(); }
 function prcreate() {

@@ -46,6 +46,14 @@ ok('T-08 çift tıklama sevkiyatı iki kez düşmez', R('ahmet.yilmaz', 'tship',
 ok('T-09 kaynak personel teslim alamaz', R('ahmet.yilmaz', 'trecv', { id }).code === 'E_FORBIDDEN_WAREHOUSE');
 ok('T-10 teslim alma: hedef +5; tekrar eklemez', R('elif.demir', 'trecv', { id }).ok && R('elif.demir', 'trecv', { id }).dup && stock('R4|B-01-01') === bBoa + 5);
 ok('T-11 tamamlanan transfer iptal edilemez', R('mehmet.kaya', 'tcancel', { id, reason: 'deneme iptal' }).code === 'E_TRANSFER_CLOSED');
+// Madde 4: teslimde raf seçme
+
+{ const r0 = R('ahmet.yilmaz', 'treq', { l: 'A-01-02', to: 'B-01-01', p: 'R4', q: 2, unit: 'adet', reason: 'bakim_ihtiyaci' }); const id2 = E('DB.tr.length');
+  R('mehmet.kaya', 'tapprove', { id: id2 }); R('ahmet.yilmaz', 'tprep', { id: id2 }); R('ahmet.yilmaz', 'tship', { id: id2 });
+  ok('T-R1 teslimde başka depodaki raf seçilemez', R('elif.demir', 'trecv', { id: id2, l: 'A-01-01' }).code === 'E_BAD_LOCATION' && tr(id2) === 'sevkiyatta');
+  as('elif.demir'); E("go('trdet'," + id2 + ")"); const btn = [...d.querySelectorAll('button')].find(b => /Teslim al…/.test(b.textContent)); ok('T-R2 arayüz: "Teslim al…" düğmesi raf seçim panelini açar', !!btn && (btn.click(), !!d.getElementById('rv' + id2) && d.getElementById('rv' + id2).value === 'B-01-01' && /Zorunlu alan|req/.test(d.getElementById('app').innerHTML)));
+  const b0 = stock('R4|B-02-01'), c0 = stock('R4|B-01-01'); d.getElementById('rv' + id2).value = 'B-02-01'; [...d.querySelectorAll('button')].find(b => /Teslim aldım/.test(b.textContent)).click();
+  ok('T-R3 seçilen rafa eklenir (B-02-01 +2, B-01-01 sabit) ve kayıtta görünür', stock('R4|B-02-01') === b0 + 2 && stock('R4|B-01-01') === c0 && tr(id2) === 'teslim_alindi' && E(`DB.tr[${id2 - 1}].rl`) === 'B-02-01'); }
 ok('T-12 aynı depo reddedilir; yetersiz stok reddedilir', R('mehmet.kaya', 'treq', { l: 'A-01-01', to: 'A-01-02', p: 'CV', q: 1, unit: 'adet', reason: 'diger' }).code === 'E_SAME_WAREHOUSE' && R('elif.demir', 'treq', { l: 'A-01-02', to: 'B-01-01', p: 'R4', q: 9999, unit: 'adet', reason: 'diger' }).code === 'E_INSUFFICIENT_STOCK');
 r = R('elif.demir', 'treq', { l: 'A-01-01', to: 'B-01-01', p: 'CV', q: 10, unit: 'adet', reason: 'iade' }); const id2 = r.tr; R('mehmet.kaya', 'tapprove', { id: id2 }); R('ahmet.yilmaz', 'tprep', { id: id2 }); const c0 = stock('CV|A-01-01'); R('ahmet.yilmaz', 'tship', { id: id2 });
 ok('T-13 sevkiyattaki transfer iptal: stok kaynağa iade', R('mehmet.kaya', 'tcancel', { id: id2, reason: 'Yanlış sevkiyat' }).ok && stock('CV|A-01-01') === c0);

@@ -118,7 +118,7 @@
     "scenario": "Satin alma",
     "name": "Siparis olusturma, duzenleme (tedarikci/miktar/fiyat), sirali durum ilerletme; siparis vermek stogu ARTIRMAZ",
     "expected": "siparis ok, tekrar duplicate; gecmis tarih E_BAD_DATE; guncelleme ok; asama atlama E_BAD_STATE; durum teslimat_bekleniyor; stok sabit",
-    "actual": "ok/True; E_BAD_DATE; ok; E_BAD_STATE; ok/True/ok; durum=teslimat_bekleniyor; siparis=(Decimal('120.000'), Decimal('12.00'), '841567f2-8f44-4fa4-ba48-2531a01e3993'); stok=47",
+    "actual": "ok/True; E_BAD_DATE; ok; E_BAD_STATE; ok/True/ok; durum=teslimat_bekleniyor; siparis=(Decimal('120.000'), Decimal('12.00'), 'c79d0242-ab1b-4251-bf76-887df4d1430b'); stok=47",
     "passed": true
   },
   {
@@ -142,7 +142,7 @@
     "scenario": "Rol",
     "name": "Satin alma personeli: tum depolarin stogunu okur, kritik stogu gorur; stok/siparis/mal kabul tablolarina dogrudan yazamaz; hareket gecmisini gormez",
     "expected": "2 depo; 4 yazma engellenir; gecmis 0; kritik > 0",
-    "actual": "depo=2; engel=[True, True, True, True]; gecmis=0; kritik=8",
+    "actual": "depo=2; engel=[True, True, True, True]; gecmis=0; kritik=4",
     "passed": true
   },
   {
