@@ -72,7 +72,7 @@ export default function Login() {
             <h2 style={{ fontSize: 18, margin: "8px 0 4px" }}>Rolünüzü seçin</h2>
             {msg && <div className="notice err" role="alert">{msg}</div>}
             {(["personel", "sorumlu", "satin_alma", "yonetici"] as const).map((r, i) => (
-              <button key={r} type="button" className={i ? "btn ghost" : "btn"} style={i ? { marginTop: 10 } : undefined} onClick={() => { setRole(r); setMsg(null); }}>{ROLE_LABEL[r]}</button>
+              <button key={r} type="button" className="btn ghost rolebtn" style={{ marginTop: 10 }} onClick={() => { setRole(r); setMsg(null); }}>{ROLE_LABEL[r]}</button>
             ))}
           </div>
         ) : (
