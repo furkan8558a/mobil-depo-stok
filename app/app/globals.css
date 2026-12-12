@@ -190,3 +190,4 @@ td { padding: 12px; } tbody tr:hover td { background: #fafbfc; }
 .rolebtn { justify-content: flex-start; padding: 0 16px; font-weight: 600; } .rolebtn:hover:not(:disabled) { border-color: var(--accent); background: #fafaff; }
 .login .box h2 { margin-top: 18px; }
 .btn, .iconbtn, .tabs button, .row, .picklist .row { font-family: inherit; }
+@media (max-width: 600px) { .scanrow .inp { flex: 1 1 100%; } }
