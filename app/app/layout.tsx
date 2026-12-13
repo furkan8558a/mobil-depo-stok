@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { AuthProvider } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Mobil Depo ve Stok Takip", description: "CENG 409 dönem projesi – mobil depo ve stok takip sistemi" };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#4338ca" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#1d4f7c" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
